@@ -104,6 +104,7 @@ steps:
       - NOTIFICATION_ORG_INVITE_CREATE_ACCOUNT_BILINGUAL=$_NOTIFICATION_TEST_TEMPLATE_ID
       - SERVICE_ACCOUNT_EMAIL=$_SERVICE_ACCOUNT_EMAIL
       - TRACKER_PRODUCTION=true
+      - FRONTEND_HOSTS=tracker.canada.ca,suivi.canada.ca
 
   - name: 'gcr.io/cloud-builders/docker'
     id: generate-image-name

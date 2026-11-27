@@ -11,3 +11,5 @@ spec:
           env:
             - name: TRACKER_PRODUCTION
               value: "true"
+            - name: FRONTEND_HOSTS
+              value: "tracker.canada.ca,suivi.canada.ca"
