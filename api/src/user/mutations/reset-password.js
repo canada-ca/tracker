@@ -3,8 +3,7 @@ import { mutationWithClientMutationId } from 'graphql-relay'
 import { t } from '@lingui/macro'
 
 import { resetPasswordUnion } from '../unions'
-
-const { AUTHENTICATED_KEY } = process.env
+import { fingerprintPasswordHash, passwordResetKey } from '../../auth/utils'
 
 export const resetPassword = new mutationWithClientMutationId({
   name: 'ResetPassword',
@@ -48,7 +47,7 @@ export const resetPassword = new mutationWithClientMutationId({
     const resetToken = cleanseInput(args.resetToken)
 
     // Check if reset token is valid
-    const tokenParameters = verifyToken({ token: resetToken, secret: String(AUTHENTICATED_KEY) })
+    const tokenParameters = verifyToken({ token: resetToken, secret: passwordResetKey })
 
     // Check to see if user id exists in token params !!!
     if (tokenParameters.userKey === 'undefined' || typeof tokenParameters.userKey === 'undefined') {
@@ -74,6 +73,15 @@ export const resetPassword = new mutationWithClientMutationId({
         _type: 'error',
         code: 400,
         description: i18n._(t`Unable to reset password. Please try again.`),
+      }
+    }
+
+    if (tokenParameters.passwordFingerprint !== fingerprintPasswordHash(user.password)) {
+      console.warn(`User: ${user._key} attempted to reset their password with a used or outdated token.`)
+      return {
+        _type: 'error',
+        code: 400,
+        description: i18n._(t`Incorrect token value. Please request a new email.`),
       }
     }
 
