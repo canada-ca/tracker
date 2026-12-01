@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { GraphQLBoolean, GraphQLNonNull, GraphQLString } from 'graphql'
 import { mutationWithClientMutationId } from 'graphql-relay'
 import { GraphQLEmailAddress } from 'graphql-scalars'
@@ -113,7 +114,7 @@ export const signIn = new mutationWithClientMutationId({
 
         if (user.tfaSendMethod !== 'none') {
           // Generate TFA code
-          const tfaCode = Math.floor(100000 + Math.random() * 900000)
+          const tfaCode = crypto.randomInt(100000, 1000000)
 
           // Insert TFA code into DB
           try {

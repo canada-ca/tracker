@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { dbNameFromFile } from 'arango-tools'
 import { ensureDatabase as ensure } from '../../../testUtilities'
 import bcrypt from 'bcryptjs'
@@ -225,6 +226,82 @@ describe('authenticate user account', () => {
           expect(response).toEqual(expectedResponse)
           expect(mockNotify).toHaveBeenCalledWith({ user })
           expect(consoleOutput).toEqual([`User: ${user._key} successfully signed in, and sent auth msg.`])
+        })
+      })
+      describe('tfa code is generated', () => {
+        it('draws the code from crypto.randomInt and keeps the failed tfa attempt count', async () => {
+          let cursor = await query`
+            FOR user IN users
+              FILTER user.userName == "test.account@istio.actually.exists"
+              RETURN MERGE({ id: user._key, _type: 'user' }, user)
+          `
+          let user = await cursor.next()
+
+          await query`
+            FOR user IN users
+              UPDATE ${user._key} WITH { tfaSendMethod: 'email', tfaFailedAttempts: 4 } IN users
+          `
+
+          const randomIntSpy = jest.spyOn(crypto, 'randomInt').mockReturnValue(654321)
+          let randomIntCalls
+          try {
+            await graphql({
+              schema,
+              source: `
+                mutation {
+                  signIn(
+                    input: {
+                      userName: "test.account@istio.actually.exists"
+                      password: "testpassword123"
+                    }
+                  ) {
+                    result {
+                      ... on TFASignInResult {
+                        sendMethod
+                      }
+                    }
+                  }
+                }
+              `,
+              rootValue: null,
+              contextValue: {
+                i18n,
+                query,
+                collections: collectionNames,
+                transaction,
+                uuidv4,
+                request: { ip: '127.0.0.1' },
+                auth: {
+                  bcrypt,
+                  tokenize,
+                },
+                validators: {
+                  cleanseInput,
+                },
+                loaders: {
+                  loadUserByUserName: loadUserByUserName({ query }),
+                },
+                notify: {
+                  sendAuthEmail: mockNotify,
+                },
+              },
+            })
+            randomIntCalls = [...randomIntSpy.mock.calls]
+          } finally {
+            randomIntSpy.mockRestore()
+          }
+
+          cursor = await query`
+            FOR user IN users
+              FILTER user.userName == "test.account@istio.actually.exists"
+              RETURN MERGE({ id: user._key, _type: 'user' }, user)
+          `
+          user = await cursor.next()
+
+          expect(randomIntCalls).toEqual([[100000, 1000000]])
+          expect(user.tfaCode).toEqual(654321)
+          // A correct password must not reset the second-factor failure count
+          expect(user.tfaFailedAttempts).toEqual(4)
         })
       })
       describe('user has send method set to phone', () => {
