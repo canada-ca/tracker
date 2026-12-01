@@ -78,8 +78,10 @@ func startArangoDB(t *testing.T) (arangodb.Database, config.Config) {
 		time.Sleep(500 * time.Millisecond)
 	}
 
-	if _, err := db.CreateCollectionV2(ctx, "additionalFindings", &arangodb.CreateCollectionPropertiesV2{}); err != nil {
-		t.Fatalf("CreateCollection() error = %v", err)
+	for _, name := range []string{"additionalFindings", "domains"} {
+		if _, err := db.CreateCollectionV2(ctx, name, &arangodb.CreateCollectionPropertiesV2{}); err != nil {
+			t.Fatalf("CreateCollection(%q) error = %v", name, err)
+		}
 	}
 
 	return db, cfg

@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/arangodb/go-driver/v2/arangodb"
 	"github.com/canada-ca/tracker/scanners/findings-processor/internal/model"
@@ -37,6 +38,28 @@ func readFinding(ctx context.Context, db arangodb.Database, key string) (*model.
 		return nil, err
 	}
 	return &finding, nil
+}
+
+// flagDomainHasAdditionalFindings sets hasAdditionalFindings on the domain
+// document. It writes only when the flag is not already true, so repeated
+// calls for the same domain cost a read and no write.
+func flagDomainHasAdditionalFindings(ctx context.Context, db arangodb.Database, domainKey string) error {
+	options := arangodb.QueryOptions{
+		BindVars: map[string]interface{}{
+			"key": domainKey,
+		},
+	}
+	query := `FOR d IN domains
+		FILTER d._key == @key AND d.hasAdditionalFindings != true
+		UPDATE d WITH { hasAdditionalFindings: true } IN domains`
+
+	cursor, err := db.Query(ctx, query, &options)
+	if err != nil {
+		return fmt.Errorf("flag domain %q as having additional findings: %w", domainKey, err)
+	}
+	defer cursor.Close()
+
+	return nil
 }
 
 func UpsertFinding(ctx context.Context, db arangodb.Database, evt model.FindingEvent) error {
@@ -75,6 +98,12 @@ func UpsertFinding(ctx context.Context, db arangodb.Database, evt model.FindingE
 			log.Warn().Err(err).Msg("failed to create doc")
 			return err
 		}
+	}
+
+	// Runs on both paths so a failed domain write is repaired on redelivery.
+	if err := flagDomainHasAdditionalFindings(ctx, db, evt.DomainKey); err != nil {
+		log.Warn().Err(err).Msg("failed to flag domain")
+		return err
 	}
 
 	return nil
