@@ -1,5 +1,5 @@
 steps:
-  - name: "golang:1.25"
+  - name: "golang:1.26"
     id: ci-checks
     dir: scanners/findings-processor
     entrypoint: "bash"
@@ -8,7 +8,7 @@ steps:
       - |
         make ci
 
-  - name: "golang:1.25"
+  - name: "golang:1.26"
     id: integration-tests
     dir: scanners/findings-processor
     entrypoint: "bash"
