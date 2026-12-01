@@ -431,6 +431,20 @@ export const domainType = new GraphQLObjectType({
         return phpResult
       },
     },
+    hasAdditionalFindings: {
+      type: GraphQLBoolean,
+      description: 'Domain has at least one active additional finding.',
+      resolve: async (
+        { _id, hasAdditionalFindings },
+        __,
+        { auth: { userRequired }, dataSources: { auth: authDS } },
+      ) => {
+        await userRequired()
+        const permitted = await authDS.domainPermissionByDomainId.load(_id)
+        if (!permitted) return false
+        return !!hasAdditionalFindings
+      },
+    },
   }),
   interfaces: [nodeInterface],
   description: 'Domain object containing information for a given domain.',

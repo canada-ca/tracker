@@ -94,6 +94,7 @@ describe('buildDomainFilters – tags filter (mapped fields)', () => {
     ['php-vulnerable', 'v.phpResult.status', 'vulnerable'],
     ['php-unknown-version', 'v.phpResult.status', 'unknown_version'],
     ['php-not-affected', 'v.phpResult.status', 'not_affected'],
+    ['has-additional-findings', 'v.hasAdditionalFindings', true],
   ]
 
   test.each(TAG_CASES)('tag value "%s" filters on field %s', (filterValue, aqlField) => {

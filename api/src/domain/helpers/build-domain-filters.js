@@ -29,6 +29,7 @@ const TAG_FIELD_MAP = {
   'php-vulnerable': { field: 'v.phpResult.status', value: 'vulnerable' },
   'php-unknown-version': { field: 'v.phpResult.status', value: 'unknown_version' },
   'php-not-affected': { field: 'v.phpResult.status', value: 'not_affected' },
+  'has-additional-findings': { field: 'v.hasAdditionalFindings', value: true },
 }
 
 function buildComparison(comparison) {
@@ -89,6 +90,8 @@ function buildTagFilter(accumulated, comparison, filterValue) {
       return aql`${accumulated} FILTER v.hasEntrustCertificate ${comparison} ${mapped.value}`
     case 'v.poweredByPHP':
       return aql`${accumulated} FILTER v.poweredByPHP ${comparison} ${mapped.value}`
+    case 'v.hasAdditionalFindings':
+      return aql`${accumulated} FILTER v.hasAdditionalFindings ${comparison} ${mapped.value}`
     case 'v.phpResult.status':
       return aql`${accumulated} FILTER v.phpResult.status ${comparison} ${mapped.value}`
     case 'v.cvdEnrollment.status':

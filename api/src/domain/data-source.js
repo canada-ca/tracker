@@ -452,6 +452,11 @@ export class DomainDataSource {
                 ${domainFilters}
                 FILTER v.phpResult.status ${comparison} "not_affected"
               `
+          } else if (filterValue === 'has-additional-findings') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.hasAdditionalFindings ${comparison} true
+              `
           } else {
             domainFilters = aql`
                 ${domainFilters}

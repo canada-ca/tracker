@@ -107,6 +107,11 @@ export const loadAllOrganizationDomainStatuses =
             ${domainFilters}
             FILTER d.phpResult.status ${comparison} "not_affected"
           `
+          } else if (filterValue === 'has-additional-findings') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.hasAdditionalFindings ${comparison} true
+          `
           } else if (filterValue === 'archived') {
             archivedFilter = aql`FILTER d.archived ${comparison} true`
           }

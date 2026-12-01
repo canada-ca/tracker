@@ -105,6 +105,11 @@ export const loadOrganizationDomainStatuses =
             ${domainFilters}
             FILTER v.phpResult.status ${comparison} "not_affected"
           `
+          } else if (filterValue === 'has-additional-findings') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.hasAdditionalFindings ${comparison} true
+          `
           } else if (filterValue === 'cvd-enrolled') {
             domainFilters = aql`
             ${domainFilters}

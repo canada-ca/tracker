@@ -111,6 +111,12 @@ describe('given the domain object', () => {
       expect(demoType).toHaveProperty('phpResult')
       expect(demoType.phpResult.type).toMatchObject(phpResultType)
     })
+    it('has a hasAdditionalFindings field', () => {
+      const demoType = domainType.getFields()
+
+      expect(demoType).toHaveProperty('hasAdditionalFindings')
+      expect(demoType.hasAdditionalFindings.type).toMatchObject(GraphQLBoolean)
+    })
   })
   describe('testing the field resolvers', () => {
     const consoleOutput = []
@@ -292,6 +298,66 @@ describe('given the domain object', () => {
 
         await expect(
           domainType.getFields().additionalFindings.resolve(parent, { first: 5 }, context),
+        ).rejects.toEqual(authError)
+        expect(context.dataSources.auth.domainPermissionByDomainId.load).not.toHaveBeenCalled()
+      })
+    })
+    describe('testing the hasAdditionalFindings resolver', () => {
+      const buildContext = ({ userRequired = jest.fn(), permitted }) => ({
+        auth: { userRequired },
+        dataSources: {
+          auth: { domainPermissionByDomainId: { load: jest.fn().mockResolvedValue(permitted) } },
+        },
+      })
+
+      it('returns true when permitted and the domain has additional findings', async () => {
+        await expect(
+          domainType
+            .getFields()
+            .hasAdditionalFindings.resolve(
+              { _id: 'domains/1', hasAdditionalFindings: true },
+              {},
+              buildContext({ permitted: true }),
+            ),
+        ).resolves.toEqual(true)
+      })
+      it('returns false when permitted and the domain has no additional findings', async () => {
+        await expect(
+          domainType
+            .getFields()
+            .hasAdditionalFindings.resolve(
+              { _id: 'domains/1', hasAdditionalFindings: false },
+              {},
+              buildContext({ permitted: true }),
+            ),
+        ).resolves.toEqual(false)
+      })
+      it('returns false when permitted and the domain has never been scanned', async () => {
+        await expect(
+          domainType
+            .getFields()
+            .hasAdditionalFindings.resolve({ _id: 'domains/1' }, {}, buildContext({ permitted: true })),
+        ).resolves.toEqual(false)
+      })
+      it('returns false when the user lacks permission, even if the domain has additional findings', async () => {
+        await expect(
+          domainType
+            .getFields()
+            .hasAdditionalFindings.resolve(
+              { _id: 'domains/1', hasAdditionalFindings: true },
+              {},
+              buildContext({ permitted: false }),
+            ),
+        ).resolves.toEqual(false)
+      })
+      it('propagates the error and skips the permission check when the user is not authenticated', async () => {
+        const authError = new Error('Authentication error. Please sign in.')
+        const context = buildContext({ userRequired: jest.fn().mockRejectedValue(authError), permitted: true })
+
+        await expect(
+          domainType
+            .getFields()
+            .hasAdditionalFindings.resolve({ _id: 'domains/1', hasAdditionalFindings: true }, {}, context),
         ).rejects.toEqual(authError)
         expect(context.dataSources.auth.domainPermissionByDomainId.load).not.toHaveBeenCalled()
       })
