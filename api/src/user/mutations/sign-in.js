@@ -8,6 +8,9 @@ import ms from 'ms'
 
 const { SIGN_IN_KEY, REFRESH_TOKEN_EXPIRY, REFRESH_KEY, AUTHENTICATED_KEY, AUTH_TOKEN_EXPIRY } = process.env
 
+const MAX_FAILED_LOGIN_ATTEMPTS = 10
+const MAX_FAILED_TFA_ATTEMPTS = 10
+
 export const signIn = new mutationWithClientMutationId({
   name: 'SignIn',
   description:
@@ -70,7 +73,10 @@ export const signIn = new mutationWithClientMutationId({
     }
 
     // Check against failed attempt info
-    if (user.failedLoginAttempts >= 10) {
+    // `tfaFailedAttempts` counts wrong second-factor codes. A correct password does not reset it, so
+    // someone who holds the password cannot keep requesting new codes to guess; only a successful
+    // second-factor check or a password reset clears it.
+    if (user.failedLoginAttempts >= MAX_FAILED_LOGIN_ATTEMPTS || user.tfaFailedAttempts >= MAX_FAILED_TFA_ATTEMPTS) {
       console.warn(`User: ${user._key} tried to sign in, but has too many login attempts.`)
       return {
         _type: 'error',

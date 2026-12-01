@@ -1484,6 +1484,87 @@ describe('authenticate user account', () => {
           expect(consoleOutput).toEqual([`User: 123 tried to sign in, but has too many login attempts.`])
         })
       })
+      describe('user has too many failed tfa attempts', () => {
+        it('returns an error message and does not issue a new code', async () => {
+          const step = jest.fn()
+          const sendAuthEmail = jest.fn()
+          const response = await graphql({
+            schema,
+            source: `
+              mutation {
+                signIn(
+                  input: {
+                    userName: "test.account@istio.actually.exists"
+                    password: "testpassword123"
+                  }
+                ) {
+                  result {
+                    ... on TFASignInResult {
+                      authenticateToken
+                      sendMethod
+                    }
+                    ... on AuthResult {
+                      authToken
+                    }
+                    ... on SignInError {
+                      code
+                      description
+                    }
+                  }
+                }
+              }
+            `,
+            rootValue: null,
+            contextValue: {
+              i18n,
+              query,
+              collections: collectionNames,
+              transaction: jest.fn().mockReturnValue({ step, commit: jest.fn() }),
+              uuidv4,
+              auth: {
+                bcrypt: {
+                  compareSync: jest.fn().mockReturnValue(true),
+                },
+                tokenize,
+              },
+              validators: {
+                cleanseInput,
+              },
+              loaders: {
+                loadUserByUserName: {
+                  load: jest.fn().mockReturnValue({
+                    userName: 'userName@email.ca',
+                    password: 'password',
+                    _key: 123,
+                    failedLoginAttempts: 0,
+                    tfaFailedAttempts: 10,
+                    tfaSendMethod: 'email',
+                  }),
+                },
+              },
+              notify: {
+                sendAuthEmail,
+              },
+            },
+          })
+
+          const error = {
+            data: {
+              signIn: {
+                result: {
+                  code: 401,
+                  description: 'Too many failed login attempts, please reset your password, and try again.',
+                },
+              },
+            },
+          }
+
+          expect(response).toEqual(error)
+          expect(step).not.toHaveBeenCalled()
+          expect(sendAuthEmail).not.toHaveBeenCalled()
+          expect(consoleOutput).toEqual([`User: 123 tried to sign in, but has too many login attempts.`])
+        })
+      })
       describe('transaction step error occurs', () => {
         describe('when resetting failed login attempts', () => {
           it('throws an error', async () => {

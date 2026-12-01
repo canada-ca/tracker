@@ -264,7 +264,7 @@ describe('reset users password', () => {
         const userCursor = await query`
           FOR user IN users
             FILTER user.userName == "test.account@istio.actually.exists"
-            UPDATE user._key WITH { failedLoginAttempts: 5 } IN users
+            UPDATE user._key WITH { failedLoginAttempts: 5, tfaFailedAttempts: 10 } IN users
             RETURN user
         `
         const user = await userCursor.next()
@@ -326,6 +326,7 @@ describe('reset users password', () => {
         const checkUser = await checkCursor.next()
 
         expect(checkUser.failedLoginAttempts).toEqual(0)
+        expect(checkUser.tfaFailedAttempts).toEqual(0)
       })
     })
     describe('users language is set to french', () => {
@@ -481,7 +482,7 @@ describe('reset users password', () => {
         const userCursor = await query`
           FOR user IN users
             FILTER user.userName == "test.account@istio.actually.exists"
-            UPDATE user._key WITH { failedLoginAttempts: 5 } IN users
+            UPDATE user._key WITH { failedLoginAttempts: 5, tfaFailedAttempts: 10 } IN users
             RETURN user
         `
         const user = await userCursor.next()
@@ -542,6 +543,7 @@ describe('reset users password', () => {
         const checkUser = await checkCursor.next()
 
         expect(checkUser.failedLoginAttempts).toEqual(0)
+        expect(checkUser.tfaFailedAttempts).toEqual(0)
       })
     })
   })
