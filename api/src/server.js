@@ -17,6 +17,7 @@ import { createComplexityLimitRule } from 'graphql-validation-complexity'
 import { createQuerySchema } from './query'
 import { createMutationSchema } from './mutation'
 import { FilterValueScalar } from './scalars/filter-value'
+import { limitSensitiveMutations } from './validation-rules/limit-sensitive-mutations'
 
 const createSchema = () =>
   new GraphQLSchema({
@@ -28,6 +29,7 @@ const createSchema = () =>
 const createValidationRules = (maxDepth, complexityCost, scalarCost, objectCost, listFactor) => {
   return [
     depthLimit(maxDepth),
+    limitSensitiveMutations(),
     createComplexityLimitRule(complexityCost, {
       scalarCost,
       objectCost,

@@ -140,6 +140,40 @@ describe('parse server', () => {
           expect(response.text).toEqual(expect.stringContaining('exceeds maximum operation depth'))
         })
       })
+
+      describe('more than one authentication mutation in a request', () => {
+        it('rejects the request before any mutation runs', async () => {
+          const context = jest
+            .fn()
+            .mockReturnValue({ query: jest.fn(), collections: jest.fn(), transaction: jest.fn() })
+          const guess = (alias, code) => `
+            ${alias}: authenticate(input: { sendMethod: EMAIL, authenticationCode: ${code}, authenticateToken: "token" }) {
+              result { ... on AuthResult { authToken } }
+            }
+          `
+          const response = await request(
+            await Server({
+              maxDepth,
+              complexityCost,
+              scalarCost,
+              objectCost,
+              listFactor,
+              context,
+            }),
+          )
+            .post('/graphql')
+            .set('Accept', 'application/json')
+            .send({ query: `mutation { ${guess('a', 100000)} ${guess('b', 100001)} }` })
+
+          expect(response.status).toEqual(400)
+          expect(response.text).toEqual(
+            expect.stringContaining('Query error, only one authentication mutation is allowed per request.'),
+          )
+          const { query, transaction } = context.mock.results[0]?.value ?? {}
+          expect(query ?? jest.fn()).not.toHaveBeenCalled()
+          expect(transaction ?? jest.fn()).not.toHaveBeenCalled()
+        })
+      })
     })
   })
 })
