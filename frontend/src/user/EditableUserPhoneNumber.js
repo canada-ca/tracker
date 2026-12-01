@@ -114,6 +114,8 @@ export function EditableUserPhoneNumber({ detailValue, ...props }) {
           isClosable: true,
           position: 'top-left',
         })
+        // A wrong code is consumed, so return to the phone number step to request a new one
+        setPhoneCodeSent(false)
       } else {
         toast({
           title: t`Incorrect send method received.`,

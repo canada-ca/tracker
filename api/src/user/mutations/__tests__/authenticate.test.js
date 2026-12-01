@@ -178,6 +178,7 @@ describe('authenticate user account', () => {
         expect(response).toEqual(expectedResult)
 
         expect(user.tfaCode).toEqual(null)
+        expect(user.tfaFailedAttempts).toEqual(0)
 
         expect(mockedCookie).toHaveBeenCalledWith('refresh_token', 'token', {
           httpOnly: true,
@@ -312,6 +313,7 @@ describe('authenticate user account', () => {
         expect(response).toEqual(expectedResult)
 
         expect(user.tfaCode).toEqual(null)
+        expect(user.tfaFailedAttempts).toEqual(0)
 
         expect(mockedCookie).toHaveBeenCalledWith('refresh_token', refreshToken, {
           httpOnly: true,
@@ -644,8 +646,150 @@ describe('authenticate user account', () => {
 
           expect(response.errors).toEqual(error)
           expect(consoleOutput).toEqual([
-            `User: 456 attempted to authenticate their account, however the tfaCodes did not match.`,
+            `User: 456 attempted to authenticate their account, however no active tfaCode was found.`,
           ])
+        })
+        describe('when the user has a live tfa code', () => {
+          let dbUser
+          beforeEach(async () => {
+            dbUser = await collections.users.save({
+              userName: 'test.account@istio.actually.exists',
+              displayName: 'Test Account',
+              phoneValidated: false,
+              emailValidated: false,
+              tfaCode: 123456,
+              tfaFailedAttempts: 3,
+              refreshInfo: {
+                refreshId: '123',
+                rememberMe: false,
+                expiresAt: '',
+              },
+            })
+          })
+          const getStoredUser = async () => (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
+          const authenticateField = (alias, code, token) => `
+            ${alias}: authenticate(
+              input: { sendMethod: EMAIL, authenticationCode: ${code}, authenticateToken: "${token}" }
+            ) {
+              result {
+                ... on AuthResult {
+                  authToken
+                }
+              }
+            }
+          `
+          const buildContext = (cookie) => ({
+            i18n,
+            query,
+            collections: collectionNames,
+            transaction,
+            uuidv4,
+            jwt,
+            response: { cookie },
+            auth: {
+              bcrypt,
+              tokenize: mockTokenize,
+              verifyToken: verifyToken({}),
+            },
+            validators: {
+              cleanseInput,
+            },
+            loaders: {
+              loadUserByKey: loadUserByKey({ query, i18n }),
+            },
+          })
+          const signInToken = () =>
+            tokenize({
+              parameters: { userKey: dbUser._key },
+              secret: String(SIGN_IN_KEY),
+            })
+
+          it('clears the code and counts the failed attempt', async () => {
+            const mockedCookie = jest.fn()
+            const response = await graphql({
+              schema,
+              source: `mutation { ${authenticateField('first', 654321, signInToken())} }`,
+              rootValue: null,
+              contextValue: buildContext(mockedCookie),
+            })
+
+            expect(response.errors).toEqual([new GraphQLError('Incorrect TFA code. Please sign in again.')])
+            expect(consoleOutput).toEqual([
+              `User: ${dbUser._key} attempted to authenticate their account, however the tfaCodes did not match.`,
+            ])
+            expect(mockedCookie).not.toHaveBeenCalled()
+
+            const storedUser = await getStoredUser()
+            expect(storedUser.tfaCode).toEqual(null)
+            expect(storedUser.tfaFailedAttempts).toEqual(4)
+          })
+          it('does not accept the correct code after a wrong guess in the same request', async () => {
+            const token = signInToken()
+            const mockedCookie = jest.fn()
+            const response = await graphql({
+              schema,
+              source: `mutation {
+                ${authenticateField('first', 654321, token)}
+                ${authenticateField('second', 123456, token)}
+              }`,
+              rootValue: null,
+              contextValue: buildContext(mockedCookie),
+            })
+
+            expect(response.errors).toEqual([
+              new GraphQLError('Incorrect TFA code. Please sign in again.'),
+              new GraphQLError('Incorrect TFA code. Please sign in again.'),
+            ])
+            expect(response.data).toEqual({ first: null, second: null })
+            expect(mockedCookie).not.toHaveBeenCalled()
+
+            const storedUser = await getStoredUser()
+            expect(storedUser.tfaCode).toEqual(null)
+            expect(storedUser.tfaFailedAttempts).toEqual(4)
+          })
+          it('accepts the correct code only once in the same request', async () => {
+            const token = signInToken()
+            const mockedCookie = jest.fn()
+            const response = await graphql({
+              schema,
+              source: `mutation {
+                ${authenticateField('first', 123456, token)}
+                ${authenticateField('second', 123456, token)}
+              }`,
+              rootValue: null,
+              contextValue: buildContext(mockedCookie),
+            })
+
+            expect(response.data.first).toEqual({ result: { authToken: 'token' } })
+            expect(response.data.second).toEqual(null)
+            expect(response.errors).toEqual([new GraphQLError('Incorrect TFA code. Please sign in again.')])
+            expect(mockedCookie).toHaveBeenCalledTimes(1)
+
+            const storedUser = await getStoredUser()
+            expect(storedUser.tfaCode).toEqual(null)
+            expect(storedUser.tfaFailedAttempts).toEqual(0)
+          })
+          it('accepts the correct code only once across parallel requests', async () => {
+            const token = signInToken()
+            const mockedCookie = jest.fn()
+            const responses = await Promise.all(
+              Array.from({ length: 10 }, (_, i) =>
+                graphql({
+                  schema,
+                  source: `mutation { ${authenticateField(`attempt${i}`, 123456, token)} }`,
+                  rootValue: null,
+                  contextValue: buildContext(mockedCookie),
+                }),
+              ),
+            )
+
+            const successes = responses.filter((response, i) => response.data?.[`attempt${i}`]?.result?.authToken)
+            expect(successes.length).toEqual(1)
+            expect(mockedCookie.mock.calls.length).toEqual(successes.length)
+
+            const storedUser = await getStoredUser()
+            expect(storedUser.tfaCode).toEqual(null)
+          })
         })
       })
       describe('transaction step error occurs', () => {
@@ -722,7 +866,7 @@ describe('authenticate user account', () => {
 
             expect(response.errors).toEqual(error)
             expect(consoleOutput).toEqual([
-              `Trx step error occurred when clearing tfa code and setting refresh id for user: 123 during authentication: Error: Transaction step error`,
+              `Trx step error occurred when checking tfa code and setting refresh id for user: 123 during authentication: Error: Transaction step error`,
             ])
           })
         })
@@ -771,7 +915,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValue(),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue({ matched: true }) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction commit error')),
                   abort: jest.fn(),
                 }),
@@ -1126,7 +1270,7 @@ describe('authenticate user account', () => {
 
           expect(response.errors).toEqual(error)
           expect(consoleOutput).toEqual([
-            `User: 456 attempted to authenticate their account, however the tfaCodes did not match.`,
+            `User: 456 attempted to authenticate their account, however no active tfaCode was found.`,
           ])
         })
       })
@@ -1204,7 +1348,7 @@ describe('authenticate user account', () => {
 
             expect(response.errors).toEqual(error)
             expect(consoleOutput).toEqual([
-              `Trx step error occurred when clearing tfa code and setting refresh id for user: 123 during authentication: Error: Transaction step error`,
+              `Trx step error occurred when checking tfa code and setting refresh id for user: 123 during authentication: Error: Transaction step error`,
             ])
           })
         })
@@ -1253,7 +1397,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValue(),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue({ matched: true }) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction commit error')),
                   abort: jest.fn(),
                 }),

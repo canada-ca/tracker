@@ -176,7 +176,7 @@ msgstr "CVE is not ignored for this domain."
 msgid "Deploy"
 msgstr "Deploy"
 
-#: src/user/mutations/sign-up.js:101
+#: src/user/mutations/sign-up.js:102
 msgid "Email already in use."
 msgstr "Email already in use."
 
@@ -198,9 +198,9 @@ msgstr "If an account with this username is found, a password reset link will be
 #~ msgid "If an account with this username is found, an email verification link will be found in your inbox."
 #~ msgstr "If an account with this username is found, an email verification link will be found in your inbox."
 
-#: src/user/mutations/authenticate.js:221
+#: src/user/mutations/authenticate.js:216
+#: src/user/mutations/authenticate.js:227
 #: src/user/mutations/authenticate.js:229
-#: src/user/mutations/authenticate.js:231
 msgid "Incorrect TFA code. Please sign in again."
 msgstr "Incorrect TFA code. Please sign in again."
 
@@ -208,8 +208,8 @@ msgstr "Incorrect TFA code. Please sign in again."
 msgid "Incorrect token value. Please request a new email."
 msgstr "Incorrect token value. Please request a new email."
 
-#: src/user/mutations/sign-in.js:68
-#: src/user/mutations/sign-in.js:285
+#: src/user/mutations/sign-in.js:72
+#: src/user/mutations/sign-in.js:292
 msgid "Incorrect username or password. Please try again."
 msgstr "Incorrect username or password. Please try again."
 
@@ -358,11 +358,11 @@ msgid "Passing both `first` and `last` to paginate the `VerifiedOrganization` co
 msgstr "Passing both `first` and `last` to paginate the `VerifiedOrganization` connection is not supported."
 
 #: src/user/mutations/reset-password.js:100
-#: src/user/mutations/sign-up.js:79
+#: src/user/mutations/sign-up.js:80
 msgid "Password does not meet requirements."
 msgstr "Password does not meet requirements."
 
-#: src/user/mutations/reset-password.js:140
+#: src/user/mutations/reset-password.js:141
 msgid "Password was successfully reset."
 msgstr "Password was successfully reset."
 
@@ -370,7 +370,7 @@ msgstr "Password was successfully reset."
 msgid "Password was successfully updated."
 msgstr "Password was successfully updated."
 
-#: src/user/mutations/sign-up.js:89
+#: src/user/mutations/sign-up.js:90
 msgid "Passwords do not match."
 msgstr "Passwords do not match."
 
@@ -739,7 +739,7 @@ msgstr "Successfully updated {domainCount} domain(s) in {0} with {1}."
 msgid "Successfully verified organization: {0}."
 msgstr "Successfully verified organization: {0}."
 
-#: src/user/mutations/verify-phone-number.js:91
+#: src/user/mutations/verify-phone-number.js:99
 msgid "Successfully verified phone number, and set TFA send method to text."
 msgstr "Successfully verified phone number, and set TFA send method to text."
 
@@ -757,7 +757,7 @@ msgstr "Tag label already in use. Please try again with a different label."
 msgid "Token value incorrect, please sign in again."
 msgstr "Token value incorrect, please sign in again."
 
-#: src/user/mutations/sign-in.js:78
+#: src/user/mutations/sign-in.js:85
 msgid "Too many failed login attempts, please reset your password, and try again."
 msgstr "Too many failed login attempts, please reset your password, and try again."
 
@@ -765,9 +765,13 @@ msgstr "Too many failed login attempts, please reset your password, and try agai
 msgid "Tour completion confirmed successfully"
 msgstr "Tour completion confirmed successfully"
 
+#: src/user/mutations/verify-phone-number.js:87
+msgid "Two factor code is incorrect. Please request a new code."
+msgstr "Two factor code is incorrect. Please request a new code."
+
 #: src/user/mutations/verify-phone-number.js:51
-msgid "Two factor code is incorrect. Please try again."
-msgstr "Two factor code is incorrect. Please try again."
+#~ msgid "Two factor code is incorrect. Please try again."
+#~ msgstr "Two factor code is incorrect. Please try again."
 
 #: src/user/mutations/verify-phone-number.js:41
 msgid "Two factor code length is incorrect. Please try again."
@@ -793,9 +797,9 @@ msgid "Unable to archive unknown organization."
 msgstr "Unable to archive unknown organization."
 
 #: src/user/mutations/authenticate.js:79
-#: src/user/mutations/authenticate.js:121
-#: src/user/mutations/authenticate.js:146
-#: src/user/mutations/authenticate.js:155
+#: src/user/mutations/authenticate.js:131
+#: src/user/mutations/authenticate.js:157
+#: src/user/mutations/authenticate.js:166
 msgid "Unable to authenticate. Please try again."
 msgstr "Unable to authenticate. Please try again."
 
@@ -1465,8 +1469,8 @@ msgstr "Unable to request invite. Please try again."
 #~ msgstr "Unable to reset password. Please request a new email."
 
 #: src/user/mutations/reset-password.js:76
-#: src/user/mutations/reset-password.js:125
-#: src/user/mutations/reset-password.js:133
+#: src/user/mutations/reset-password.js:126
+#: src/user/mutations/reset-password.js:134
 msgid "Unable to reset password. Please try again."
 msgstr "Unable to reset password. Please try again."
 
@@ -1523,25 +1527,25 @@ msgstr "Unable to send verification email. Please try again."
 msgid "Unable to set phone number, please try again."
 msgstr "Unable to set phone number, please try again."
 
-#: src/user/mutations/sign-in.js:98
-#: src/user/mutations/sign-in.js:132
-#: src/user/mutations/sign-in.js:140
-#: src/user/mutations/sign-in.js:198
-#: src/user/mutations/sign-in.js:206
-#: src/user/mutations/sign-in.js:270
-#: src/user/mutations/sign-in.js:278
+#: src/user/mutations/sign-in.js:105
+#: src/user/mutations/sign-in.js:139
+#: src/user/mutations/sign-in.js:147
+#: src/user/mutations/sign-in.js:205
+#: src/user/mutations/sign-in.js:213
+#: src/user/mutations/sign-in.js:277
+#: src/user/mutations/sign-in.js:285
 msgid "Unable to sign in, please try again."
 msgstr "Unable to sign in, please try again."
 
-#: src/user/mutations/sign-up.js:187
-#: src/user/mutations/sign-up.js:198
+#: src/user/mutations/sign-up.js:188
+#: src/user/mutations/sign-up.js:199
 msgid "Unable to sign up, please contact org admin for a new invite."
 msgstr "Unable to sign up, please contact org admin for a new invite."
 
-#: src/user/mutations/sign-up.js:158
-#: src/user/mutations/sign-up.js:167
-#: src/user/mutations/sign-up.js:219
-#: src/user/mutations/sign-up.js:228
+#: src/user/mutations/sign-up.js:159
+#: src/user/mutations/sign-up.js:168
+#: src/user/mutations/sign-up.js:220
+#: src/user/mutations/sign-up.js:229
 msgid "Unable to sign up. Please try again."
 msgstr "Unable to sign up. Please try again."
 
@@ -1574,8 +1578,8 @@ msgstr "Unable to transfer ownership of undefined organization."
 msgid "Unable to transfer ownership to a user outside the org. Please invite the user and try again."
 msgstr "Unable to transfer ownership to a user outside the org. Please invite the user and try again."
 
-#: src/user/mutations/verify-phone-number.js:72
-#: src/user/mutations/verify-phone-number.js:80
+#: src/user/mutations/verify-phone-number.js:71
+#: src/user/mutations/verify-phone-number.js:79
 msgid "Unable to two factor authenticate. Please try again."
 msgstr "Unable to two factor authenticate. Please try again."
 

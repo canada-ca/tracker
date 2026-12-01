@@ -42,30 +42,29 @@ export const verifyPhoneNumber = new mutationWithClientMutationId({
       }
     }
 
-    // Check that TFA codes match
-    if (twoFactorCode !== user.tfaCode) {
-      console.warn(`User: ${user._key} attempted to two factor authenticate, however the tfa codes do not match.`)
-      return {
-        _type: 'error',
-        code: 400,
-        description: i18n._(t`Two factor code is incorrect. Please try again.`),
-      }
-    }
-
     // Setup Transaction
     const trx = await transaction(collections)
 
-    // Update phoneValidated to be true
+    // Compare and consume the stored tfa code in a single database write, so that aliased or
+    // parallel mutations cannot each compare a guess against the same code. Every attempt, right
+    // or wrong, clears the code, so each code sent by text message allows one guess.
+    let codeCheck
     try {
-      await trx.step(
+      const codeCheckCursor = await trx.step(
         () => query`
           WITH users
-          UPSERT { _key: ${user._key} }
-            INSERT { phoneValidated: true }
-            UPDATE { phoneValidated: true }
-            IN users
+          FOR user IN users
+            FILTER user._key == ${user._key}
+            FILTER user.tfaCode != null
+            LET matched = user.tfaCode == ${twoFactorCode}
+            UPDATE user WITH (matched
+              ? { tfaCode: null, phoneValidated: true }
+              : { tfaCode: null }
+            ) IN users
+            RETURN { matched }
         `,
       )
+      codeCheck = await codeCheckCursor.next()
     } catch (err) {
       console.error(`Trx step error occurred when upserting the tfaValidate field for ${user._key}: ${err}`)
       await trx.abort()
@@ -78,6 +77,15 @@ export const verifyPhoneNumber = new mutationWithClientMutationId({
       console.error(`Trx commit error occurred when upserting the tfaValidate field for ${user._key}: ${err}`)
       await trx.abort()
       throw new Error(i18n._(t`Unable to two factor authenticate. Please try again.`))
+    }
+
+    if (codeCheck?.matched !== true) {
+      console.warn(`User: ${user._key} attempted to two factor authenticate, however the tfa codes do not match.`)
+      return {
+        _type: 'error',
+        code: 400,
+        description: i18n._(t`Two factor code is incorrect. Please request a new code.`),
+      }
     }
 
     await loadUserByKey.clear(userKey)

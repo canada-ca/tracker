@@ -182,6 +182,7 @@ describe('user send password reset email', () => {
         user = await cursor.next()
 
         expect(user.phoneValidated).toEqual(true)
+        expect(user.tfaCode).toEqual(null)
         expect(consoleOutput).toEqual([`User: ${user._key} successfully two factor authenticated their account.`])
       })
     })
@@ -305,6 +306,7 @@ describe('user send password reset email', () => {
         user = await cursor.next()
 
         expect(user.phoneValidated).toEqual(true)
+        expect(user.tfaCode).toEqual(null)
         expect(consoleOutput).toEqual([`User: ${user._key} successfully two factor authenticated their account.`])
       })
     })
@@ -385,7 +387,52 @@ describe('user send password reset email', () => {
         })
       })
       describe('tfa codes do not match', () => {
-        it('returns an error message', async () => {
+        let dbUser
+        beforeAll(async () => {
+          ;({ query, drop, truncate, collections, transaction } = await ensure({
+            variables: {
+              dbname: dbNameFromFile(__filename),
+              username: 'root',
+              rootPassword: rootPass,
+              password: rootPass,
+              url,
+            },
+
+            schema: dbschema,
+          }))
+        })
+        beforeEach(async () => {
+          dbUser = await collections.users.save({
+            userName: 'test.account@istio.actually.exists',
+            displayName: 'Test Account',
+            phoneValidated: false,
+            emailValidated: false,
+            tfaCode: 123456,
+          })
+        })
+        afterEach(async () => {
+          await truncate()
+        })
+        afterAll(async () => {
+          await drop()
+        })
+        const buildContext = () => ({
+          i18n,
+          userKey: dbUser._key,
+          query,
+          collections: collectionNames,
+          transaction,
+          auth: {
+            userRequired: userRequired({
+              userKey: dbUser._key,
+              loadUserByKey: loadUserByKey({ query }),
+            }),
+          },
+          loaders: {
+            loadUserByKey: loadUserByKey({ query }),
+          },
+        })
+        it('returns an error message and consumes the code', async () => {
           const response = await graphql({
             schema,
             source: `
@@ -407,24 +454,7 @@ describe('user send password reset email', () => {
               }
             `,
             rootValue: null,
-            contextValue: {
-              i18n,
-              userKey: 123,
-              query,
-              collections: collectionNames,
-              transaction,
-              auth: {
-                userRequired: jest.fn().mockReturnValue({
-                  _key: 123,
-                  tfaCode: 123456,
-                }),
-              },
-              loaders: {
-                loadUserByKey: {
-                  load: jest.fn(),
-                },
-              },
-            },
+            contextValue: buildContext(),
           })
 
           const error = {
@@ -432,7 +462,7 @@ describe('user send password reset email', () => {
               verifyPhoneNumber: {
                 result: {
                   code: 400,
-                  description: 'Two factor code is incorrect. Please try again.',
+                  description: 'Two factor code is incorrect. Please request a new code.',
                 },
               },
             },
@@ -440,8 +470,54 @@ describe('user send password reset email', () => {
 
           expect(response).toEqual(error)
           expect(consoleOutput).toEqual([
-            `User: 123 attempted to two factor authenticate, however the tfa codes do not match.`,
+            `User: ${dbUser._key} attempted to two factor authenticate, however the tfa codes do not match.`,
           ])
+
+          const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
+          expect(storedUser.tfaCode).toEqual(null)
+          expect(storedUser.phoneValidated).toEqual(false)
+        })
+        it('does not accept the correct code after a wrong guess in the same request', async () => {
+          const response = await graphql({
+            schema,
+            source: `
+              mutation {
+                first: verifyPhoneNumber(input: { twoFactorCode: 654321 }) {
+                  result {
+                    ... on VerifyPhoneNumberResult {
+                      status
+                    }
+                    ... on VerifyPhoneNumberError {
+                      code
+                    }
+                  }
+                }
+                second: verifyPhoneNumber(input: { twoFactorCode: 123456 }) {
+                  result {
+                    ... on VerifyPhoneNumberResult {
+                      status
+                    }
+                    ... on VerifyPhoneNumberError {
+                      code
+                    }
+                  }
+                }
+              }
+            `,
+            rootValue: null,
+            contextValue: buildContext(),
+          })
+
+          expect(response).toEqual({
+            data: {
+              first: { result: { code: 400 } },
+              second: { result: { code: 400 } },
+            },
+          })
+
+          const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
+          expect(storedUser.tfaCode).toEqual(null)
+          expect(storedUser.phoneValidated).toEqual(false)
         })
       })
       describe('given a transaction step error', () => {
@@ -530,7 +606,7 @@ describe('user send password reset email', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValue({}),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue({ matched: true }) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction commit error')),
                   abort: jest.fn(),
                 }),
@@ -633,7 +709,52 @@ describe('user send password reset email', () => {
         })
       })
       describe('tfa codes do not match', () => {
-        it('returns an error message', async () => {
+        let dbUser
+        beforeAll(async () => {
+          ;({ query, drop, truncate, collections, transaction } = await ensure({
+            variables: {
+              dbname: dbNameFromFile(__filename),
+              username: 'root',
+              rootPassword: rootPass,
+              password: rootPass,
+              url,
+            },
+
+            schema: dbschema,
+          }))
+        })
+        beforeEach(async () => {
+          dbUser = await collections.users.save({
+            userName: 'test.account@istio.actually.exists',
+            displayName: 'Test Account',
+            phoneValidated: false,
+            emailValidated: false,
+            tfaCode: 123456,
+          })
+        })
+        afterEach(async () => {
+          await truncate()
+        })
+        afterAll(async () => {
+          await drop()
+        })
+        const buildContext = () => ({
+          i18n,
+          userKey: dbUser._key,
+          query,
+          collections: collectionNames,
+          transaction,
+          auth: {
+            userRequired: userRequired({
+              userKey: dbUser._key,
+              loadUserByKey: loadUserByKey({ query }),
+            }),
+          },
+          loaders: {
+            loadUserByKey: loadUserByKey({ query }),
+          },
+        })
+        it('returns an error message and consumes the code', async () => {
           const response = await graphql({
             schema,
             source: `
@@ -655,24 +776,7 @@ describe('user send password reset email', () => {
               }
             `,
             rootValue: null,
-            contextValue: {
-              i18n,
-              userKey: 123,
-              query,
-              collections: collectionNames,
-              transaction,
-              auth: {
-                userRequired: jest.fn().mockReturnValue({
-                  _key: 123,
-                  tfaCode: 123456,
-                }),
-              },
-              loaders: {
-                loadUserByKey: {
-                  load: jest.fn(),
-                },
-              },
-            },
+            contextValue: buildContext(),
           })
 
           const error = {
@@ -680,7 +784,7 @@ describe('user send password reset email', () => {
               verifyPhoneNumber: {
                 result: {
                   code: 400,
-                  description: 'Le code à deux facteurs est incorrect. Veuillez réessayer.',
+                  description: 'Le code à deux facteurs est incorrect. Veuillez demander un nouveau code.',
                 },
               },
             },
@@ -688,8 +792,54 @@ describe('user send password reset email', () => {
 
           expect(response).toEqual(error)
           expect(consoleOutput).toEqual([
-            `User: 123 attempted to two factor authenticate, however the tfa codes do not match.`,
+            `User: ${dbUser._key} attempted to two factor authenticate, however the tfa codes do not match.`,
           ])
+
+          const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
+          expect(storedUser.tfaCode).toEqual(null)
+          expect(storedUser.phoneValidated).toEqual(false)
+        })
+        it('does not accept the correct code after a wrong guess in the same request', async () => {
+          const response = await graphql({
+            schema,
+            source: `
+              mutation {
+                first: verifyPhoneNumber(input: { twoFactorCode: 654321 }) {
+                  result {
+                    ... on VerifyPhoneNumberResult {
+                      status
+                    }
+                    ... on VerifyPhoneNumberError {
+                      code
+                    }
+                  }
+                }
+                second: verifyPhoneNumber(input: { twoFactorCode: 123456 }) {
+                  result {
+                    ... on VerifyPhoneNumberResult {
+                      status
+                    }
+                    ... on VerifyPhoneNumberError {
+                      code
+                    }
+                  }
+                }
+              }
+            `,
+            rootValue: null,
+            contextValue: buildContext(),
+          })
+
+          expect(response).toEqual({
+            data: {
+              first: { result: { code: 400 } },
+              second: { result: { code: 400 } },
+            },
+          })
+
+          const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
+          expect(storedUser.tfaCode).toEqual(null)
+          expect(storedUser.phoneValidated).toEqual(false)
         })
       })
       describe('given a transaction step error', () => {
@@ -778,7 +928,7 @@ describe('user send password reset email', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValue({}),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue({ matched: true }) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction commit error')),
                   abort: jest.fn(),
                 }),

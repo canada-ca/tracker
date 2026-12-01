@@ -80,47 +80,58 @@ export const authenticate = new mutationWithClientMutationId({
       }
     }
 
-    // Check to see if security token matches the user submitted one
-    if (authenticationCode === user.tfaCode) {
-      const refreshId = uuidv4()
-      const loginDate = new Date().toISOString()
+    const refreshId = uuidv4()
+    const loginDate = new Date().toISOString()
 
-      const refreshInfo = {
-        refreshId,
-        rememberMe: user.refreshInfo.rememberMe,
-        expiresAt: new Date(new Date().getTime() + ms(REFRESH_TOKEN_EXPIRY)),
-      }
+    const refreshInfo = {
+      refreshId,
+      rememberMe: user.refreshInfo?.rememberMe,
+      expiresAt: new Date(new Date().getTime() + ms(REFRESH_TOKEN_EXPIRY)),
+    }
 
-      // Setup Transaction
-      const trx = await transaction(collections)
+    // Setup Transaction
+    const trx = await transaction(collections)
 
-      // Reset tfa code attempts, and set refresh code
-      try {
-        await trx.step(
-          () => query`
-            WITH users
-            UPSERT { _key: ${user._key} }
-              INSERT {
-                tfaCode: null,
-                refreshInfo: ${refreshInfo},
-                lastLogin: ${loginDate}
-              }
-              UPDATE {
-                tfaCode: null,
-                refreshInfo: ${refreshInfo},
-                lastLogin: ${loginDate}
-              }
-              IN users
-          `,
-        )
-      } catch (err) {
-        console.error(
-          `Trx step error occurred when clearing tfa code and setting refresh id for user: ${user._key} during authentication: ${err}`,
-        )
-        await trx.abort()
-        throw new Error(i18n._(t`Unable to authenticate. Please try again.`))
-      }
+    // Compare and consume the stored tfa code in a single database write.
+    // The decision must come from the database, not from the loaded `user`, which is cached
+    // for the whole request: otherwise aliased or parallel mutations could each compare a
+    // guess against a code that an earlier attempt has already consumed.
+    // Every attempt, right or wrong, clears the code, so each issued code allows one guess.
+    // Wrong guesses are also counted, and `signIn` stops issuing codes once the limit is reached.
+    let codeCheck
+    try {
+      const codeCheckCursor = await trx.step(
+        () => query`
+          WITH users
+          FOR user IN users
+            FILTER user._key == ${user._key}
+            FILTER user.tfaCode != null
+            LET matched = user.tfaCode == ${authenticationCode}
+            UPDATE user WITH (matched
+              ? {
+                  tfaCode: null,
+                  tfaFailedAttempts: 0,
+                  refreshInfo: ${refreshInfo},
+                  lastLogin: ${loginDate}
+                }
+              : {
+                  tfaCode: null,
+                  tfaFailedAttempts: TO_NUMBER(user.tfaFailedAttempts) + 1
+                }
+            ) IN users
+            RETURN { matched }
+        `,
+      )
+      codeCheck = await codeCheckCursor.next()
+    } catch (err) {
+      console.error(
+        `Trx step error occurred when checking tfa code and setting refresh id for user: ${user._key} during authentication: ${err}`,
+      )
+      await trx.abort()
+      throw new Error(i18n._(t`Unable to authenticate. Please try again.`))
+    }
 
+    if (codeCheck?.matched === true) {
       // verify user email
       if (sendMethod === 'email' && !user.emailValidated) {
         try {
@@ -196,31 +207,16 @@ export const authenticate = new mutationWithClientMutationId({
         user,
       }
     } else {
-      console.warn(`User: ${user._key} attempted to authenticate their account, however the tfaCodes did not match.`)
-      // reset tfa code
-      const trx = await transaction(collections)
-      try {
-        await trx.step(
-          () => query`
-            WITH users
-            UPSERT { _key: ${user._key} }
-              INSERT {
-                tfaCode: null,
-              }
-              UPDATE {
-                tfaCode: null,
-              }
-              IN users
-          `,
-        )
-      } catch (err) {
-        console.error(
-          `Trx step error occurred when clearing tfa code on attempt timeout for user: ${user._key} during authentication: ${err}`,
-        )
+      if (typeof codeCheck === 'undefined') {
+        // No live code: it was never issued, or an earlier attempt already consumed it
+        console.warn(`User: ${user._key} attempted to authenticate their account, however no active tfaCode was found.`)
         await trx.abort()
         throw new Error(i18n._(t`Incorrect TFA code. Please sign in again.`))
       }
 
+      console.warn(`User: ${user._key} attempted to authenticate their account, however the tfaCodes did not match.`)
+
+      // Persist the cleared code and the failed attempt count
       try {
         await trx.commit()
       } catch (err) {
