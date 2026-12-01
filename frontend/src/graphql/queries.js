@@ -819,6 +819,7 @@ export const PAGINATED_ORG_DOMAINS = gql`
               status
             }
             poweredByPHP
+            hasAdditionalFindings
             phpResult {
               status
               version
@@ -899,6 +900,7 @@ export const PAGINATED_DOMAINS = gql`
             status
           }
           poweredByPHP
+          hasAdditionalFindings
           phpResult {
             status
             version

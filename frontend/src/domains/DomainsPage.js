@@ -130,6 +130,7 @@ export default function DomainsPage() {
     { value: `WILDCARD_SIBLING`, text: t`Wildcard` },
     { value: `WILDCARD_ENTRY`, text: t`Wildcard Entry` },
     { value: `SCAN_PENDING`, text: t`Scan Pending` },
+    { value: 'HAS_ADDITIONAL_FINDINGS', text: t`Additional Findings` },
     ...(isSuperAdmin
       ? [
           { value: 'PHP_VULNERABLE', text: t`PHP: vulnerable` },
@@ -214,6 +215,7 @@ export default function DomainsPage() {
             userHasPermission,
             cvdEnrollment,
             poweredByPHP,
+            hasAdditionalFindings,
             phpResult,
           },
           index,
@@ -234,6 +236,7 @@ export default function DomainsPage() {
               userHasPermission={userHasPermission}
               cvdEnrollment={cvdEnrollment}
               poweredByPHP={poweredByPHP}
+              hasAdditionalFindings={hasAdditionalFindings}
               phpResult={phpResult}
               isSuperAdmin={isSuperAdmin}
               mb="3"

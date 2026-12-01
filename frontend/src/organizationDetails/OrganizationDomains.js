@@ -127,6 +127,7 @@ export function OrganizationDomains({
     { value: `WILDCARD_SIBLING`, text: t`Wildcard Sibling` },
     { value: `WILDCARD_ENTRY`, text: t`Wildcard Entry` },
     { value: `SCAN_PENDING`, text: t`Scan Pending` },
+    { value: 'HAS_ADDITIONAL_FINDINGS', text: t`Additional Findings` },
     { value: `ARCHIVED`, text: t`Archived` },
     { value: 'CVD_ENROLLED', text: t`CVD Enrolled` },
     { value: 'CVD_DENY', text: t`CVD Denied` },
@@ -198,6 +199,7 @@ export function OrganizationDomains({
             userHasPermission,
             cvdEnrollment,
             poweredByPHP,
+            hasAdditionalFindings,
             phpResult,
           },
           index,
@@ -220,6 +222,7 @@ export function OrganizationDomains({
               userHasPermission={userHasPermission}
               cvdEnrollment={cvdEnrollment}
               poweredByPHP={poweredByPHP}
+              hasAdditionalFindings={hasAdditionalFindings}
               phpResult={phpResult}
               isSuperAdmin={isSuperAdmin}
               mb="3"

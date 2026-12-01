@@ -40,6 +40,7 @@ function DomainCard({
   userHasPermission,
   cvdEnrollment,
   poweredByPHP,
+  hasAdditionalFindings,
   phpResult,
   isSuperAdmin,
   ...rest
@@ -172,6 +173,23 @@ function DomainCard({
             {webScanPending && (
               <Badge ml="2" colorScheme="blue" variant="outline" alignSelf="center">
                 <Trans>Scan Pending</Trans>
+              </Badge>
+            )}
+            {userHasPermission && hasAdditionalFindings && (
+              <Badge
+                as={RouteLink}
+                className="additional-findings-tag"
+                to={isLoggedIn() ? `/domains/${url}/additional-findings` : '/sign-in'}
+                state={{
+                  from: location.pathname,
+                  searchParams: `?${searchParams.toString()}`,
+                }}
+                ml="2"
+                colorScheme="orange"
+                variant="subtle"
+                alignSelf="center"
+              >
+                <Trans>Additional Findings</Trans>
               </Badge>
             )}
           </Flex>
@@ -337,6 +355,7 @@ DomainCard.propTypes = {
   assetState: string,
   cvdEnrollment: object,
   poweredByPHP: bool,
+  hasAdditionalFindings: bool,
   phpResult: object,
   isSuperAdmin: bool,
 }
