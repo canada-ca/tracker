@@ -6,6 +6,7 @@ import { t } from '@lingui/macro'
 import { inviteUserToOrgUnion } from '../unions'
 import { InvitationRoleEnums } from '../../enums'
 import ac from '../../access-control'
+import { getFrontendOrigin } from '../../frontend-origin'
 
 export const inviteUserToOrg = new mutationWithClientMutationId({
   name: 'InviteUserToOrg',
@@ -130,7 +131,7 @@ able to sign-up and be assigned to that organization in one mutation.`,
         expiresIn: '3d',
         parameters: { userName, orgKey: org._key, requestedRole },
       })
-      const createAccountLink = `https://${request.get('host')}/create-user/${token}`
+      const createAccountLink = `${getFrontendOrigin(request.headers.host)}/create-user/${token}`
 
       await sendOrgInviteCreateAccount({
         user: { userName: userName },

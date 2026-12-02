@@ -8,7 +8,7 @@ import frenchMessages from '../../../locale/fr/messages'
 import { createQuerySchema } from '../../../query'
 import { createMutationSchema } from '../../../mutation'
 import { cleanseInput } from '../../../validators'
-import { tokenize, verifyToken } from '../../../auth'
+import { emailVerificationKey, tokenize, verifyToken } from '../../../auth'
 import { loadUserByKey, loadUserByUserName } from '../../loaders'
 import dbschema from '../../../../database.json'
 import { collectionNames } from '../../../collection-names'
@@ -89,7 +89,10 @@ describe('user send password reset email', () => {
 
         const newUserName = 'john.doe@istio.actually.works'
 
-        const token = tokenize({ parameters: { userKey: user._key, userName: newUserName } })
+        const token = tokenize({
+          parameters: { userKey: user._key, userName: newUserName },
+          secret: emailVerificationKey,
+        })
 
         const sendUpdatedUserNameEmail = jest.fn()
 
@@ -182,6 +185,7 @@ describe('user send password reset email', () => {
       describe('userKey cannot be found in token parameters', () => {
         it('returns an error message', async () => {
           const token = tokenize({
+            secret: emailVerificationKey,
             parameters: {},
           })
 
@@ -251,6 +255,7 @@ describe('user send password reset email', () => {
       describe('userKey in token is undefined', () => {
         it('returns an error message', async () => {
           const token = tokenize({
+            secret: emailVerificationKey,
             parameters: { userKey: undefined },
           })
 
@@ -320,6 +325,7 @@ describe('user send password reset email', () => {
       describe('user cannot be found in db', () => {
         it('returns an error message', async () => {
           const token = tokenize({
+            secret: emailVerificationKey,
             parameters: { userKey: 1, userName: 'john.doe@istio.actually.exists' },
           })
           const response = await graphql({
@@ -384,6 +390,7 @@ describe('user send password reset email', () => {
         describe('when upserting validation', () => {
           it('throws an error', async () => {
             const token = tokenize({
+              secret: emailVerificationKey,
               parameters: { userKey: 123, userName: 'john.doe@istio.actually.exists' },
             })
 
@@ -450,6 +457,7 @@ describe('user send password reset email', () => {
         describe('when upserting validation', () => {
           it('throws an error', async () => {
             const token = tokenize({
+              secret: emailVerificationKey,
               parameters: { userKey: 123, userName: 'john.doe@istio.actually.exists' },
             })
 

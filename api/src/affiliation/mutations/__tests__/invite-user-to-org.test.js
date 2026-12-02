@@ -466,7 +466,7 @@ describe('invite user to org', () => {
                 request: {
                   language: 'en',
                   protocol: 'https',
-                  get: (text) => text,
+                  headers: { host: 'not-allowed.test' },
                 },
                 query,
                 collections: collectionNames,
@@ -508,6 +508,7 @@ describe('invite user to org', () => {
 
             expect(response).toEqual(expectedResponse)
             expect(consoleOutput).toEqual([
+              `Host "not-allowed.test" is not in FRONTEND_HOSTS, using tracker.test for email links.`,
               `User: ${user._key} successfully invited user: test@email.gc.ca to the service, and org: treasury-board-secretariat.`,
             ])
             expect(tokenizeSpy).toHaveBeenCalledWith({
@@ -520,7 +521,7 @@ describe('invite user to org', () => {
               },
               orgNameEN: 'Treasury Board of Canada Secretariat',
               orgNameFR: 'Secrétariat du Conseil Trésor du Canada',
-              createAccountLink: `https://host/create-user/${tokenizeSpy.mock.results[0].value}`,
+              createAccountLink: `https://tracker.test/create-user/${tokenizeSpy.mock.results[0].value}`,
             })
           })
         })
@@ -558,7 +559,7 @@ describe('invite user to org', () => {
                 request: {
                   language: 'en',
                   protocol: 'https',
-                  get: (text) => text,
+                  headers: { host: 'suivi.test' },
                 },
                 query,
                 collections: collectionNames,
@@ -612,7 +613,7 @@ describe('invite user to org', () => {
               },
               orgNameEN: 'Treasury Board of Canada Secretariat',
               orgNameFR: 'Secrétariat du Conseil Trésor du Canada',
-              createAccountLink: `https://host/create-user/${tokenizeSpy.mock.results[0].value}`,
+              createAccountLink: `https://suivi.test/create-user/${tokenizeSpy.mock.results[0].value}`,
             })
           })
         })
@@ -650,7 +651,7 @@ describe('invite user to org', () => {
                 request: {
                   language: 'en',
                   protocol: 'https',
-                  get: (text) => text,
+                  headers: { host: 'suivi.test' },
                 },
                 query,
                 collections: collectionNames,
@@ -704,7 +705,7 @@ describe('invite user to org', () => {
               },
               orgNameEN: 'Treasury Board of Canada Secretariat',
               orgNameFR: 'Secrétariat du Conseil Trésor du Canada',
-              createAccountLink: `https://host/create-user/${tokenizeSpy.mock.results[0].value}`,
+              createAccountLink: `https://suivi.test/create-user/${tokenizeSpy.mock.results[0].value}`,
             })
           })
         })
@@ -945,7 +946,7 @@ describe('invite user to org', () => {
                 request: {
                   language: 'en',
                   protocol: 'https',
-                  get: (text) => text,
+                  headers: { host: 'suivi.test' },
                 },
                 query,
                 collections: collectionNames,
@@ -999,7 +1000,7 @@ describe('invite user to org', () => {
               },
               orgNameEN: 'Treasury Board of Canada Secretariat',
               orgNameFR: 'Secrétariat du Conseil Trésor du Canada',
-              createAccountLink: `https://host/create-user/${tokenizeSpy.mock.results[0].value}`,
+              createAccountLink: `https://suivi.test/create-user/${tokenizeSpy.mock.results[0].value}`,
             })
           })
         })
@@ -1037,7 +1038,7 @@ describe('invite user to org', () => {
                 request: {
                   language: 'en',
                   protocol: 'https',
-                  get: (text) => text,
+                  headers: { host: 'suivi.test' },
                 },
                 query,
                 collections: collectionNames,
@@ -1091,7 +1092,7 @@ describe('invite user to org', () => {
               },
               orgNameEN: 'Treasury Board of Canada Secretariat',
               orgNameFR: 'Secrétariat du Conseil Trésor du Canada',
-              createAccountLink: `https://host/create-user/${tokenizeSpy.mock.results[0].value}`,
+              createAccountLink: `https://suivi.test/create-user/${tokenizeSpy.mock.results[0].value}`,
             })
           })
         })
@@ -1213,7 +1214,7 @@ describe('invite user to org', () => {
             request: {
               language: 'fr',
               protocol: 'https',
-              get: (text) => text,
+              headers: { host: 'suivi.test' },
             },
             query,
             collections: collectionNames,
@@ -1293,7 +1294,7 @@ describe('invite user to org', () => {
             request: {
               language: 'fr',
               protocol: 'https',
-              get: (text) => text,
+              headers: { host: 'suivi.test' },
             },
             query,
             collections: collectionNames,
@@ -1375,7 +1376,7 @@ describe('invite user to org', () => {
             request: {
               language: 'fr',
               protocol: 'https',
-              get: (text) => text,
+              headers: { host: 'suivi.test' },
             },
             query,
             collections: collectionNames,
@@ -1457,7 +1458,7 @@ describe('invite user to org', () => {
             request: {
               language: 'fr',
               protocol: 'https',
-              get: (text) => text,
+              headers: { host: 'suivi.test' },
             },
             query,
             collections: collectionNames,
@@ -1539,7 +1540,7 @@ describe('invite user to org', () => {
             request: {
               language: 'fr',
               protocol: 'https',
-              get: (text) => text,
+              headers: { host: 'suivi.test' },
             },
             query,
             collections: collectionNames,
@@ -1622,7 +1623,7 @@ describe('invite user to org', () => {
               request: {
                 language: 'fr',
                 protocol: 'https',
-                get: (text) => text,
+                headers: { host: 'suivi.test' },
               },
               query,
               collections: collectionNames,
@@ -1699,7 +1700,7 @@ describe('invite user to org', () => {
               request: {
                 language: 'fr',
                 protocol: 'https',
-                get: (text) => text,
+                headers: { host: 'suivi.test' },
               },
               query,
               collections: collectionNames,
