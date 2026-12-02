@@ -50,7 +50,9 @@ nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); ali
 nav.toc .toc-h { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
 nav.toc a { color: var(--fg); text-decoration: none; padding: 4px 10px; border-radius: 5px; }
 nav.toc a:hover { background: var(--subtle); }
-article { min-width: 0; display: grid; gap: 52px; }
+article { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 52px; }
+article > section, .two > div, figure.diagram { min-width: 0; }
+h1, h2, h3, p, li, td, figcaption, code { overflow-wrap: anywhere; }
 section > h2 { font-size: 1.45rem; margin: 0 0 6px; text-wrap: balance; scroll-margin-top: 16px; }
 section h3 { font-size: 1.08rem; margin: 26px 0 8px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 section > p, section .p { max-width: 75ch; margin: 0 0 12px; }
@@ -70,7 +72,9 @@ section > p, section .p { max-width: 75ch; margin: 0 0 12px; }
 
 figure.diagram { margin: 10px 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
 figure.diagram .scroll { overflow-x: auto; padding: 18px 14px 8px; }
-figure.diagram pre.mermaid { margin: 0; min-width: 640px; text-align: center; background: transparent; font-family: var(--font); }
+figure.diagram pre.mermaid { margin: 0; text-align: center; background: transparent; font-family: var(--font); }
+figure.diagram svg { max-width: 100%; height: auto; }
+figure.diagram svg[aria-roledescription="sequence"] { max-width: none; }
 figcaption { font-size: 13px; color: var(--muted); padding: 10px 16px 14px; border-top: 1px solid var(--border); max-width: 90ch; }
 
 .tbl { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-top: 10px; }
@@ -79,7 +83,7 @@ th { text-align: left; font-size: 12px; font-weight: 700; color: var(--muted); p
 td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
 tbody tr:last-child td { border-bottom: 0; }
 td.note { color: var(--muted); min-width: 220px; }
-td.mono { white-space: nowrap; }
+td.mono { white-space: normal; min-width: 12ch; }
 .pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; text-transform: capitalize; white-space: nowrap; }
 .s-new { color: var(--new); background: var(--new-bg); } .s-changed { color: var(--changed); background: var(--changed-bg); }
 .s-migrated { color: var(--migrated); background: var(--migrated-bg); } .s-retired { color: var(--retired); background: var(--retired-bg); }
@@ -105,7 +109,7 @@ td.mono { white-space: nowrap; }
   <div class="eyebrow">Tracker · CTEM roadmap · UML</div>
   <h1>Tracker CTEM system model</h1>
   <p class="lede">How data moves through Tracker today, and what the CTEM roadmap adds: components, NATS subjects, ArangoDB collections, interactions, lifecycles and permissions. Each new element is tagged with the work item from the plan that delivers it.</p>
-  <div class="meta"><span><b>Version</b> v1, 1 December 2026</span><span><b>Sources</b> CTEM_PLAN_v1.md and the tracker repository (code read on that date)</span><span><b>Notation</b> UML class, sequence and state diagrams, plus flowcharts for components</span></div>
+  <div class="meta"><span><b>Version</b> v2, 2 December 2026</span><span><b>Sources</b> CTEM_PLAN_v2.md and the tracker repository (code read on 1 December 2026)</span><span><b>Notation</b> UML class, sequence and state diagrams, plus flowcharts for components</span></div>
   <div class="legend">
     <span><i class="lg-box" aria-hidden="true"></i>Added by the roadmap</span>
     <span><i class="lg-box susp" aria-hidden="true"></i>Suspended in production today</span>
@@ -137,24 +141,25 @@ td.mono { white-space: nowrap; }
   <h2>Summary</h2>
   <div class="glance">
     <div><b>23 + 9</b><span>document and edge collections today, 6 of them legacy guidance-tag collections</span></div>
-    <div><b>20</b><span>new collections or collection groups in the target model</span></div>
-    <div><b>12</b><span>existing collections changed, migrated or retired</span></div>
+    <div><b>21</b><span>new collections or collection groups in the target model</span></div>
+    <div><b>13</b><span>existing collections changed, migrated or retired</span></div>
     <div><b>1 stream</b><span>NATS JetStream SCANS, 10 subjects, 7 days retention</span></div>
     <div><b>8 + 12</b><span>long-running consumers and scheduled jobs today (2 jobs suspended)</span></div>
   </div>
   <ol class="findings-list">
-    <li><strong>One keystone.</strong> The unified <code>assets</code> and <code>findings</code> model (1.1) unblocks most of Phases 2 to 5. Today only domains are assets, and findings never resolve.</li>
-    <li><strong>One bus in, one bus out.</strong> Every detector and partner feed publishes onto <code>scans.findings.*</code>. Every lifecycle change publishes onto <code>findings.events.*</code>, which Notify, webhooks, ITSM and HackerOne subscribe to.</li>
+    <li><strong>One keystone, centred on domains.</strong> <code>domains</code> stays the anchor. Derived assets live in <code>domainAssets</code>, linked by <code>domainsToAssets</code> edges, and inherit org, scope and reachability from their domains. <code>findings</code> (1.1) carries a category: <code>gc-compliance</code> or <code>threat-exposure</code>. Today findings never resolve.</li>
+    <li><strong>Full compliance, not tiers.</strong> Headline measures are the % of domains fully web-compliant and fully email-compliant, with a web roadmap (<code>domains.webPhase</code>) beside the DMARC phases (1.8).</li>
+    <li><strong>One bus in, one bus out.</strong> Every detector publishes onto <code>scans.findings.*</code>. EASM is retired (0.11); CCCS and SSC join only if an unclassified extract is agreed. Every lifecycle change publishes onto <code>findings.events.*</code>, which Notify, webhooks, ITSM and HackerOne subscribe to.</li>
     <li><strong>Exec screens read rollups only.</strong> <code>services/summaries</code> precomputes per-org, per-day scorecards; the API serves them to <code>gc_viewer</code> read-only.</li>
     <li><strong>Departments keep decisions.</strong> Risk acceptance needs a holder of delegated authority in the same org. Tracker records, tracks and reports.</li>
-    <li><strong>A live defect to fix first.</strong> Two writers share <code>additionalFindings</code> with different upsert keys (see 13). It is dormant while the EASM import is suspended.</li>
+    <li><strong>A live defect to fix first.</strong> Two writers share <code>additionalFindings</code> with different upsert keys (see 13). It is dormant while the EASM import is suspended, and 0.11 deletes the import.</li>
   </ol>
 </section>
 
 <section id="context">
   <h2>1 · System context</h2>
   <p>Who uses Tracker and which outside systems it exchanges data with. Dashed orange marks people and systems that join through the roadmap.</p>
-  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Tracker sits between GC departments, TBS executives, partners and public data. HackerOne and department ITSM exchange data in both directions; every other partner either sends data or receives it.">flowchart LR
+  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Tracker sits between GC departments, TBS executives, partners and public data. HackerOne and department ITSM exchange data in both directions; every other partner either sends data or receives it.">flowchart TB
   subgraph People[&quot;People&quot;]
     OP[&quot;Department operator&lt;br/&gt;org user, admin, owner&quot;]
     RA[&quot;Department risk authority&lt;br/&gt;riskAuthority flag&quot;]
@@ -169,10 +174,9 @@ td.mono { white-space: nowrap; }
   SA --&gt;|&quot;admin, flags, health&quot;| T
   PUB --&gt;|&quot;verified summaries&quot;| T
   subgraph Partners[&quot;Second and third parties&quot;]
-    CCCS[&quot;CCCS&lt;br/&gt;advisories, DMARC, ObservationDeck&quot;]
-    SSC[&quot;SSC&lt;br/&gt;ASM and vuln scans&quot;]
+    CCCS[&quot;CCCS&lt;br/&gt;public advisories, DMARC&lt;br/&gt;Protected B data only as an agreed extract&quot;]
+    SSC[&quot;SSC&lt;br/&gt;ASM and vuln scans&lt;br/&gt;only if an unclassified extract is agreed&quot;]
     H1[&quot;HackerOne&quot;]
-    EASM[&quot;Defender EASM and Kusto&quot;]
   end
   subgraph Public[&quot;Public data&quot;]
     PDNS[&quot;Public DNS and RDAP&quot;]
@@ -192,11 +196,10 @@ td.mono { white-space: nowrap; }
   T --&gt;|&quot;HTTPS, TLS&quot;| PWEB
   CTL --&gt;|&quot;new names&quot;| T
   NVD --&gt;|&quot;nightly mirror&quot;| T
-  CCCS --&gt;|&quot;advisories, findings&quot;| T
+  CCCS --&gt;|&quot;advisories; findings only if extract agreed&quot;| T
   T --&gt;|&quot;lookalike referrals&quot;| CCCS
-  SSC --&gt;|&quot;findings, test results&quot;| T
+  SSC -.-&gt;|&quot;findings, only if extract agreed&quot;| T
   T &lt;--&gt;|&quot;scope, reports, status&quot;| H1
-  EASM --&gt;|&quot;assets, CVEs&quot;| T
   T --&gt;|&quot;TFA, alerts, digests&quot;| NOTIFY
   T &lt;--&gt;|&quot;tickets both ways&quot;| ITSM
   T --&gt;|&quot;signed events&quot;| SIEM
@@ -210,7 +213,7 @@ td.mono { white-space: nowrap; }
 <section id="components">
   <h2>2 · Components today</h2>
   <h3>2.1 Request path and scan pipeline</h3>
-  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Arrows between scanners name the NATS subject they publish on; all of them pass through the single SCANS JetStream stream. The API publishes three subjects: priority scans, discovery and EASM seeding.">flowchart LR
+  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Arrows between scanners name the NATS subject they publish on; all of them pass through the single SCANS JetStream stream. The API publishes three subjects: priority scans, discovery and EASM seeding. The EASM jobs and subject are removed in 0.11.">flowchart TB
   B[&quot;Browser&lt;br/&gt;React, Chakra, Apollo&quot;] --&gt;|&quot;HTTPS&quot;| IG[&quot;Istio publicgateway&quot;]
   IG --&gt;|&quot;/&quot;| FE[&quot;frontend&lt;br/&gt;Express static server&quot;]
   IG --&gt;|&quot;/graphql&quot;| API[&quot;api&lt;br/&gt;Express 5 + Apollo Server&quot;]
@@ -233,9 +236,9 @@ td.mono { white-space: nowrap; }
   DP --&gt;|&quot;MX change alerts&quot;| GN
   WP --&gt;|&quot;writes webScan, domains&quot;| DB
   FP --&gt;|&quot;upserts additionalFindings&quot;| DB
-  DISC --&gt;|&quot;inserts domains, claims&quot;| DB</pre></div><figcaption>Arrows between scanners name the NATS subject they publish on; all of them pass through the single SCANS JetStream stream. The API publishes three subjects: priority scans, discovery and EASM seeding.</figcaption></figure>
+  DISC --&gt;|&quot;inserts domains, claims&quot;| DB</pre></div><figcaption>Arrows between scanners name the NATS subject they publish on; all of them pass through the single SCANS JetStream stream. The API publishes three subjects: priority scans, discovery and EASM seeding. The EASM jobs and subject are removed in 0.11.</figcaption></figure>
   <h3>2.2 Scheduled jobs and external integrations</h3>
-  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Cron schedules use America/Toronto. domain-cleanup and import-easm-additional-findings are suspended in production; staging and GKE also suspend domain-dispatcher.">flowchart LR
+  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Cron schedules use America/Toronto. domain-cleanup and import-easm-additional-findings are suspended in production; staging and GKE also suspend domain-dispatcher. The three EASM jobs are retired in 0.11, once weekly discovery (2.1) is live.">flowchart LR
   subgraph Daily[&quot;Scheduled jobs, America/Toronto&quot;]
     SUM[&quot;summaries 08:00&quot;]
     DEC[&quot;detect-decay 09:00&quot;]
@@ -272,32 +275,48 @@ td.mono { white-space: nowrap; }
   IEF --&gt;|&quot;reads CVEs, ports&quot;| KQ
   IEF --&gt;|&quot;upserts additionalFindings by domain&quot;| DB
   classDef suspended stroke-dasharray:3 3,opacity:0.65
-  class CLN,IEF suspended</pre></div><figcaption>Cron schedules use America/Toronto. domain-cleanup and import-easm-additional-findings are suspended in production; staging and GKE also suspend domain-dispatcher.</figcaption></figure>
+  class CLN,IEF suspended</pre></div><figcaption>Cron schedules use America/Toronto. domain-cleanup and import-easm-additional-findings are suspended in production; staging and GKE also suspend domain-dispatcher. The three EASM jobs are retired in 0.11, once weekly discovery (2.1) is live.</figcaption></figure>
 </section>
 
 <section id="target">
   <h2>3 · Target components</h2>
   <p>What the roadmap adds around the existing pipeline. The scanners and processors in section 2 stay; they gain new publishers alongside them and new subscribers downstream.</p>
-  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="All detectors converge on findings-processor, enrichment sits between it and storage, and a single event stream feeds every outbound integration. Exec reads come only from orgScorecards and chartSummaries.">flowchart LR
-  subgraph Detect[&quot;Detectors and feeds&quot;]
-    TS[&quot;Tracker scanners&lt;br/&gt;dns, web, takeover&quot;]
+  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Weekly per-org discovery and the CT monitor feed candidates onto domains. Derived assets hang off domains. All detectors converge on findings-processor, enrichment sits between it and storage, and a single event stream feeds every outbound integration. Exec reads come only from orgScorecards and chartSummaries. The partner connector is drawn faint because it exists only if an extract is agreed.">flowchart TB
+  subgraph Disc[&quot;Discovery&quot;]
+    DCJ[&quot;weekly discovery CronJob 2.1&lt;br/&gt;Sun 02:00, one message per org&quot;]
+    DI[&quot;domain-discovery 2.1&lt;br/&gt;Findomain per apex, liveness&quot;]
     CTM[&quot;ct-monitor 2.2&quot;]
+  end
+  DCJ --&gt;|&quot;scans.discovery per org&quot;| DI
+  API[&quot;api&quot;] --&gt;|&quot;requestDiscovery(orgId), once a week&quot;| DI
+  DI --&gt;|&quot;claim confirmation=candidate&quot;| DOM[(&quot;domains + claims&lt;br/&gt;the anchor&quot;)]
+  CTM --&gt;|&quot;candidate with reasons&quot;| DOM
+  subgraph Detect[&quot;Detectors and feeds&quot;]
+    TS[&quot;dns and web processors&lt;br/&gt;gc-compliance findings 1.1&quot;]
+    TKO[&quot;subdomain-takeover&quot;]
     LKS[&quot;lookalike-scanner 2.7&quot;]
     PSC[&quot;port-scanner 2.13&quot;]
     APR[&quot;artifact-prober 2.14&quot;]
     CLD[&quot;cloud and mgmt detection 2.10&quot;]
-    ING[&quot;CCCS, SSC, EASM connectors 2.11&quot;]
+    ING[&quot;CCCS, SSC connectors 2.11&lt;br/&gt;only if extract agreed&quot;]
     H1P[&quot;HackerOne report pull 4.5&quot;]
     ADV[&quot;advisory ingest 3.3&quot;]
     LCF[&quot;leaked-credential feed 2.9&quot;]
   end
+  WPF[&quot;web-processor fingerprints 1.9&quot;] --&gt;|&quot;component, runs_component&quot;| DA[(&quot;domainAssets&lt;br/&gt;domainsToAssets, assetLinks&quot;)]
+  TS --&gt;|&quot;ip, certificate, cloud_endpoint&quot;| DA
+  PSC --&gt;|&quot;service&quot;| DA
+  LKS --&gt;|&quot;lookalike_domain&quot;| DA
+  DA --&gt;|&quot;linked from&quot;| DOM
+  AT[&quot;auto-tagger 1.10&lt;br/&gt;tagRules&quot;] --&gt;|&quot;system tag assignments&quot;| DOM
   Detect --&gt;|&quot;scans.findings.*&quot;| FP[&quot;findings-processor&lt;br/&gt;dedupe, auto-resolve 1.1&quot;]
   FP --&gt;|&quot;new or changed finding&quot;| EN[&quot;finding-enrichment 3.1&lt;br/&gt;KEV, EPSS, NVD, risk score 3.2&quot;]
-  EN --&gt;|&quot;writes&quot;| FND[(&quot;findings&quot;)]
+  EN --&gt;|&quot;writes&quot;| FND[(&quot;findings&lt;br/&gt;gc-compliance | threat-exposure&quot;)]
   MIR[&quot;nightly mirrors&lt;br/&gt;NVD, KEV, EPSS, EOL&quot;] --&gt;|&quot;writes&quot;| CAT[(&quot;cveCatalog&quot;)]
   CAT --&gt;|&quot;reads&quot;| EN
+  CAT --&gt;|&quot;CPE match over components 2.8&quot;| FP
   FP --&gt;|&quot;findings.events.*&quot;| BUS{{&quot;NATS event stream&quot;}}
-  API[&quot;api&quot;] --&gt;|&quot;lifecycle mutations publish findings.events.*&quot;| BUS
+  API --&gt;|&quot;lifecycle mutations publish findings.events.*&quot;| BUS
   PROC[&quot;processors and detect-decay 2.5&quot;] --&gt;|&quot;changes.*&quot;| BUS
   BUS --&gt; WHD[&quot;webhook-dispatcher 4.4&lt;br/&gt;HMAC, retries&quot;]
   BUS --&gt; ITC[&quot;ServiceNow and Jira connectors 4.4&quot;]
@@ -306,14 +325,18 @@ td.mono { white-space: nowrap; }
   BUS --&gt; CHG[(&quot;changeEvents&quot;)]
   SLA[&quot;SLA job 4.2&quot;] --&gt;|&quot;findings.events.sla_breach&quot;| BUS
   EXP[&quot;acceptance expiry job 4.3&quot;] --&gt;|&quot;reopens expired&quot;| FND
-  SUM[&quot;summaries 1.5, 5.1&quot;] --&gt;|&quot;reads&quot;| FND
+  SUM[&quot;summaries 1.5, 1.8, 5.1&quot;] --&gt;|&quot;reads&quot;| FND
+  SUM --&gt;|&quot;reads webPhase, phase, reachability, tags&quot;| DOM
   SUM --&gt;|&quot;writes&quot;| SC[(&quot;orgScorecards&lt;br/&gt;chartSummaries&quot;)]
   API --&gt;|&quot;reads rollups only for exec&quot;| SC
+  API --&gt;|&quot;patchList, components 1.9&quot;| DA
   RPT[&quot;report renderer 5.3&quot;] --&gt;|&quot;reads&quot;| SC
   ITC &lt;--&gt;|&quot;tickets&quot;| ITSM[&quot;Department ITSM&quot;]
   WHD --&gt;|&quot;POST&quot;| SIEM[&quot;Department SIEM&quot;]
   classDef future stroke:#E65225,stroke-width:2px,stroke-dasharray:6 4
-  class CTM,LKS,PSC,APR,CLD,ING,H1P,ADV,LCF,EN,MIR,CAT,BUS,WHD,ITC,NTF,H1S,CHG,SLA,EXP,RPT,SC,FND future</pre></div><figcaption>All detectors converge on findings-processor, enrichment sits between it and storage, and a single event stream feeds every outbound integration. Exec reads come only from orgScorecards and chartSummaries.</figcaption></figure>
+  classDef optional stroke-dasharray:3 3,opacity:0.65
+  class DCJ,CTM,LKS,PSC,APR,CLD,H1P,ADV,LCF,EN,MIR,CAT,BUS,WHD,ITC,NTF,H1S,CHG,SLA,EXP,RPT,SC,FND,DA,WPF,AT future
+  class ING optional</pre></div><figcaption>Weekly per-org discovery and the CT monitor feed candidates onto domains. Derived assets hang off domains. All detectors converge on findings-processor, enrichment sits between it and storage, and a single event stream feeds every outbound integration. Exec reads come only from orgScorecards and chartSummaries. The partner connector is drawn faint because it exists only if an extract is agreed.</figcaption></figure>
 </section>
 
 <section id="events">
@@ -332,12 +355,14 @@ td.mono { white-space: nowrap; }
   <p class="p dim" style="margin-top:8px">Legacy core-NATS subjects <code>domains.*</code> used by log4shell and spring4shell are not deployed; 0.7 deletes them.</p>
   <h3>4.2 Subjects and events added by the roadmap</h3>
   <p>The plan names <code>scans.findings.*</code>, <code>findings.events.*</code>, <code>findings.events.false_positive</code> and <code>changes.*</code>. The other event names below are proposed, to agree during Phase 1.</p>
-  <div class="tbl"><table><thead><tr><th>Subject</th><th>Publishers</th><th>Subscribers</th><th>Work item</th></tr></thead><tbody><tr><td class="mono">scans.findings.&lt;type&gt;</td><td>every detector and connector: CT, lookalike, ports, artifacts, cloud, CCCS, SSC, EASM, HackerOne, advisories, leaked credentials</td><td>findings-processor</td><td><span class="wi">1.1</span> <span class="wi">2.x</span> <span class="wi">3.3</span> <span class="wi">4.5</span></td></tr>
+  <div class="tbl"><table><thead><tr><th>Subject</th><th>Publishers</th><th>Subscribers</th><th>Work item</th></tr></thead><tbody><tr><td class="mono">scans.findings.&lt;type&gt;</td><td>dns and web processors (gc-compliance), takeover, lookalike, ports, artifacts, cloud, HackerOne, advisories, leaked credentials; CCCS and SSC only if an extract is agreed</td><td>findings-processor</td><td><span class="wi">1.1</span> <span class="wi">2.x</span> <span class="wi">3.3</span> <span class="wi">4.5</span></td></tr>
+<tr><td class="mono">scans.discovery, one per org</td><td>weekly discovery CronJob, API requestDiscovery(orgId)</td><td>domain-discovery</td><td><span class="wi">2.1</span></td></tr>
+<tr><td class="mono">scans.add_domain_to_easm</td><td>removed with the EASM integration</td><td>none</td><td><span class="wi">0.11</span></td></tr>
 <tr><td class="mono">findings.events.created / reopened / resolved</td><td>findings-processor</td><td>webhook-dispatcher, Notify, ITSM, H1 push</td><td><span class="wi">1.1</span></td></tr>
 <tr><td class="mono">findings.events.false_positive</td><td>API updateFindingStatus</td><td>detector-owner review counts</td><td><span class="wi">1.1</span></td></tr>
 <tr><td class="mono">findings.events.assigned / sla_breach</td><td>API, SLA job</td><td>Notify, webhooks</td><td><span class="wi">4.2</span></td></tr>
 <tr><td class="mono">findings.events.accepted / acceptance_expired</td><td>API, expiry job</td><td>Notify, webhooks</td><td><span class="wi">4.3</span></td></tr>
-<tr><td class="mono">changes.new_asset / ip_change / port_change / cert_rotated / tech_change / regression</td><td>processors, detect-decay</td><td>changeEvents writer, Notify digest, webhooks</td><td><span class="wi">2.5</span></td></tr>
+<tr><td class="mono">changes.new_asset / ip_change / port_change / cert_rotated / component_change / phase_change / regression</td><td>processors, detect-decay</td><td>changeEvents writer, Notify digest, webhooks</td><td><span class="wi">2.5</span></td></tr>
 <tr><td class="mono">scans.requests_priority with scanType</td><td>API requestScan, recordValidation(fixed)</td><td>dns-scanner priority lane</td><td><span class="wi">0.5</span> <span class="wi">4.1</span></td></tr></tbody></table></div>
 </section>
 
@@ -564,8 +589,8 @@ td.mono { white-space: nowrap; }
 
 <section id="model-target">
   <h2>6 · Target data model</h2>
-  <h3>6.1 Assets and findings, the keystone (1.1, 1.2)</h3>
-  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="assets is one collection with a type discriminator; the subclasses show the fields each type adds. Embedded objects live inside the finding document, not in separate collections. Claims carry the department&#x27;s view of each asset: confirmation, scope, owner type, criticality and owner.">classDiagram
+  <h3>6.1 Domains, derived assets and findings, the keystone (1.1, 1.2, 1.8, 1.9)</h3>
+  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="domains stays the anchor and keeps its edges. domainAssets is one collection with a type field (recommended; one collection per type is the alternative, decided in 1.1); the subclasses show the fields each type adds. Derived assets have no claims. Claims carry the department&#x27;s view of each domain: confirmation, scope, owner type, criticality and owner. Reachability lives on the domain because it describes the name.">classDiagram
   direction TB
   class organizations {
     &lt;&lt;document&gt;&gt;
@@ -583,29 +608,53 @@ td.mono { white-space: nowrap; }
     +String reviewer
     +String reason
     +Date stateChangedAt
-    +List tags
+    +List~TagAssignment~ tags
   }
-  class Asset {
-    &lt;&lt;document&gt;&gt;
-    +String _key
-    +AssetType type
+  class domains {
+    &lt;&lt;document · anchor&gt;&gt;
+    +String domain
+    +Object status
+    +String phase
+    +WebPhase webPhase
+    +Reachability reachability
     +String businessService
     +String dataClassification
     +String compensatingControl
+    +Object registration
+    +List~TagAssignment~ systemTags
     +Float riskScore
+  }
+  class Reachability {
+    &lt;&lt;embedded&gt;&gt;
+    +String value public|internal|unknown
+    +String source system|operator
+    +String reason
+    +String setBy
+    +Date setAt
+  }
+  class domainsToAssets {
+    &lt;&lt;edge&gt;&gt;
+    +Relation relation
+    +String source
+    +Object evidence
     +Date firstSeen
     +Date lastSeen
   }
-  class DomainAsset {
-    +String domain
-    +Object status
-    +Object registration
+  class domainAssets {
+    &lt;&lt;document&gt;&gt;
+    +String _key natural key
+    +DomainAssetType type
+    +Date firstSeen
+    +Date lastSeen
+  }
+  class assetLinks {
+    &lt;&lt;edge&gt;&gt;
+    +String relation
   }
   class IpAsset {
     +String ip
     +String asn
     +String provider
-    +String country
   }
   class CertificateAsset {
     +String fingerprint
@@ -614,31 +663,53 @@ td.mono { white-space: nowrap; }
     +List sans
   }
   class ServiceAsset {
-    +Int port
+    +String ipPort
     +String banner
+    +String cpe
+  }
+  class ComponentAsset {
     +String product
+    +String vendor
     +String version
     +String cpe
+  }
+  class CloudEndpointAsset {
+    +String provider
+    +String endpoint
+  }
+  class LookalikeDomainAsset {
+    +String permutation
+    +Object cccsReferral
   }
   class RepositoryAsset {
     +String url
     +String classification
   }
-  class CloudResourceAsset {
-    +String provider
-    +String endpoint
+  class DomainAssetType {
+    &lt;&lt;enumeration&gt;&gt;
+    ip
+    certificate
+    service
+    component
+    cloud_endpoint
+    lookalike_domain
+    repository
   }
-  class LookalikeDomainAsset {
-    +String impersonates
-    +Object cccsReferral
-  }
-  class assetEdges {
-    &lt;&lt;edge&gt;&gt;
-    +String relation
+  class Relation {
+    &lt;&lt;enumeration&gt;&gt;
+    resolves_to
+    presents_certificate
+    runs_component
+    cname_to
+    impersonated_by
+    referenced_by
   }
   class Finding {
     &lt;&lt;document&gt;&gt;
     +String findingKey
+    +String domain
+    +String domainAsset
+    +Category category
     +String source
     +String type
     +String detector
@@ -655,6 +726,18 @@ td.mono { white-space: nowrap; }
     +Date resolvedAt
     +Int occurrenceCount
   }
+  class Compliance {
+    &lt;&lt;embedded, gc-compliance only&gt;&gt;
+    +String guidanceTag
+    +String control
+    +String requirementLevel
+    +String blocksStep
+  }
+  class Category {
+    &lt;&lt;enumeration&gt;&gt;
+    gc-compliance
+    threat-exposure
+  }
   class Evidence {
     &lt;&lt;embedded&gt;&gt;
     +String host
@@ -665,28 +748,22 @@ td.mono { white-space: nowrap; }
   class Enrichment {
     &lt;&lt;embedded&gt;&gt;
     +Boolean kev
-    +Date kevDueDate
     +Float epss
-    +Float epssPercentile
-    +Boolean exploitAvailable
     +Boolean fixAvailable
   }
   class Acceptance {
     &lt;&lt;embedded&gt;&gt;
     +String reason
-    +String compensatingControls
-    +String requestedBy
-    +String approvedBy
+    +String approver
     +String approverAuthority
-    +Date expiresAt
+    +Date expiry
   }
   class Validation {
     &lt;&lt;embedded&gt;&gt;
     +String source
     +String result
     +String evidence
-    +Date testedAt
-    +String recordedBy
+    +Date at
   }
   class ExternalRefs {
     &lt;&lt;embedded&gt;&gt;
@@ -695,24 +772,32 @@ td.mono { white-space: nowrap; }
     +Object cccsReferral
   }
   organizations &quot;1&quot; --&gt; &quot;*&quot; claims : _from
-  claims &quot;*&quot; --&gt; &quot;1&quot; Asset : _to
-  Asset &lt;|-- DomainAsset
-  Asset &lt;|-- IpAsset
-  Asset &lt;|-- CertificateAsset
-  Asset &lt;|-- ServiceAsset
-  Asset &lt;|-- RepositoryAsset
-  Asset &lt;|-- CloudResourceAsset
-  Asset &lt;|-- LookalikeDomainAsset
-  Asset &quot;1&quot; --&gt; &quot;*&quot; assetEdges : _from
-  assetEdges &quot;*&quot; --&gt; &quot;1&quot; Asset : _to
-  Finding &quot;*&quot; --&gt; &quot;1&quot; Asset : asset
+  claims &quot;*&quot; --&gt; &quot;1&quot; domains : _to
+  domains *-- Reachability
+  domains &quot;1&quot; --&gt; &quot;*&quot; domainsToAssets : _from
+  domainsToAssets &quot;*&quot; --&gt; &quot;1&quot; domainAssets : _to
+  domainsToAssets ..&gt; Relation
+  domainAssets &quot;1&quot; --&gt; &quot;*&quot; assetLinks : _from
+  assetLinks &quot;*&quot; --&gt; &quot;1&quot; domainAssets : _to
+  domainAssets ..&gt; DomainAssetType
+  domainAssets &lt;|-- IpAsset
+  domainAssets &lt;|-- CertificateAsset
+  domainAssets &lt;|-- ServiceAsset
+  domainAssets &lt;|-- ComponentAsset
+  domainAssets &lt;|-- CloudEndpointAsset
+  domainAssets &lt;|-- LookalikeDomainAsset
+  domainAssets &lt;|-- RepositoryAsset
+  Finding &quot;*&quot; --&gt; &quot;1&quot; domains : domain
+  Finding &quot;*&quot; ..&gt; &quot;0..1&quot; domainAssets : domainAsset
+  Finding ..&gt; Category
+  Finding *-- Compliance
   Finding *-- Evidence
   Finding *-- Enrichment
   Finding *-- Acceptance
   Finding *-- Validation
-  Finding *-- ExternalRefs</pre></div><figcaption>assets is one collection with a type discriminator; the subclasses show the fields each type adds. Embedded objects live inside the finding document, not in separate collections. Claims carry the department's view of each asset: confirmation, scope, owner type, criticality and owner.</figcaption></figure>
+  Finding *-- ExternalRefs</pre></div><figcaption>domains stays the anchor and keeps its edges. domainAssets is one collection with a type field (recommended; one collection per type is the alternative, decided in 1.1); the subclasses show the fields each type adds. Derived assets have no claims. Claims carry the department's view of each domain: confirmation, scope, owner type, criticality and owner. Reachability lives on the domain because it describes the name.</figcaption></figure>
   <h3>6.2 Workflow, governance and context</h3>
-  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Triage (comments, SLA policy), risk authority on the affiliation, the sector taxonomy, advisories, the CVE catalogue that enrichment reads, change events and saved views. orgSectors and advisoryFindings are proposed names.">classDiagram
+  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Triage (comments, SLA policy), risk authority on the affiliation, the shared tag catalogue with categories and rules (1.10), advisories, the CVE catalogue that enrichment reads, change events and saved views. There is no sector taxonomy. advisoryFindings is a proposed name.">classDiagram
   direction LR
   class Finding {
     &lt;&lt;document&gt;&gt;
@@ -742,14 +827,38 @@ td.mono { white-space: nowrap; }
     +Object targetsBySeverity
     +Object gcBaseline
   }
-  class sectors {
+  class tags {
     &lt;&lt;document&gt;&gt;
-    +String portfolio
-    +String sector
-    +Object name
+    +String tagId
+    +Object label
+    +TagCategory category
+    +Boolean reportable
+    +String createdBy
+    +String createdByOrg
   }
-  class orgSectors {
-    &lt;&lt;edge&gt;&gt;
+  class TagAssignment {
+    &lt;&lt;embedded&gt;&gt;
+    +String tag
+    +String source system|operator
+    +String rule
+    +String setBy
+    +Date setAt
+  }
+  class tagRules {
+    &lt;&lt;document&gt;&gt;
+    +String condition
+    +String tag
+    +Int version
+  }
+  class TagCategory {
+    &lt;&lt;enumeration&gt;&gt;
+    environment
+    service
+    hosting
+    technology
+    program
+    lifecycle
+    status
   }
   class advisories {
     &lt;&lt;document&gt;&gt;
@@ -757,6 +866,7 @@ td.mono { white-space: nowrap; }
     +Object title
     +Date issued
     +List products
+    +Object versionRanges
     +String link
   }
   class advisoryFindings {
@@ -795,8 +905,9 @@ td.mono { white-space: nowrap; }
   }
   organizations &quot;1&quot; --&gt; &quot;*&quot; affiliations : _from
   affiliations &quot;*&quot; --&gt; &quot;1&quot; users : _to
-  organizations &quot;1&quot; --&gt; &quot;1&quot; orgSectors : _from
-  orgSectors --&gt; sectors : _to
+  TagAssignment ..&gt; tags : on domains.systemTags and claims.tags
+  tagRules ..&gt; tags : applies
+  tags ..&gt; TagCategory
   organizations &quot;1&quot; --&gt; &quot;1&quot; slaPolicies
   Finding &quot;1&quot; --&gt; &quot;*&quot; findingComments
   advisories &quot;1&quot; --&gt; &quot;*&quot; advisoryFindings : _from
@@ -804,9 +915,9 @@ td.mono { white-space: nowrap; }
   Finding ..&gt; cveCatalog : enriched from
   users &quot;1&quot; --&gt; &quot;*&quot; savedViews
   users &quot;1&quot; --&gt; &quot;*&quot; dashboards
-  savedViews &quot;1&quot; --&gt; &quot;*&quot; reportSchedules</pre></div><figcaption>Triage (comments, SLA policy), risk authority on the affiliation, the sector taxonomy, advisories, the CVE catalogue that enrichment reads, change events and saved views. orgSectors and advisoryFindings are proposed names.</figcaption></figure>
+  savedViews &quot;1&quot; --&gt; &quot;*&quot; reportSchedules</pre></div><figcaption>Triage (comments, SLA policy), risk authority on the affiliation, the shared tag catalogue with categories and rules (1.10), advisories, the CVE catalogue that enrichment reads, change events and saved views. There is no sector taxonomy. advisoryFindings is a proposed name.</figcaption></figure>
   <h3>6.3 Integrations, platform and rollups</h3>
-  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Per-org integration settings (tokens, webhooks, ITSM connectors, scan policy) and platform records (scan runs, partner agreements, flags, banners). orgScorecards is the daily exec rollup.">classDiagram
+  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Per-org integration settings (tokens, webhooks, ITSM connectors, scan policy) and platform records (scan runs, partner agreements, flags, banners). orgScorecards is the daily exec rollup: full web and email compliance, phase mix, and every measure split by finding category and reachability.">classDiagram
   direction LR
   class organizations {
     &lt;&lt;document&gt;&gt;
@@ -843,12 +954,15 @@ td.mono { white-space: nowrap; }
     &lt;&lt;document&gt;&gt;
     +String partner
     +String agreementRef
+    +String classification
     +String dataScope
     +Date reviewDate
   }
   class scanRuns {
     &lt;&lt;document&gt;&gt;
     +String component
+    +String organization
+    +Object counts
     +Date startedAt
     +Int failures
     +Int queueDepth
@@ -871,10 +985,15 @@ td.mono { white-space: nowrap; }
     &lt;&lt;document&gt;&gt;
     +String organization
     +Date date
-    +String sector
+    +Float fullWebCompliance
+    +Float fullEmailCompliance
+    +Object webPhaseMix
+    +Object dmarcPhaseMix
+    +Object byReachability
+    +Object byTag
     +Object controlPassRates
     +Object coverage
-    +Object exposure
+    +Object exposureByCategory
     +Object mttr
     +Float slaCompliance
   }
@@ -882,55 +1001,56 @@ td.mono { white-space: nowrap; }
   organizations &quot;1&quot; --&gt; &quot;*&quot; webhooks
   organizations &quot;1&quot; --&gt; &quot;*&quot; integrations
   organizations &quot;1&quot; --&gt; &quot;1&quot; scanPolicies
-  organizations &quot;1&quot; --&gt; &quot;*&quot; orgScorecards : daily</pre></div><figcaption>Per-org integration settings (tokens, webhooks, ITSM connectors, scan policy) and platform records (scan runs, partner agreements, flags, banners). orgScorecards is the daily exec rollup.</figcaption></figure>
+  organizations &quot;1&quot; --&gt; &quot;*&quot; orgScorecards : daily</pre></div><figcaption>Per-org integration settings (tokens, webhooks, ITSM connectors, scan policy) and platform records (scan runs, partner agreements, flags, banners). orgScorecards is the daily exec rollup: full web and email compliance, phase mix, and every measure split by finding category and reachability.</figcaption></figure>
 </section>
 
 <section id="catalogue">
   <h2>7 · Collection catalogue</h2>
   <p>Every collection, today and target, with the work item that touches it and who writes and reads it. Use the filters to narrow the list.</p>
   <div class="filters" role="group" aria-label="Filter collections">
-    <button type="button" data-filter="all" aria-pressed="true">All (41)</button>
-    <button type="button" data-filter="new" aria-pressed="false">New (20)</button>
-    <button type="button" data-filter="changed" aria-pressed="false">Changed (10)</button>
-    <button type="button" data-filter="migrated" aria-pressed="false">Migrated (1)</button>
+    <button type="button" data-filter="all" aria-pressed="true">All (42)</button>
+    <button type="button" data-filter="new" aria-pressed="false">New (21)</button>
+    <button type="button" data-filter="changed" aria-pressed="false">Changed (12)</button>
+    <button type="button" data-filter="migrated" aria-pressed="false">Migrated (0)</button>
     <button type="button" data-filter="retired" aria-pressed="false">Retired (1)</button>
-    <button type="button" data-filter="kept" aria-pressed="false">Unchanged (9)</button>
+    <button type="button" data-filter="kept" aria-pressed="false">Unchanged (8)</button>
   </div>
   <div class="tbl"><table id="cat"><thead><tr><th>Collection</th><th>Kind</th><th>State</th><th>Work items</th><th>Written by</th><th>Read by</th><th>Notes</th></tr></thead><tbody><tr data-state="changed"><td class="mono">users</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">0.8</span> <span class="wi">4.2</span> <span class="wi">4.7</span></td><td>API, super-admin job</td><td>API, detect-decay, org-footprint, progress-report</td><td class="note">Adds preferences (colour mode, notifications).</td></tr>
-<tr data-state="changed"><td class="mono">organizations</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.2</span> <span class="wi">1.3</span></td><td>API, super-admin job</td><td>almost every component</td><td class="note">Sector moves to the orgSectors edge.</td></tr>
+<tr data-state="changed"><td class="mono">organizations</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">0.10</span> <span class="wi">1.3</span></td><td>API, super-admin job</td><td>almost every component</td><td class="note">orgDetails sector and zone are removed (0.10). No replacement taxonomy; groupings use tags.</td></tr>
 <tr data-state="changed"><td class="mono">affiliations</td><td>edge</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.3</span> <span class="wi">4.3</span></td><td>API</td><td>API, detect-decay, org-footprint</td><td class="note">Adds riskAuthority. gc_viewer must not look like org membership.</td></tr>
-<tr data-state="migrated"><td class="mono">domains</td><td>doc</td><td><span class="pill s-migrated">migrated</span></td><td><span class="wi">1.1</span></td><td>API, dns/web processors, discovery, EASM</td><td>all</td><td class="note">Becomes assets type=domain, keeping _key so claims still resolve.</td></tr>
-<tr data-state="changed"><td class="mono">claims</td><td>edge</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.2</span> <span class="wi">2.1</span> <span class="wi">2.2</span></td><td>API, discovery, EASM, dns-processor, domain-cleanup</td><td>API, summaries, detect-decay</td><td class="note">assetState splits into confirmation, scope and ownerType; adds criticality, owner, vendor, discovery, registry.</td></tr>
-<tr data-state="changed"><td class="mono">dns</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">0.4</span> <span class="wi">2.6</span></td><td>dns-processor</td><td>API, summaries, detect-decay</td><td class="note">Adds registration (moves to the asset in 2.3) and DNS extras.</td></tr>
+<tr data-state="changed"><td class="mono">domains</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.1</span> <span class="wi">1.2</span> <span class="wi">1.8</span> <span class="wi">1.10</span> <span class="wi">0.11</span></td><td>API, dns/web processors, discovery, auto-tagger</td><td>all</td><td class="note">Stays the anchor; no migration. Adds reachability, webPhase, businessService, dataClassification and system tag assignments. ignoredCves and cveDetected are archived and removed (0.11).</td></tr>
+<tr data-state="changed"><td class="mono">claims</td><td>edge</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.2</span> <span class="wi">1.10</span> <span class="wi">2.1</span> <span class="wi">2.2</span></td><td>API, discovery, dns-processor, domain-cleanup</td><td>API, summaries, detect-decay</td><td class="note">assetState splits into confirmation, scope and ownerType; adds criticality, owner, vendor, discovery, registry. Operator tag assignments record source and setBy.</td></tr>
+<tr data-state="changed"><td class="mono">dns</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">0.4</span> <span class="wi">2.6</span></td><td>dns-processor</td><td>API, summaries, detect-decay</td><td class="note">Adds registration (copied to the domain so it can be filtered) and DNS extras.</td></tr>
 <tr data-state="kept"><td class="mono">web</td><td>doc</td><td><span class="pill s-kept">kept</span></td><td><span class="wi">2.5</span></td><td>dns-processor</td><td>API, summaries</td><td class="note">History tab reads stored scans.</td></tr>
 <tr data-state="kept"><td class="mono">webScan</td><td>doc</td><td><span class="pill s-kept">kept</span></td><td><span class="wi">2.5</span></td><td>dns-processor, web-processor</td><td>API, summaries, detect-decay</td><td class="note"></td></tr>
 <tr data-state="kept"><td class="mono">domainsDNS · domainsWeb · webToWebScans</td><td>edge</td><td><span class="pill s-kept">kept</span></td><td><span class="dim">—</span></td><td>dns-processor</td><td>API, summaries</td><td class="note"></td></tr>
 <tr data-state="kept"><td class="mono">selectors · domainsToSelectors</td><td>doc · edge</td><td><span class="pill s-kept">kept</span></td><td><span class="dim">—</span></td><td>update-selectors</td><td>dns-scanner, API</td><td class="note"></td></tr>
 <tr data-state="changed"><td class="mono">guidanceTags</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">2.6</span> <span class="wi">4.6</span></td><td>guidance job</td><td>API</td><td class="note">Adds requirementLevel and source clause; CTEM guidance entries.</td></tr>
 <tr data-state="kept"><td class="mono">scanSummaryCriteria · chartSummaryCriteria</td><td>doc</td><td><span class="pill s-kept">kept</span></td><td><span class="dim">—</span></td><td>guidance job</td><td>summaries</td><td class="note"></td></tr>
-<tr data-state="changed"><td class="mono">chartSummaries</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.5</span> <span class="wi">5.1</span></td><td>summaries</td><td>API</td><td class="note">Backs gcSummary.</td></tr>
-<tr data-state="changed"><td class="mono">organizationSummaries</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.2</span> <span class="wi">1.5</span></td><td>summaries</td><td>API, progress-report</td><td class="note">Gains sector; may be replaced by orgScorecards.</td></tr>
+<tr data-state="changed"><td class="mono">chartSummaries</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.5</span> <span class="wi">1.8</span> <span class="wi">5.1</span></td><td>summaries</td><td>API</td><td class="note">Backs gcSummary. Adds web and DMARC phase mix; CHARTS keys stay as the per-control breakdown.</td></tr>
+<tr data-state="changed"><td class="mono">organizationSummaries</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.5</span> <span class="wi">1.8</span></td><td>summaries</td><td>API, progress-report</td><td class="note">Adds full web and email compliance, phase mix, category and reachability splits. Tier grouping retired. May be replaced by orgScorecards.</td></tr>
 <tr data-state="kept"><td class="mono">scanSummaries</td><td>doc</td><td><span class="pill s-kept">kept</span></td><td><span class="dim">—</span></td><td>unclear</td><td>summaries</td><td class="note">Writer not found in code; confirm before 1.5.</td></tr>
 <tr data-state="kept"><td class="mono">dmarcSummaries · ownership · domainsToDmarcSummaries</td><td>doc · edge</td><td><span class="pill s-kept">kept</span></td><td><span class="dim">—</span></td><td>dmarc-report</td><td>API</td><td class="note"></td></tr>
-<tr data-state="changed"><td class="mono">auditLogs</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.3</span> <span class="wi">2.9</span> <span class="wi">5.3</span></td><td>API, dns-processor, EASM, domain-cleanup</td><td>API, org-footprint</td><td class="note">New actions: role grants, sensitive views, report generation.</td></tr>
-<tr data-state="kept"><td class="mono">tags</td><td>doc</td><td><span class="pill s-kept">kept</span></td><td><span class="dim">—</span></td><td>API</td><td>API</td><td class="note"></td></tr>
+<tr data-state="changed"><td class="mono">auditLogs</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">0.11</span> <span class="wi">1.3</span> <span class="wi">1.9</span> <span class="wi">2.9</span> <span class="wi">5.3</span></td><td>API, dns-processor, domain-cleanup</td><td>API, org-footprint</td><td class="note">New actions: role grants, sensitive views, report and GC-wide patch-list exports. Receives the archived ignoredCves.</td></tr>
+<tr data-state="changed"><td class="mono">tags</td><td>doc</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">1.10</span></td><td>API, auto-tagger</td><td>API, summaries</td><td class="note">One shared catalogue with a category; ownership and per-org visibility retired. Duplicates merged after org admin review.</td></tr>
 <tr data-state="changed"><td class="mono">favourites</td><td>edge</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">B6</span></td><td>API</td><td>API</td><td class="note">Becomes the watch list.</td></tr>
-<tr data-state="retired"><td class="mono">additionalFindings</td><td>doc</td><td><span class="pill s-retired">retired</span></td><td><span class="wi">0.2</span> <span class="wi">1.1</span></td><td>findings-processor, EASM import</td><td>API</td><td class="note">Two shapes, two upsert keys. Split in 0.2, move into findings in 1.1.</td></tr>
+<tr data-state="retired"><td class="mono">additionalFindings</td><td>doc</td><td><span class="pill s-retired">retired</span></td><td><span class="wi">0.2</span> <span class="wi">0.11</span> <span class="wi">1.1</span></td><td>findings-processor (EASM import deleted in 0.11)</td><td>API</td><td class="note">EASM-shaped documents archived and deleted; the rest moves into findings in 1.1.</td></tr>
 <tr data-state="kept"><td class="mono">dkim/dmarc/spf/https/ssl/aggregate GuidanceTags</td><td>doc</td><td><span class="pill s-kept">kept</span></td><td><span class="dim">—</span></td><td>none found</td><td>API loaders</td><td class="note">Six legacy collections; only dkimGuidanceTags is clearly read. Cleanup is not in the plan.</td></tr>
-<tr data-state="new"><td class="mono">assets</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span> <span class="wi">2.3</span> <span class="wi">2.4</span> <span class="wi">2.7</span> <span class="wi">2.8</span> <span class="wi">2.10</span> <span class="wi">2.12</span></td><td>migration, dns/web processors, discovery, connectors</td><td>API, summaries, enrichment</td><td class="note">Typed: domain, ip, certificate, service, repository, cloud_resource, lookalike_domain.</td></tr>
-<tr data-state="new"><td class="mono">assetEdges</td><td>edge</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span> <span class="wi">2.3</span></td><td>dns-processor, web-processor</td><td>API, 5.5 graph job</td><td class="note">domain to ip, ip to service, domain to certificate.</td></tr>
-<tr data-state="new"><td class="mono">findings</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span></td><td>findings-processor, finding-enrichment, API</td><td>API, summaries, SLA and expiry jobs</td><td class="note">One model for every source.</td></tr>
-<tr data-state="new"><td class="mono">scanRuns</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">0.9</span></td><td>every scanner</td><td>API (admin), summaries</td><td class="note">Per-run metrics, failures, queue depth.</td></tr>
-<tr data-state="new"><td class="mono">sectors · orgSectors</td><td>doc · edge</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.2</span></td><td>API (super admin)</td><td>API, summaries</td><td class="note">Portfolio and sector levels.</td></tr>
+<tr data-state="new"><td class="mono">domainAssets</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span> <span class="wi">1.9</span> <span class="wi">2.3</span> <span class="wi">2.4</span> <span class="wi">2.7</span> <span class="wi">2.10</span> <span class="wi">2.12</span> <span class="wi">2.13</span></td><td>dns/web processors, port-scanner, detectors</td><td>API, summaries, enrichment, 5.5 graph job</td><td class="note">One collection with a type: ip, certificate, service, component, cloud_endpoint, lookalike_domain, repository. Natural keys, so shared assets are stored once. No claims; org, scope and reachability come from linked domains.</td></tr>
+<tr data-state="new"><td class="mono">domainsToAssets</td><td>edge</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span> <span class="wi">1.9</span></td><td>dns/web processors, detectors</td><td>API, summaries, 5.5 graph job</td><td class="note">relation (resolves_to, presents_certificate, runs_component, cname_to, impersonated_by, referenced_by), source, firstSeen, lastSeen.</td></tr>
+<tr data-state="new"><td class="mono">assetLinks</td><td>edge</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span> <span class="wi">2.13</span></td><td>port-scanner, dns-processor</td><td>API, 5.5 graph job</td><td class="note">Derived asset to derived asset, for example ip to service.</td></tr>
+<tr data-state="new"><td class="mono">findings</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span></td><td>findings-processor, finding-enrichment, API</td><td>API, summaries, SLA and expiry jobs</td><td class="note">One model for every source. category is gc-compliance (negative guidance tags) or threat-exposure; rollups always count them separately.</td></tr>
+<tr data-state="new"><td class="mono">scanRuns</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">0.9</span> <span class="wi">2.1</span></td><td>every scanner, domain-discovery</td><td>API (admin), summaries</td><td class="note">Per-run metrics, failures, queue depth; per-org weekly discovery runs.</td></tr>
+<tr data-state="new"><td class="mono">tagRules</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.10</span></td><td>API (super admin)</td><td>auto-tagger</td><td class="note">Versioned rules that map domain facts, scan results and components to system tags.</td></tr>
 <tr data-state="new"><td class="mono">orgScorecards</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.5</span> <span class="wi">5.1</span> <span class="wi">5.2</span></td><td>summaries</td><td>API, report renderer</td><td class="note">Or an organizationSummaries extension.</td></tr>
 <tr data-state="new"><td class="mono">featureFlags</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.7</span></td><td>API (super admin)</td><td>API</td><td class="note">Replaces ABTestWrapper.</td></tr>
 <tr data-state="new"><td class="mono">banners</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.7</span> <span class="wi">3.3</span></td><td>API (super admin), advisory ingest</td><td>API</td><td class="note">Bilingual, dated, audience-scoped.</td></tr>
 <tr data-state="new"><td class="mono">changeEvents</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">2.5</span></td><td>processors, detect-decay</td><td>API, Notify digest</td><td class="note">13-month retention.</td></tr>
 <tr data-state="new"><td class="mono">change subscriptions</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">2.5</span></td><td>API</td><td>Notify digest</td><td class="note">Per-user; collection not named in the plan.</td></tr>
-<tr data-state="new"><td class="mono">sourceAgreements</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">2.11</span></td><td>API (super admin)</td><td>API, connectors</td><td class="note">Partner, agreement ref, data scope, review date.</td></tr>
+<tr data-state="new"><td class="mono">sourceAgreements</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">2.11</span></td><td>API (super admin)</td><td>API, connectors</td><td class="note">Partner, agreement ref, classification of the released data, data scope, review date. CCCS and SSC only.</td></tr>
 <tr data-state="new"><td class="mono">scanPolicies</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">2.13</span></td><td>API (org admin)</td><td>port-scanner, artifact-prober</td><td class="note">Opt-out and port list.</td></tr>
 <tr data-state="new"><td class="mono">cveCatalog</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">3.1</span></td><td>nightly mirrors</td><td>finding-enrichment</td><td class="note">NVD, KEV, EPSS, end-of-life.</td></tr>
-<tr data-state="new"><td class="mono">advisories · advisoryFindings</td><td>doc · edge</td><td><span class="pill s-new">new</span></td><td><span class="wi">3.3</span></td><td>advisory ingest</td><td>API</td><td class="note">Edge name proposed.</td></tr>
+<tr data-state="new"><td class="mono">advisories · advisoryFindings</td><td>doc · edge</td><td><span class="pill s-new">new</span></td><td><span class="wi">3.3</span></td><td>advisory ingest</td><td>API</td><td class="note">Matched against the component inventory (1.9). Edge name proposed.</td></tr>
 <tr data-state="new"><td class="mono">findingComments</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">4.2</span></td><td>API</td><td>API</td><td class="note"></td></tr>
 <tr data-state="new"><td class="mono">slaPolicies</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">4.2</span></td><td>API (org admin)</td><td>API, SLA job, summaries</td><td class="note">Seeded from VMG; GC baseline stored alongside.</td></tr>
 <tr data-state="new"><td class="mono">apiTokens · webhooks · integrations</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">4.4</span></td><td>API (org admin)</td><td>API, webhook-dispatcher, ITSM connectors</td><td class="note">Tokens and secrets hashed.</td></tr>
@@ -942,20 +1062,26 @@ td.mono { white-space: nowrap; }
 <section id="migration">
   <h2>8 · Migrations</h2>
   <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Today&#x27;s structures on the left and where each one lands. Each migration is tested up and down against a copy of production data (database-migration/).">flowchart LR
-  DOM[&quot;domains&quot;] --&gt;|&quot;1.1, keep _key&quot;| AD[&quot;assets type=domain&quot;]
+  DOM[&quot;domains&quot;] --&gt;|&quot;1.1 stays the anchor, no move&quot;| DOMA[&quot;domains + reachability 1.2&lt;br/&gt;+ webPhase 1.8 + systemTags 1.10&quot;]
+  NT[&quot;domains.negativeTags&quot;] --&gt;|&quot;1.1 backfill&quot;| GCF[&quot;findings category=gc-compliance&quot;]
   AS[&quot;claims.assetState&lt;br/&gt;5 values&quot;] --&gt;|&quot;1.2 split&quot;| AS3[&quot;claims.confirmation&lt;br/&gt;+ scope + ownerType&quot;]
-  AF[&quot;additionalFindings&lt;br/&gt;2 shapes&quot;] --&gt;|&quot;0.2 split, 1.1 move&quot;| FN[&quot;findings&quot;]
-  IC[&quot;domains.ignoredCves&quot;] --&gt;|&quot;1.1, 4.3&quot;| ACC[&quot;findings.acceptance&quot;]
-  SEC[&quot;free-text sector&quot;] --&gt;|&quot;1.2&quot;| SECT[&quot;sectors + orgSectors&quot;]
+  AF[&quot;additionalFindings&lt;br/&gt;2 shapes&quot;] --&gt;|&quot;0.2 archive EASM shape, 1.1 move&quot;| FN[&quot;findings category=threat-exposure&quot;]
+  IC[&quot;domains.ignoredCves, cveDetected&quot;] --&gt;|&quot;0.11 archive&quot;| AUD[&quot;auditLogs, then removed&quot;]
+  SEC[&quot;orgDetails sector and zone&quot;] --&gt;|&quot;0.10&quot;| GONE[&quot;removed, grouping uses tags&quot;]
+  TG[&quot;tags ownership global, org, pending&quot;] --&gt;|&quot;1.10 merge after review&quot;| TGS[&quot;shared tags with category&quot;]
+  LBL[&quot;DomainTagLabel enum&lt;br/&gt;nxdomain, powered-by-php&quot;] --&gt;|&quot;1.10&quot;| STG[&quot;system tags&quot;]
+  TIER[&quot;TieredSummaries, Tier 1 to 3&quot;] --&gt;|&quot;1.8&quot;| RM[&quot;web roadmap webPhase&lt;br/&gt;+ DMARC phases&quot;]
+  EASM[&quot;EASM jobs, subject, credentials&quot;] --&gt;|&quot;0.11 after 2.1 runs side by side&quot;| DEL[&quot;deleted&quot;]
   ABT[&quot;ABTestWrapper insideUser&quot;] --&gt;|&quot;1.7&quot;| FF[&quot;featureFlags&quot;]
   BAN[&quot;banners hardcoded in App.js&quot;] --&gt;|&quot;1.7&quot;| BN[&quot;banners&quot;]
-  HE[&quot;hasEntrustCertificate flag&quot;] --&gt;|&quot;2.4&quot;| CERT[&quot;assets type=certificate&lt;br/&gt;+ certificate findings&quot;]
-  PHP[&quot;AL26-026 hardcoded in php_detection.py&quot;] --&gt;|&quot;3.3&quot;| ADV[&quot;advisories&quot;]
+  HE[&quot;hasEntrustCertificate flag&quot;] --&gt;|&quot;2.4&quot;| CERT[&quot;domainAssets type=certificate&lt;br/&gt;+ certificate findings&quot;]
+  PHP[&quot;php_detection.py, AL26-026 hardcoded&quot;] --&gt;|&quot;1.9&quot;| CMP[&quot;domainAssets type=component&lt;br/&gt;+ runs_component&quot;]
+  PHP --&gt;|&quot;3.3&quot;| ADV[&quot;advisories&quot;]
   KQ[&quot;CPE matching in kusto_client.py&quot;] --&gt;|&quot;2.8&quot;| MAT[&quot;shared CPE to CVE matcher&quot;]
   FAV[&quot;favourites&quot;] --&gt;|&quot;B6&quot;| WAT[&quot;watch list&quot;]
-  REG[&quot;dns.registration 0.4&quot;] --&gt;|&quot;2.3&quot;| REGA[&quot;registration on the asset&quot;]</pre></div><figcaption>Today's structures on the left and where each one lands. Each migration is tested up and down against a copy of production data (database-migration/).</figcaption></figure>
+  REG[&quot;dns.registration 0.4&quot;] --&gt;|&quot;copied&quot;| REGA[&quot;registration on the domain&quot;]</pre></div><figcaption>Today's structures on the left and where each one lands. Each migration is tested up and down against a copy of production data (database-migration/).</figcaption></figure>
   <h3>8.1 assetState split (1.2)</h3>
-  <p>The single enum on the claim edge becomes three fields. New discovered assets default to <code>candidate</code>. This runs together with the <code>domains</code> to <code>assets</code> migration, because the state lives on the claim edge.</p>
+  <p>The single enum on the claim edge becomes three fields. New discovered assets default to <code>candidate</code>. It is sequenced with 1.1, because the shared scope policy decides which findings count. There is no <code>domains</code> to <code>assets</code> migration in v2.</p>
   <div class="tbl"><table><thead><tr><th>assetState today</th><th>confirmation</th><th>scope</th><th>ownerType</th></tr></thead><tbody><tr><td class="mono">approved</td><td class="mono">confirmed</td><td class="mono">in-scope</td><td class="mono">self</td></tr>
 <tr><td class="mono">dependency</td><td class="mono">confirmed</td><td class="mono">in-scope</td><td class="mono">third-party</td></tr>
 <tr><td class="mono">monitor-only</td><td class="mono">confirmed</td><td class="mono">monitor-only</td><td class="mono">unchanged</td></tr>
@@ -1062,12 +1188,13 @@ td.mono { white-space: nowrap; }
   participant EN as finding-enrichment
   participant DB as ArangoDB
   participant EV as findings.events stream
+  Note over DET,N: dns-processor and web-processor publish each negative guidance tag as a gc-compliance finding
   DET-&gt;&gt;N: scans.findings event, plus the checks the run covered
   N-&gt;&gt;FP: pull, explicit ack, max 10 deliveries
   FP-&gt;&gt;DB: look up finding by findingKey
   alt new finding
     FP-&gt;&gt;EN: enrich
-    EN-&gt;&gt;DB: read cveCatalog, asset criticality, reachability
+    EN-&gt;&gt;DB: read cveCatalog, domain criticality and reachability
     EN-&gt;&gt;DB: insert finding with enrichment, riskScore, riskFactors
     FP-&gt;&gt;EV: findings.events.created
   else seen before
@@ -1080,30 +1207,33 @@ td.mono { white-space: nowrap; }
   Note over FP,DB: When a run ends, findings it covered but did not reproduce are closed
   FP-&gt;&gt;DB: status resolved, resolvedAt now
   FP-&gt;&gt;EV: findings.events.resolved
-  Note over EN,DB: Nightly NVD, KEV and EPSS mirrors re-enrich open findings. A criticality change re-scores the asset&#x27;s findings.</pre></div><figcaption>Auto-resolve is what makes MTTR measurable: a finding closes when a scan that covered its check no longer reproduces it.</figcaption></figure></section>
-<section class="sub" id="seq_discovery"><h3>9.5 Discovery, attribution and candidate review <span class="when">2.1, 2.2</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.5 Discovery, attribution and candidate review">sequenceDiagram
+  Note over EN,DB: Nightly NVD, KEV and EPSS mirrors re-enrich open findings. A criticality or reachability change re-scores the domain&#x27;s findings.</pre></div><figcaption>Auto-resolve is what makes MTTR measurable: a finding closes when a scan that covered its check no longer reproduces it.</figcaption></figure></section>
+<section class="sub" id="seq_discovery"><h3>9.5 Weekly per-org discovery, attribution and candidate review <span class="when">2.1, 2.2</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.5 Weekly per-org discovery, attribution and candidate review">sequenceDiagram
   autonumber
-  participant CJ as Discovery CronJob
+  participant CJ as Weekly CronJob, Sun 02:00
+  participant N as NATS SCANS
   participant DI as domain-discovery
   participant CT as ct-monitor
   participant DB as ArangoDB
-  participant N as NATS SCANS
   participant RJ as Registry reconciliation
   actor OA as Org admin
   participant API as API
-  CJ-&gt;&gt;DI: verified orgs and their apexes
-  DI-&gt;&gt;DI: Findomain enumeration, liveness check
-  DI-&gt;&gt;DB: assets type=domain, claim confirmation=candidate
+  CJ-&gt;&gt;N: scans.discovery, one message per verified org with all its apexes
+  OA-&gt;&gt;API: requestDiscovery(orgId), at most once a week on top of the schedule
+  API-&gt;&gt;N: scans.discovery for that org
+  N-&gt;&gt;DI: pull
+  DI-&gt;&gt;DI: Findomain per apex, liveness check
+  DI-&gt;&gt;DB: dedupe across the org&#x27;s apexes and names any org already claims
+  DI-&gt;&gt;DB: new domains, claim confirmation=candidate, discovery.runId
+  DI-&gt;&gt;DB: scanRuns entry, apexes, names found, new candidates
   CT-&gt;&gt;CT: tail CT logs for gc.ca, canada.ca and department apexes
-  CT-&gt;&gt;CT: attribution score from apex, cert org, shared IP or ASN, DNS links
   CT-&gt;&gt;DB: candidate claim with discovery.confidence and reasons
   DI-&gt;&gt;N: scans.requests for new candidates
   RJ-&gt;&gt;DB: set registry.listed and checkedAt per name
-  OA-&gt;&gt;API: candidates, filtered by confidence
-  API--&gt;&gt;OA: list with the reasons Tracker thinks each is theirs
+  OA-&gt;&gt;API: candidates, with last and next run dates
   OA-&gt;&gt;API: reviewCandidates, approve, reject or dependency
   API-&gt;&gt;DB: claim confirmation, scope, ownerType, reviewer, reason, stateChangedAt
-  API-&gt;&gt;DB: auditLogs</pre></div><figcaption>New names arrive as candidates, never as approved, and carry the reasons Tracker attributes them to the department.</figcaption></figure></section>
+  API-&gt;&gt;DB: auditLogs</pre></div><figcaption>Discovery runs once a week per organization across all its apexes. New names arrive as candidates, never as approved, and carry the reasons Tracker attributes them to the department.</figcaption></figure></section>
 <section class="sub" id="seq_triage"><h3>9.6 Triage, SLA alerts and ITSM tickets <span class="when">4.2, 4.4</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.6 Triage, SLA alerts and ITSM tickets">sequenceDiagram
   autonumber
   actor SL as Security lead
@@ -1174,29 +1304,28 @@ td.mono { white-space: nowrap; }
   CV-&gt;&gt;H1: push new state
   H1--&gt;&gt;CV: H1 state changes on next pull
   CV-&gt;&gt;DB: flag reports unreviewed after 5 business days</pre></div><figcaption>cvd-enrollment already pushes scope nightly; 4.5 adds the report pull and the status push.</figcaption></figure></section>
-<section class="sub" id="seq_partners"><h3>9.9 CCCS, SSC and EASM ingest, and validation evidence <span class="when">2.11, 4.1</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.9 CCCS, SSC and EASM ingest, and validation evidence">sequenceDiagram
+<section class="sub" id="seq_partners"><h3>9.9 Optional CCCS and SSC extracts, and validation evidence <span class="when">2.11, 4.1</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.9 Optional CCCS and SSC extracts, and validation evidence">sequenceDiagram
   autonumber
-  participant CC as CCCS connector
-  participant SC as SSC connector
-  participant EA as EASM import
+  participant CC as CCCS connector, if extract agreed
+  participant SC as SSC connector, if extract agreed
   participant N as NATS SCANS
   participant FP as findings-processor
   participant DB as ArangoDB
   actor OP as Operator
   participant API as API
-  CC-&gt;&gt;N: scans.findings source=cccs, plus discovery candidates
-  SC-&gt;&gt;N: scans.findings source=ssc, plus test results
-  EA-&gt;&gt;N: scans.findings source=easm, no more direct DB writes
-  N-&gt;&gt;FP: pull
-  FP-&gt;&gt;DB: upsert findings with one key scheme, no collision
-  FP-&gt;&gt;DB: attach SSC and CCCS results as findings.validation
-  OP-&gt;&gt;API: recordValidation with result and evidence
-  API-&gt;&gt;DB: findings.validation source, result, evidence, testedAt, recordedBy
+  opt unclassified extract agreed, recorded in sourceAgreements
+    CC-&gt;&gt;N: scans.findings source=cccs, plus discovery candidates
+    SC-&gt;&gt;N: scans.findings source=ssc
+    N-&gt;&gt;FP: pull
+    FP-&gt;&gt;DB: upsert findings with one key scheme
+  end
+  OP-&gt;&gt;API: recordValidation with result and evidence, or a reference for Protected B reports
+  API-&gt;&gt;DB: findings.validation source, result, evidence, at
   alt result is fixed
     API-&gt;&gt;N: scans.requests_priority, rescan confirms closure
   else result is confirmed
     API-&gt;&gt;DB: confidence confirmed, risk re-scored
-  end</pre></div><figcaption>Every partner source publishes onto the same findings subject, which removes the EASM import's direct database writes.</figcaption></figure></section>
+  end</pre></div><figcaption>Partner findings arrive only if an unclassified extract is agreed. Protected B test reports are recorded as a reference only. EASM is not a source.</figcaption></figure></section>
 <section class="sub" id="seq_exec"><h3>9.10 Exec rollups and read-only drill-down <span class="when">1.3, 1.5, 5.1</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.10 Exec rollups and read-only drill-down">sequenceDiagram
   autonumber
   participant SU as summaries 08:00
@@ -1204,18 +1333,19 @@ td.mono { white-space: nowrap; }
   actor EX as TBS executive
   participant FE as Exec UI
   participant API as API
-  SU-&gt;&gt;DB: read assets, claims with scope policy, findings, latest scans
-  SU-&gt;&gt;DB: write orgScorecards per org per day
-  SU-&gt;&gt;DB: write chartSummaries and sector rollups
+  SU-&gt;&gt;DB: read domains, claims with scope policy, findings, latest scans
+  SU-&gt;&gt;DB: write orgScorecards per org per day, full web and email compliance, phase mix
+  SU-&gt;&gt;DB: split every measure by finding category and reachability, counts by reportable tag
+  SU-&gt;&gt;DB: write chartSummaries
   EX-&gt;&gt;FE: open GC overview
-  FE-&gt;&gt;API: gcSummary and gcScorecards with scope, sector, period
+  FE-&gt;&gt;API: gcSummary and gcScorecards with scope, reachability, tags, period
   API-&gt;&gt;API: require gc read
   API-&gt;&gt;DB: read precomputed rollups only
   API--&gt;&gt;FE: KPIs, trends, ranking
   EX-&gt;&gt;FE: select a department
   FE-&gt;&gt;API: organization queries, read-only
   API-&gt;&gt;API: gc read covers every verified org, no mutations
-  API--&gt;&gt;FE: data, the UI hides actions</pre></div><figcaption>Exec screens read only precomputed rollups; the browser never aggregates.</figcaption></figure></section>
+  API--&gt;&gt;FE: data, the UI hides actions</pre></div><figcaption>Exec screens read only precomputed rollups; the browser never aggregates. Filters are scope, reachability and tag; there is no sector grouping.</figcaption></figure></section>
 <section class="sub" id="seq_reports"><h3>9.11 Briefing packs and scheduled reports <span class="when">5.3, 5.4</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.11 Briefing packs and scheduled reports">sequenceDiagram
   autonumber
   actor RQ as Exec or org member
@@ -1235,7 +1365,7 @@ td.mono { white-space: nowrap; }
   SR-&gt;&gt;DB: reportSchedules that are due
   SR-&gt;&gt;RR: render
   SR-&gt;&gt;NT: email with link</pre></div><figcaption>Report generation is audit-logged. The plan does not name where files are stored.</figcaption></figure></section>
-<section class="sub" id="seq_advisory"><h3>9.12 CCCS advisory to affected assets <span class="when">3.3</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.12 CCCS advisory to affected assets">sequenceDiagram
+<section class="sub" id="seq_advisory"><h3>9.12 CCCS advisory to affected domains <span class="when">1.9, 3.3</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.12 CCCS advisory to affected domains">sequenceDiagram
   autonumber
   participant AI as advisory ingest
   participant CC as CCCS alerts and advisories
@@ -1244,18 +1374,37 @@ td.mono { white-space: nowrap; }
   participant FP as findings-processor
   AI-&gt;&gt;CC: fetch new advisories
   AI-&gt;&gt;DB: upsert advisories with bilingual title, products, versions, link
-  AI-&gt;&gt;DB: match products against asset technologies from 2.8
-  AI-&gt;&gt;N: scans.findings.advisory per affected asset
+  AI-&gt;&gt;DB: match products and versions against the component inventory 1.9
+  AI-&gt;&gt;N: scans.findings.advisory per affected domain, category threat-exposure
   N-&gt;&gt;FP: pull
   FP-&gt;&gt;DB: findings plus advisoryFindings edges
-  AI-&gt;&gt;DB: optional banners entry, 1.7</pre></div><figcaption>Generalizes the AL26-026 logic hardcoded in php_detection.py and App.js.</figcaption></figure></section>
+  AI-&gt;&gt;DB: optional banners entry, 1.7
+  Note over AI,DB: Each advisory links to its patch list, the same query as the component search</pre></div><figcaption>Generalizes the AL26-026 logic hardcoded in php_detection.py and App.js, using the component inventory.</figcaption></figure></section>
+<section class="sub" id="seq_patchlist"><h3>9.13 Component inventory and patch lists <span class="when">1.9, 1.10</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.13 Component inventory and patch lists">sequenceDiagram
+  autonumber
+  participant WP as web-processor
+  participant DB as ArangoDB
+  participant AT as auto-tagger
+  actor OP as Operator or TBS exec
+  participant API as API
+  WP-&gt;&gt;WP: fingerprint headers, cookies, generator tags, TLS
+  WP-&gt;&gt;DB: upsert domainAssets type=component, keyed by CPE
+  WP-&gt;&gt;DB: upsert runs_component edge, endpoint, evidence, lastSeen
+  Note over WP,DB: A component not seen on the next scan gets a final lastSeen and leaves the current inventory
+  WP-&gt;&gt;AT: scan done
+  AT-&gt;&gt;DB: system tag technology: product on the domain
+  OP-&gt;&gt;API: patchList, product and version range, or advisoryId, scope
+  API-&gt;&gt;DB: traverse runs_component back to domains, scoped by permission
+  API--&gt;&gt;OP: domains with org, owner, criticality, reachability, last seen
+  OP-&gt;&gt;API: export CSV
+  API-&gt;&gt;DB: auditLogs for GC-wide exports</pre></div><figcaption>Components are inventory, not findings. A patch list works before any CVE or advisory mapping exists.</figcaption></figure></section>
 </section>
 
 <section id="states">
   <h2>10 · Lifecycles</h2>
   <div class="two">
     <div><h3>10.1 Finding status <span class="when">1.1, 4.3</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Resolved comes only from a covering scan that no longer reproduces the finding, so time to close is measured, not declared.">stateDiagram-v2
-  direction LR
+  direction TB
   state &quot;Open&quot; as open
   state &quot;In progress&quot; as inprog
   state &quot;Accepted&quot; as accepted
@@ -1275,7 +1424,7 @@ td.mono { white-space: nowrap; }
   fp --&gt; [*]
   resolved --&gt; [*]</pre></div><figcaption>Resolved comes only from a covering scan that no longer reproduces the finding, so time to close is measured, not declared.</figcaption></figure></div>
     <div><h3>10.2 Asset confirmation <span class="when">1.2, 2.1</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Confirmation is one of three claim fields; scope (in-scope, monitor-only, out-of-scope) and owner type (self, third-party, vendor, shared) change independently.">stateDiagram-v2
-  direction LR
+  direction TB
   state &quot;Candidate&quot; as candidate
   state &quot;Requires investigation&quot; as investigate
   state &quot;Confirmed&quot; as confirmed
@@ -1288,7 +1437,7 @@ td.mono { white-space: nowrap; }
   investigate --&gt; rejected: reject
   confirmed --&gt; rejected: wrong org</pre></div><figcaption>Confirmation is one of three claim fields; scope (in-scope, monitor-only, out-of-scope) and owner type (self, third-party, vendor, shared) change independently.</figcaption></figure></div>
     <div><h3>10.3 Risk acceptance <span class="when">4.3</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Declined is a proposed state; the plan defines request, approval and expiry. Expiry reopens the finding and notifies its owner.">stateDiagram-v2
-  direction LR
+  direction TB
   state &quot;Requested&quot; as requested
   state &quot;Approved&quot; as approved
   state &quot;Declined&quot; as declined
@@ -1300,7 +1449,7 @@ td.mono { white-space: nowrap; }
   expired --&gt; [*]: finding reopens
   declined --&gt; [*]</pre></div><figcaption>Declined is a proposed state; the plan defines request, approval and expiry. Expiry reopens the finding and notifies its owner.</figcaption></figure></div>
     <div><h3>10.4 Validation evidence <span class="when">4.1</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Results come from the department, SSC, CCCS or HackerOne. A fixed result triggers a Tracker rescan to confirm closure.">stateDiagram-v2
-  direction LR
+  direction TB
   state &quot;Requested&quot; as req
   state &quot;Confirmed&quot; as conf
   state &quot;Not reproducible&quot; as nrep
@@ -1325,44 +1474,52 @@ td.mono { white-space: nowrap; }
 <tr><td>Record validation evidence</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">4.1</span></td></tr>
 <tr><td>Request risk acceptance</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-part"><span aria-hidden="true">◐</span> to confirm</td><td><span class="wi">4.3</span></td></tr>
 <tr><td>Approve risk acceptance</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes, not own request</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td><span class="wi">4.3</span></td></tr>
-<tr><td>Review discovery candidates</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-part"><span aria-hidden="true">◐</span> if admin</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">2.1</span></td></tr>
+<tr><td>Review discovery candidates, run discovery now (once a week)</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-part"><span aria-hidden="true">◐</span> if admin</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">2.1</span></td></tr>
+<tr><td>Mark a gc-compliance finding false positive</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-part"><span aria-hidden="true">◐</span> if admin</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">1.1</span></td></tr>
+<tr><td>Search components, export a patch list</td><td class="p-part"><span aria-hidden="true">◐</span> own org</td><td class="p-part"><span aria-hidden="true">◐</span> own org</td><td class="p-part"><span aria-hidden="true">◐</span> own org</td><td class="p-yes"><span aria-hidden="true">✓</span> yes, GC-wide, audit-logged</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">1.9</span></td></tr>
+<tr><td>Add operator tags; create tags in non-system categories</td><td class="p-part"><span aria-hidden="true">◐</span> add only</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-part"><span aria-hidden="true">◐</span> if admin</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">1.10</span></td></tr>
 <tr><td>See leaked-credential and secret findings</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes, audit-logged</td><td class="p-part"><span aria-hidden="true">◐</span> if admin</td><td class="p-part"><span aria-hidden="true">◐</span> counts only</td><td class="p-part"><span aria-hidden="true">◐</span> to confirm</td><td><span class="wi">2.9</span></td></tr>
 <tr><td>Manage SLA policy, integrations, tokens, scan policy</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-part"><span aria-hidden="true">◐</span> if admin</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">4.2</span> <span class="wi">4.4</span> <span class="wi">2.13</span></td></tr>
 <tr><td>Exec view and GC briefing packs</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">1.6</span> <span class="wi">5.3</span></td></tr>
 <tr><td>RCP evidence pack for own org</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">5.3</span></td></tr>
-<tr><td>Grant gc_viewer, manage sectors, flags, banners</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes, audit-logged</td><td><span class="wi">1.2</span> <span class="wi">1.3</span> <span class="wi">1.7</span></td></tr>
+<tr><td>Grant gc_viewer, manage tag categories and rules, merge tags, flags, banners</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes, audit-logged</td><td><span class="wi">1.3</span> <span class="wi">1.7</span> <span class="wi">1.10</span></td></tr>
 <tr><td>Admin area: platform health, sources, false-positive review</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">0.9</span> <span class="wi">1.1</span> <span class="wi">2.11</span></td></tr></tbody></table></div>
 </section>
 
 <section id="deps">
   <h2>12 · Build order</h2>
   <p>Data dependencies between work items, taken from the plan text. An arrow means the left item supplies data or structure the right item needs.</p>
-  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="1.1 (thick outline) feeds six later items directly and most of the rest indirectly. 1.2 must land before 1.5 because the shared scope policy decides what counts in rollups.">flowchart LR
+  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="1.1 (thick outline) feeds most later items directly or indirectly. 1.2 must land before 1.5 because the shared scope policy decides what counts in rollups. 0.11 removes EASM only after weekly discovery (2.1) is live. The dotted arrow from 2.11 is optional.">flowchart TB
   subgraph P0[&quot;Phase 0&quot;]
     W02[&quot;0.2 additionalFindings split&quot;]
     W04[&quot;0.4 WHOIS, RDAP&quot;]
     W05[&quot;0.5 DNS rescan&quot;]
     W08[&quot;0.8 UI foundations&quot;]
     W09[&quot;0.9 Platform health&quot;]
+    W010[&quot;0.10 Remove sector, zone&quot;]
+    W011[&quot;0.11 Retire EASM&quot;]
   end
   subgraph P1[&quot;Phase 1&quot;]
-    W11[&quot;1.1 Asset + Finding model&quot;]
-    W12[&quot;1.2 Criticality, owner, sector, scope&quot;]
+    W11[&quot;1.1 Domain-centred assets, finding categories&quot;]
+    W12[&quot;1.2 Criticality, owner, scope, reachability&quot;]
     W13[&quot;1.3 gc_viewer&quot;]
     W14[&quot;1.4 Operator view&quot;]
     W15[&quot;1.5 GC aggregates&quot;]
     W16[&quot;1.6 Exec view&quot;]
     W17[&quot;1.7 Flags, banners&quot;]
+    W18[&quot;1.8 Compliance roadmap&quot;]
+    W19[&quot;1.9 Components, patch lists&quot;]
+    W110[&quot;1.10 Shared tags&quot;]
   end
   subgraph P2[&quot;Phase 2&quot;]
-    W21[&quot;2.1 Candidates, registry&quot;]
+    W21[&quot;2.1 Weekly discovery, candidates&quot;]
     W22[&quot;2.2 CT monitor&quot;]
     W23[&quot;2.3 IP, ASN assets&quot;]
     W26[&quot;2.6 DNS extras&quot;]
     W27[&quot;2.7 Lookalikes&quot;]
-    W28[&quot;2.8 Fingerprints to CVE&quot;]
+    W28[&quot;2.8 Ports, services to CVE&quot;]
     W210[&quot;2.10 Cloud, mgmt&quot;]
-    W211[&quot;2.11 CCCS, SSC, EASM ingest&quot;]
+    W211[&quot;2.11 CCCS, SSC extract, optional&quot;]
     W213[&quot;2.13 Port scanning&quot;]
   end
   subgraph P3[&quot;Phase 3&quot;]
@@ -1378,24 +1535,34 @@ td.mono { white-space: nowrap; }
   end
   subgraph P5[&quot;Phase 5&quot;]
     W51[&quot;5.1 Exposure, MTTR, SLA rollups&quot;]
-    W52[&quot;5.2 Ranking, sectors&quot;]
+    W52[&quot;5.2 Ranking, heatmap&quot;]
     W53[&quot;5.3 Briefing packs&quot;]
     W55[&quot;5.5 Attack paths&quot;]
   end
   W02 --&gt; W11
   W08 --&gt; W14
   W08 --&gt; W16
+  W010 --&gt; W12
   W11 --&gt; W14
+  W11 --&gt; W18
+  W11 --&gt; W19
   W11 --&gt; W21
   W11 --&gt; W23
   W11 --&gt; W31
   W11 --&gt; W42
-  W11 --&gt; W211
   W12 --&gt; W15
   W12 --&gt; W32
   W13 --&gt; W16
   W15 --&gt; W16
   W15 --&gt; W51
+  W18 --&gt; W15
+  W18 --&gt; W34
+  W19 --&gt; W28
+  W19 --&gt; W33
+  W19 --&gt; W110
+  W110 --&gt; W15
+  W110 --&gt; W52
+  W21 --&gt; W011
   W04 --&gt; W23
   W22 --&gt; W21
   W22 --&gt; W27
@@ -1403,13 +1570,12 @@ td.mono { white-space: nowrap; }
   W23 --&gt; W55
   W213 --&gt; W28
   W28 --&gt; W210
-  W28 --&gt; W33
   W31 --&gt; W28
   W31 --&gt; W32
   W26 --&gt; W34
   W17 --&gt; W33
   W32 --&gt; W55
-  W211 --&gt; W41
+  W211 -.-&gt; W41
   W05 --&gt; W41
   W42 --&gt; W51
   W43 --&gt; W51
@@ -1417,16 +1583,20 @@ td.mono { white-space: nowrap; }
   W51 --&gt; W53
   W09 --&gt; W14
   classDef key stroke:#E65225,stroke-width:3px
-  class W11 key</pre></div><figcaption>1.1 (thick outline) feeds six later items directly and most of the rest indirectly. 1.2 must land before 1.5 because the shared scope policy decides what counts in rollups.</figcaption></figure>
+  class W11 key</pre></div><figcaption>1.1 (thick outline) feeds most later items directly or indirectly. 1.2 must land before 1.5 because the shared scope policy decides what counts in rollups. 0.11 removes EASM only after weekly discovery (2.1) is live. The dotted arrow from 2.11 is optional.</figcaption></figure>
 </section>
 
 <section id="risks">
   <h2>13 · Risks and open items for the data model</h2>
-  <div class="tbl"><table><thead><tr><th>Item</th><th>What and why</th><th>Resolved by</th></tr></thead><tbody><tr><td><strong>additionalFindings collision</strong></td><td>findings-processor upserts on findingKey; the EASM import upserts on {domain} and can merge EASM fields into a takeover finding for the same domain. ignoreCve reads the first document for a domain and may pick the wrong one (api/src/domain/data-source.js ~L838). Dormant while the EASM import is suspended.</td><td>0.2 before anything resumes the import</td></tr>
+  <div class="tbl"><table><thead><tr><th>Item</th><th>What and why</th><th>Resolved by</th></tr></thead><tbody><tr><td><strong>additionalFindings collision</strong></td><td>findings-processor upserts on findingKey; the EASM import upserts on {domain} and can merge EASM fields into a takeover finding for the same domain. ignoreCve reads the first document for a domain and may pick the wrong one (api/src/domain/data-source.js ~L838). Dormant while the EASM import is suspended.</td><td>0.2 archives the EASM shape; 0.11 deletes the import</td></tr>
 <tr><td><strong>findings never resolve</strong></td><td>findings-processor only bumps lastSeen; status stays active, so MTTR cannot be measured.</td><td>1.1 auto-resolve</td></tr>
-<tr><td><strong>domains to assets migration</strong></td><td>claims, favourites, ownership and scan edges point at domains/&lt;key&gt;. Keeping _key keeps them valid, but every loader and AQL query changes collection name.</td><td>1.1, sequenced with 1.2</td></tr>
+<tr><td><strong>domainAssets storage</strong></td><td>One collection with a type field (recommended: asset detail, graph and finding lookups are one traversal from the domain) or one collection per type (per-type schemas and indexes, but a new collection, edge collection and loaders per type).</td><td>Decide in 1.1, before Phase 2</td></tr>
+<tr><td><strong>Web roadmap and email mapping</strong></td><td>The four web steps are proposed. How the existing mail pass maps onto the DMARC phases is not confirmed.</td><td>1.8 open item</td></tr>
+<tr><td><strong>Reachability rules</strong></td><td>How internal and unknown are detected, and whether internal domains count in public-facing compliance KPIs.</td><td>1.2 open item</td></tr>
+<tr><td><strong>Removing sector and zone</strong></td><td>External API clients may read the fields; mark them @deprecated for one release first.</td><td>0.10</td></tr>
+<tr><td><strong>EASM removal</strong></td><td>Weekly discovery must run side by side with the EASM discovery jobs for a few cycles before the jobs, subject and credentials are deleted.</td><td>0.11 after 2.1</td></tr>
 <tr><td><strong>Privacy gates</strong></td><td>Leaked credentials (2.9), HackerOne researcher data (4.5) and employee-created repositories (2.12) need privacy sign-off before data is stored.</td><td>PIA and legal opinion</td></tr>
-<tr><td><strong>Partner data</strong></td><td>CCCS and SSC ingest needs data-sharing agreements; sourceAgreements records them.</td><td>2.11 open item</td></tr>
+<tr><td><strong>Partner data</strong></td><td>CCCS and SSC data is Protected B. Tracker is unclassified, so it ingests only an agreed unclassified extract, and no other work item depends on it.</td><td>2.11 open item</td></tr>
 <tr><td><strong>Active checks</strong></td><td>port-scanner and artifact-prober reverse the passive-only rule and need an agreed authority, notification and opt-out.</td><td>2.13, 2.14 open item</td></tr>
 <tr><td><strong>Unknown writer</strong></td><td>scanSummaries is in the schema and read by summaries, but no writer was found.</td><td>Confirm before 1.5</td></tr></tbody></table></div>
 </section>
@@ -1436,6 +1606,16 @@ td.mono { white-space: nowrap; }
 
 <script>
 (() => {
+  // Diagrams shrink to fit their column, but never below 60% of natural size; past that floor the frame scrolls sideways instead.
+  const MIN_SCALE = 0.6;
+  const floorDiagram = (svg) => {
+    const natural = svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width;
+    if (!natural || svg.getAttribute('aria-roledescription') === 'sequence') return;
+    svg.style.minWidth = Math.round(natural * MIN_SCALE) + 'px';
+  };
+  const scan = () => document.querySelectorAll('figure.diagram svg').forEach(floorDiagram);
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  scan();
   const btns = document.querySelectorAll('.filters button');
   btns.forEach((b) => b.addEventListener('click', () => {
     btns.forEach((x) => x.setAttribute('aria-pressed', x === b));
