@@ -1,0 +1,218 @@
+
+/* ── v2 additions ─────────────────────────────────────────── */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border-strong); margin-bottom: 14px; overflow-x: auto; }
+.tabs button { border: 0; background: transparent; padding: 8px 14px; font-weight: 600; color: var(--fg-muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs button:hover { color: var(--fg); background: var(--bg-hover); }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tabs .count { font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
+.stack { display: flex; height: 14px; border-radius: 4px; overflow: hidden; gap: 2px; background: var(--bg-surface); }
+.stack span { display: block; height: 100%; min-width: 2px; }
+.s1 { background: color-mix(in srgb, var(--chart-1) 25%, var(--bg-surface)); }
+.s2 { background: color-mix(in srgb, var(--chart-1) 50%, var(--bg-surface)); }
+.s3 { background: color-mix(in srgb, var(--chart-1) 75%, var(--bg-surface)); }
+.s4 { background: var(--chart-1); }
+.stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.step { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--bg-surface); display: grid; gap: 2px; position: relative; }
+.step .n { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-muted); }
+.step .v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.step .d { font-size: 12px; color: var(--fg-muted); }
+.step.final { border-color: var(--chart-1); box-shadow: inset 0 3px 0 var(--chart-1); }
+.step.reached { background: var(--bg-subtle); }
+.step.current { border-color: var(--fg); box-shadow: inset 0 3px 0 var(--fg); }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--bg-surface); white-space: nowrap; margin: 1px 2px 1px 0; }
+.tag i { font-style: normal; color: var(--fg-muted); }
+.tag.sys { background: var(--bg-subtle); border-style: dashed; }
+.tag svg { width: 10px; height: 10px; color: var(--fg-muted); }
+.reach-public { color: var(--info); background: var(--info-bg); }
+.reach-internal { color: var(--unknown); background: var(--unknown-bg); }
+.cat-comp { color: var(--chart-3); border: 1px solid var(--chart-3); background: transparent; }
+.cat-threat { color: var(--fg-muted); border: 1px solid var(--border-strong); background: transparent; }
+.field { display: grid; gap: 4px; font-size: 13px; }
+.field label { font-weight: 600; color: var(--fg-muted); font-size: 12px; }
+.field input, .field select, .field textarea { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 6px 10px; background: var(--bg-surface); min-width: 0; }
+.form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.form-row .field { flex: 1 1 160px; }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+.switch input { appearance: none; width: 34px; height: 20px; border-radius: 999px; background: var(--border-strong); position: relative; cursor: pointer; transition: background .2s; flex: none; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg-surface); transition: left .2s; }
+.switch input:checked { background: var(--pass); }
+.switch input:checked::after { left: 17px; }
+.cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.card { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--bg-surface); display: grid; gap: 8px; align-content: start; }
+.card h3 { margin: 0; font-size: .98rem; }
+.card p { margin: 0; color: var(--fg-muted); font-size: 13px; }
+.card .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.note { font-size: 12.5px; color: var(--fg-muted); }
+.callout { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; background: var(--bg-subtle); font-size: 13px; }
+.callout svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--info); }
+.hdr-meta { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 13px; color: var(--fg-muted); align-items: center; }
+.hdr-meta b { color: var(--fg); }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg-surface); padding: 10px 16px; border-radius: var(--radius); font-size: 13px; z-index: 60; box-shadow: var(--shadow-medium); max-width: calc(100vw - 32px); }
+.toast[hidden] { display: none; }
+.split { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+.legend-inline { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--fg-muted); margin-top: 8px; }
+.legend-inline span { display: inline-flex; gap: 6px; align-items: center; }
+.mini { font-size: 12px; }
+a.rowlink { color: var(--fg); font-weight: 600; text-decoration: none; }
+a.rowlink:hover { text-decoration: underline; }
+.pre-wrap { white-space: pre-wrap; }
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 18px; font-size: 13px; }
+.kv-grid div span { display: block; color: var(--fg-muted); font-size: 12px; }
+@media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.3l2.1 2.1 4.3-4.6" stroke="var(--bg-surface)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 1.2l7 13H1z" fill="currentColor"/><path d="M8 6v3.6M8 11.6v.4" stroke="var(--bg-surface)" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="var(--bg-surface)" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 7.2v4.2M8 4.6v.4" stroke="var(--bg-surface)" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M6.3 5.2v5.6M9.7 5.2v5.6" stroke="var(--bg-surface)" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 4.4V8l2.6 1.6" stroke="var(--bg-surface)" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 16 16"><path d="M2 7.5L8 2.5l6 5V14H10v-4H6v4H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-target" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-box" viewBox="0 0 16 16"><path d="M2 4.5L8 2l6 2.5v7L8 14l-6-2.5z M2 4.5L8 7l6-2.5 M8 7v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 16 16"><path d="M8 2l6 3-6 3-6-3z M2 8l6 3 6-3 M2 11l6 3 6-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.5l5.5 2v4.2c0 3.2-2.3 5.7-5.5 6.8-3.2-1.1-5.5-3.6-5.5-6.8V3.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 16 16"><rect x="1.8" y="3.5" width="12.4" height="9" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.2 4.2L8 8.6l5.8-4.4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-delta" viewBox="0 0 16 16"><path d="M2 12l4-5 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 16 16"><path d="M6 1.8h4M6.8 2v4.2L2.8 13a1 1 0 00.9 1.5h8.6a1 1 0 00.9-1.5L9.2 6.2V2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 16 16"><path d="M3.5 1.8h6l3 3v9.4h-9z M9.5 1.8v3h3 M5.5 8.5h5M5.5 11h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 16 16"><path d="M3 14.5V2M3 2.5h8.5l-1.8 3 1.8 3H3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="2" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="9" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 14c.4-2.6 2.2-4 4.5-4s4.1 1.4 4.5 4M10.5 3.2a2.4 2.4 0 010 4.6M12 10.2c1.4.5 2.3 1.8 2.5 3.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 16 16"><path d="M1.5 8.5h3l2-5 3 9 2-4h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11.5V7a4 4 0 018 0v4.5l1.2 1.3H2.8zM6.5 14.2a1.6 1.6 0 003 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 010 12z" fill="currentColor"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1 8s2.6-4.8 7-4.8S15 8 15 8s-2.6 4.8-7 4.8S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></symbol>
+  <symbol id="i-db" viewBox="0 0 16 16"><ellipse cx="8" cy="3.6" rx="5.5" ry="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 3.6v8.8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V3.6M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 16 16"><path d="M2 2h6l6 6-6 6-6-6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.3" cy="5.3" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 10 10"><circle cx="5" cy="5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 .8v1.4M5 7.8v1.4M.8 5h1.4M7.8 5h1.4M2 2l1 1M7 7l1 1M2 8l1-1M7 3l1-1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to main content</a>
+
+<header class="gcbar">
+  <div class="gcbar-inner">
+    <a href="https://www.canada.ca/" aria-label="Government of Canada">
+      <img class="sig sig-l" src="{{GOC_SIG_DARK}}" alt="Symbol of the Government of Canada">
+      <img class="sig sig-d" src="{{GOC_SIG_LIGHT}}" alt="Symbol of the Government of Canada">
+    </a>
+    <a class="brand" href="#op-overview" aria-label="Tracker home">
+      <img src="{{TRACKER_ICON}}" alt="">
+      {{TRACKER_TEXT}}
+    </a>
+    <div class="phase"><span class="phase-tag">PREVIEW</span><span class="phase-text">This is a new service, we are constantly improving.</span></div>
+    <div class="gcbar-right">
+      <span class="sample-flag" title="Every number, hostname and finding on this page is invented for the mockup">Mockup v2 · illustrative data</span>
+      <button class="btn btn-white btn-sm" type="button" id="locale">Français</button>
+      <button class="btn btn-white btn-sm" type="button" data-toast="Signed out (mockup).">Sign Out</button>
+    </div>
+  </div>
+</header>
+
+<div class="consolebar">
+  <div class="consolebar-inner">
+    <span class="ws-label" id="ws-label">View</span>
+    <div class="workspace" role="group" aria-labelledby="ws-label">
+      <button type="button" data-ws="op" class="ws-op"><svg><use href="#i-target"/></svg>Dept operator</button>
+      <button type="button" data-ws="gc" class="ws-gc"><svg><use href="#i-grid"/></svg>Exec (GC)</button>
+      <button type="button" data-ws="admin" class="ws-admin"><svg><use href="#i-gear"/></svg>Admin</button>
+    </div>
+    <label class="scope"><span class="sr-only">Scope</span><select id="scope" aria-label="Scope"></select></label>
+    <div class="search"><svg width="16" height="16"><use href="#i-search"/></svg><input id="cmdk" type="search" placeholder="Search domains, findings, components…" aria-label="Search"><span class="kbd">⌘K</span></div>
+    <div class="bar-right">
+      <label class="toggle" title="Show the CTEM plan v2 work item that delivers each element"><input type="checkbox" id="wi-toggle" checked> Work items</label>
+      <label class="preview" title="Super admins can preview the console as another role (UI only; the API still enforces every permission)">Preview as
+        <select id="preview">
+          <option value="super">Super admin</option>
+          <option value="gc">gc_viewer (TBS exec)</option>
+          <option value="orgadmin">Org admin</option>
+          <option value="orguser">Org user</option>
+        </select>
+      </label>
+      <button class="btn btn-white btn-icon bell" type="button" aria-label="Notifications, 3 unread" data-toast="3 unread: SLA breach on F-10482, new candidate stats-beta.hc-sc.gc.ca, weekly discovery finished."><svg><use href="#i-bell"/></svg><span class="dot"></span></button>
+      <button class="btn btn-white btn-icon" type="button" id="theme" aria-label="Toggle colour mode"><svg><use href="#i-moon"/></svg></button>
+      <span class="user"><span class="avatar">JL</span><span class="role-chip" id="role-chip">SUPER ADMIN</span></span>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+  <nav class="sidenav" aria-label="Console">
+    <div class="nav-group op-group">
+      <div class="nav-head">Operator <span class="scope-note" id="op-scope-note">Health Canada</span></div>
+      <a class="nav-link" href="#op-overview"><svg><use href="#i-home"/></svg>Overview</a>
+      <a class="nav-link" href="#op-exposures"><svg><use href="#i-target"/></svg>Exposures<span class="count">47</span></a>
+      <a class="nav-link" href="#op-compliance"><svg><use href="#i-shield"/></svg>Compliance</a>
+      <a class="nav-link" href="#op-assets" data-also="op-asset"><svg><use href="#i-box"/></svg>Assets<span class="count" title="Candidates to review">12</span></a>
+      <a class="nav-link" href="#op-components"><svg><use href="#i-cpu"/></svg>Components</a>
+      <a class="nav-link" href="#op-dmarc"><svg><use href="#i-mail"/></svg>Email / DMARC</a>
+      <a class="nav-link" href="#op-changes"><svg><use href="#i-delta"/></svg>Changes</a>
+      <a class="nav-link" href="#op-validation"><svg><use href="#i-flask"/></svg>Validation</a>
+      <a class="nav-link" href="#op-reports"><svg><use href="#i-doc"/></svg>Reports</a>
+      <a class="nav-link orgadmin-only gc-hide" href="#op-settings"><svg><use href="#i-gear"/></svg>Org settings</a>
+    </div>
+    <div class="nav-group gc-group gc-only">
+      <div class="nav-head">Exec <span class="scope-note">Read-only</span></div>
+      <a class="nav-link" href="#gc-overview"><svg><use href="#i-home"/></svg>GC overview</a>
+      <a class="nav-link" href="#gc-departments" data-also="gc-department"><svg><use href="#i-grid"/></svg>Departments</a>
+      <a class="nav-link" href="#gc-policy"><svg><use href="#i-shield"/></svg>Policy compliance</a>
+      <a class="nav-link" href="#gc-advisories"><svg><use href="#i-warn"/></svg>Advisories &amp; patches</a>
+      <a class="nav-link" href="#gc-reports"><svg><use href="#i-doc"/></svg>Reports</a>
+    </div>
+    <div class="nav-group admin-group admin-only">
+      <div class="nav-head">Admin <span class="scope-note">Super admin</span></div>
+      <a class="nav-link" href="#admin-health"><svg><use href="#i-pulse"/></svg>Platform health</a>
+      <a class="nav-link" href="#admin-orgs"><svg><use href="#i-grid"/></svg>Organizations</a>
+      <a class="nav-link" href="#admin-users"><svg><use href="#i-users"/></svg>Users &amp; roles</a>
+      <a class="nav-link" href="#admin-sources"><svg><use href="#i-db"/></svg>Data sources</a>
+      <a class="nav-link" href="#admin-tags"><svg><use href="#i-tag"/></svg>Tags &amp; rules</a>
+      <a class="nav-link" href="#admin-flags"><svg><use href="#i-flag"/></svg>Flags &amp; banners</a>
+      <a class="nav-link" href="#admin-fp"><svg><use href="#i-eye"/></svg>False positives</a>
+      <a class="nav-link" href="#admin-audit"><svg><use href="#i-doc"/></svg>Audit log</a>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <div class="ro-banner" id="ro-banner" hidden>
+      <svg><use href="#i-info"/></svg>
+      <span id="ro-text"></span>
+      <a href="#gc-departments" id="ro-back">Back to department scorecards</a>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="footer-inner">
+    <a href="#">Privacy</a><a href="#">Terms &amp; conditions</a><a href="#">Contact us</a><a href="#">Guidance</a>
+    <img class="wordmark" src="{{WORDMARK}}" alt="Symbol of the Government of Canada">
+  </div>
+</footer>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-labelledby="dr-title" role="dialog" aria-modal="false">
+  <div class="drawer-head">
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px" id="dr-tags"></div>
+      <h2 id="dr-title"></h2>
+      <div class="mono muted" id="dr-asset"></div>
+    </div>
+    <button class="btn btn-white btn-icon" type="button" id="dr-close" aria-label="Close details"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="drawer-body" id="dr-body"></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+{{APP_JS}}
+</script>
+</body>
+</html>
