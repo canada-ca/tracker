@@ -1642,6 +1642,88 @@ describe('authenticate user account', () => {
           expect(consoleOutput).toEqual([`User: 123 tried to sign in, but has too many login attempts.`])
         })
       })
+      describe('account is locked by a parallel sign in before the tfa code is stored', () => {
+        it('returns the lockout error and does not send a code', async () => {
+          const abort = jest.fn()
+          const commit = jest.fn()
+          const sendAuthEmail = jest.fn()
+          const step = jest
+            .fn()
+            .mockResolvedValueOnce(undefined)
+            .mockResolvedValueOnce({ next: jest.fn().mockResolvedValue(undefined) })
+          const response = await graphql({
+            schema,
+            source: `
+              mutation {
+                signIn(
+                  input: {
+                    userName: "test.account@istio.actually.exists"
+                    password: "testpassword123"
+                  }
+                ) {
+                  result {
+                    ... on TFASignInResult {
+                      authenticateToken
+                    }
+                    ... on SignInError {
+                      code
+                      description
+                    }
+                  }
+                }
+              }
+            `,
+            rootValue: null,
+            contextValue: {
+              i18n,
+              query,
+              collections: collectionNames,
+              transaction: jest.fn().mockReturnValue({ step, commit, abort }),
+              uuidv4,
+              auth: {
+                bcrypt: {
+                  compareSync: jest.fn().mockReturnValue(true),
+                },
+                tokenize,
+              },
+              validators: {
+                cleanseInput,
+              },
+              loaders: {
+                loadUserByUserName: {
+                  load: jest.fn().mockReturnValue({
+                    userName: 'userName@email.ca',
+                    password: 'password',
+                    _key: 123,
+                    failedLoginAttempts: 0,
+                    tfaFailedAttempts: 9,
+                    tfaSendMethod: 'email',
+                  }),
+                },
+              },
+              notify: {
+                sendAuthEmail,
+              },
+            },
+          })
+
+          expect(response).toEqual({
+            data: {
+              signIn: {
+                result: {
+                  code: 401,
+                  description: 'Too many failed login attempts, please reset your password, and try again.',
+                },
+              },
+            },
+          })
+          expect(step).toHaveBeenCalledTimes(2)
+          expect(abort).toHaveBeenCalled()
+          expect(commit).not.toHaveBeenCalled()
+          expect(sendAuthEmail).not.toHaveBeenCalled()
+          expect(consoleOutput).toEqual([`User: 123 tried to sign in, but has too many login attempts.`])
+        })
+      })
       describe('transaction step error occurs', () => {
         describe('when resetting failed login attempts', () => {
           it('throws an error', async () => {
@@ -1968,7 +2050,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn(),
+                  step: jest.fn().mockResolvedValue({ next: jest.fn().mockResolvedValue(123) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction Commit Error')),
                   abort: jest.fn(),
                 }),
@@ -2777,7 +2859,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn(),
+                  step: jest.fn().mockResolvedValue({ next: jest.fn().mockResolvedValue(123) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction Commit Error')),
                   abort: jest.fn(),
                 }),

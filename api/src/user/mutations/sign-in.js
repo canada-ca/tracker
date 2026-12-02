@@ -12,6 +12,15 @@ const { SIGN_IN_KEY, REFRESH_TOKEN_EXPIRY, REFRESH_KEY, AUTHENTICATED_KEY, AUTH_
 const MAX_FAILED_LOGIN_ATTEMPTS = 10
 const MAX_FAILED_TFA_ATTEMPTS = 10
 
+const tooManyAttemptsError = ({ i18n, userKey }) => {
+  console.warn(`User: ${userKey} tried to sign in, but has too many login attempts.`)
+  return {
+    _type: 'error',
+    code: 401,
+    description: i18n._(t`Too many failed login attempts, please reset your password, and try again.`),
+  }
+}
+
 export const signIn = new mutationWithClientMutationId({
   name: 'SignIn',
   description:
@@ -78,12 +87,7 @@ export const signIn = new mutationWithClientMutationId({
     // someone who holds the password cannot keep requesting new codes to guess; only a successful
     // second-factor check or a password reset clears it.
     if (user.failedLoginAttempts >= MAX_FAILED_LOGIN_ATTEMPTS || user.tfaFailedAttempts >= MAX_FAILED_TFA_ATTEMPTS) {
-      console.warn(`User: ${user._key} tried to sign in, but has too many login attempts.`)
-      return {
-        _type: 'error',
-        code: 401,
-        description: i18n._(t`Too many failed login attempts, please reset your password, and try again.`),
-      }
+      return tooManyAttemptsError({ i18n, userKey: user._key })
     } else {
       // Setup Transaction
       const trx = await transaction(collections)
@@ -116,27 +120,33 @@ export const signIn = new mutationWithClientMutationId({
           // Generate TFA code
           const tfaCode = crypto.randomInt(100000, 1000000)
 
-          // Insert TFA code into DB
+          // Insert TFA code into DB. The lockout check is repeated inside the write so that
+          // parallel sign ins cannot all pass the loader snapshot above and issue codes.
+          let issuedCode
           try {
-            await trx.step(
+            const issuedCursor = await trx.step(
               () => query`
                 WITH users
-                UPSERT { _key: ${user._key} }
-                  INSERT {
+                FOR u IN users
+                  FILTER u._key == ${user._key}
+                  FILTER u.tfaFailedAttempts < ${MAX_FAILED_TFA_ATTEMPTS}
+                  UPDATE u WITH {
                     tfaCode: ${tfaCode},
                     refreshInfo: ${refreshInfo}
-                  }
-                  UPDATE {
-                    tfaCode: ${tfaCode},
-                    refreshInfo: ${refreshInfo}
-                  }
-                  IN users
+                  } IN users
+                  RETURN NEW._key
                 `,
             )
+            issuedCode = await issuedCursor.next()
           } catch (err) {
             console.error(`Trx step error occurred when inserting TFA code for user: ${user._key}: ${err}`)
             await trx.abort()
             throw new Error(i18n._(t`Unable to sign in, please try again.`))
+          }
+
+          if (typeof issuedCode === 'undefined') {
+            await trx.abort()
+            return tooManyAttemptsError({ i18n, userKey: user._key })
           }
 
           try {
