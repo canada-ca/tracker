@@ -162,6 +162,7 @@ describe('user sets a new phone number', () => {
           })
           expect(consoleOutput).toEqual([`User: ${user._key} successfully set phone number.`])
           expect(decryptPhoneNumber(user.phoneDetails)).toEqual(newPhoneNumber)
+          expect(user.phoneCodeAttempts).toEqual(1)
         })
       })
       describe('user is phone validated', () => {
@@ -883,6 +884,7 @@ describe('user sets a new phone number', () => {
           })
           expect(consoleOutput).toEqual([`User: ${user._key} successfully set phone number.`])
           expect(decryptPhoneNumber(user.phoneDetails)).toEqual(newPhoneNumber)
+          expect(user.phoneCodeAttempts).toEqual(1)
         })
       })
       describe('user is phone validated', () => {
@@ -1504,6 +1506,195 @@ describe('user sets a new phone number', () => {
       })
     })
   })
+  describe('given the phone code attempt limit', () => {
+    let user
+    const newPhoneNumber = '+12345678901'
+    const setPhoneNumberMutation = `
+      mutation {
+        setPhoneNumber(input: { phoneNumber: "${newPhoneNumber}" }) {
+          result {
+            ... on SetPhoneNumberResult {
+              status
+            }
+            ... on SetPhoneNumberError {
+              code
+              description
+            }
+          }
+        }
+      }
+    `
+    const buildI18n = (locale) =>
+      setupI18n({
+        locale,
+        localeData: {
+          en: { plurals: {} },
+          fr: { plurals: {} },
+        },
+        locales: ['en', 'fr'],
+        messages: {
+          en: englishMessages.messages,
+          fr: frenchMessages.messages,
+        },
+      })
+    const buildContext = (locale) => ({
+      i18n: buildI18n(locale),
+      request,
+      userKey: user._key,
+      query,
+      collections: collectionNames,
+      transaction,
+      auth: {
+        bcrypt,
+        tokenize,
+        userRequired: userRequired({
+          userKey: user._key,
+          loadUserByKey: loadUserByKey({ query }),
+        }),
+      },
+      validators: {
+        cleanseInput,
+        decryptPhoneNumber,
+      },
+      loaders: {
+        loadUserByKey: loadUserByKey({ query }),
+      },
+      notify: {
+        sendAuthTextMsg: mockNotify,
+      },
+    })
+    const loadStoredUser = async () => (await query`RETURN DOCUMENT(users, ${user._key})`).next()
+
+    beforeAll(async () => {
+      ;({ query, drop, truncate, collections, transaction } = await ensure({
+        variables: {
+          dbname: dbNameFromFile(__filename),
+          username: 'root',
+          rootPassword: rootPass,
+          password: rootPass,
+          url,
+        },
+
+        schema: dbschema,
+      }))
+    })
+    beforeEach(() => {
+      mockNotify.mockClear()
+    })
+    afterEach(async () => {
+      await truncate()
+    })
+    afterAll(async () => {
+      await drop()
+    })
+
+    describe('user is under the limit', () => {
+      beforeEach(async () => {
+        user = await collections.users.save({
+          userName: 'test.account@istio.actually.exists',
+          displayName: 'Test Account',
+          emailValidated: false,
+          phoneCodeAttempts: 4,
+        })
+      })
+      it('sends the code and increments the counter', async () => {
+        const response = await graphql({
+          schema,
+          source: setPhoneNumberMutation,
+          rootValue: null,
+          contextValue: buildContext('en'),
+        })
+
+        expect(response).toEqual({
+          data: {
+            setPhoneNumber: {
+              result: {
+                status: 'Phone number has been successfully set, you will receive a verification text message shortly.',
+              },
+            },
+          },
+        })
+        expect(mockNotify).toHaveBeenCalledTimes(1)
+        const storedUser = await loadStoredUser()
+        expect(storedUser.phoneCodeAttempts).toEqual(5)
+      })
+    })
+
+    describe('user is at the limit', () => {
+      beforeEach(async () => {
+        user = await collections.users.save({
+          userName: 'test.account@istio.actually.exists',
+          displayName: 'Test Account',
+          emailValidated: false,
+          phoneCodeAttempts: 5,
+          tfaCode: 111111,
+        })
+      })
+      it.each([
+        ['en', 'Too many phone verification attempts, please reset your password, and try again.'],
+        [
+          'fr',
+          'Trop de tentatives de vérification du numéro de téléphone, veuillez réinitialiser votre mot de passe et réessayer.',
+        ],
+      ])('returns a localized error, sends no text and leaves the user unchanged (%s)', async (locale, description) => {
+        const response = await graphql({
+          schema,
+          source: setPhoneNumberMutation,
+          rootValue: null,
+          contextValue: buildContext(locale),
+        })
+
+        expect(response).toEqual({
+          data: {
+            setPhoneNumber: {
+              result: {
+                code: 429,
+                description,
+              },
+            },
+          },
+        })
+        expect(mockNotify).not.toHaveBeenCalled()
+        expect(consoleOutput).toEqual([
+          `User: ${user._key} tried to set a phone number, but has too many phone code attempts.`,
+        ])
+        const storedUser = await loadStoredUser()
+        expect(storedUser.phoneCodeAttempts).toEqual(5)
+        expect(storedUser.tfaCode).toEqual(111111)
+        expect(storedUser.phoneDetails).toBeUndefined()
+      })
+    })
+
+    describe('the limited write updates no user', () => {
+      it('aborts the transaction and sends no text', async () => {
+        user = { _key: 123 }
+        const abort = jest.fn()
+        const commit = jest.fn()
+        const response = await graphql({
+          schema,
+          source: setPhoneNumberMutation,
+          rootValue: null,
+          contextValue: {
+            ...buildContext('en'),
+            userKey: 123,
+            transaction: jest.fn().mockReturnValue({
+              step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(undefined) }),
+              commit,
+              abort,
+            }),
+            auth: {
+              userRequired: jest.fn().mockReturnValue({ _key: 123 }),
+            },
+          },
+        })
+
+        expect(response.data.setPhoneNumber.result.code).toEqual(429)
+        expect(abort).toHaveBeenCalledTimes(1)
+        expect(commit).not.toHaveBeenCalled()
+        expect(mockNotify).not.toHaveBeenCalled()
+      })
+    })
+  })
   describe('given an unsuccessful phone number set', () => {
     describe('users language is set to english', () => {
       beforeAll(() => {
@@ -1595,7 +1786,7 @@ describe('user sets a new phone number', () => {
             const newPhoneNumber = '+12345678901'
 
             const mockedTransaction = jest.fn().mockReturnValue({
-              step: jest.fn().mockReturnValue({}),
+              step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
               commit: jest.fn().mockRejectedValue(new Error('Transaction commit error')),
               abort: jest.fn(),
             })
@@ -1748,7 +1939,7 @@ describe('user sets a new phone number', () => {
             const newPhoneNumber = '+12345678901'
 
             const mockedTransaction = jest.fn().mockReturnValue({
-              step: jest.fn().mockReturnValue({}),
+              step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
               commit: jest.fn().mockRejectedValue(new Error('Transaction commit error')),
               abort: jest.fn(),
             })

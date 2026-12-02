@@ -116,7 +116,8 @@ export const resetPassword = new mutationWithClientMutationId({
             WITH {
               password: ${hashedPassword},
               failedLoginAttempts: 0,
-              tfaFailedAttempts: 0
+              tfaFailedAttempts: 0,
+              phoneCodeAttempts: 0
             } IN users
         `,
       )

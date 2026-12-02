@@ -58,8 +58,8 @@ export const verifyPhoneNumber = new mutationWithClientMutationId({
             FILTER user.tfaCode != null
             LET matched = user.tfaCode == ${twoFactorCode}
             UPDATE user WITH (matched
-              ? { tfaCode: null, phoneValidated: true }
-              : { tfaCode: null }
+              ? { tfaCode: null, phoneValidated: true, phoneCodeAttempts: 0 }
+              : { tfaCode: null, phoneCodeAttempts: TO_NUMBER(user.phoneCodeAttempts) + 1 }
             ) IN users
             RETURN { matched }
         `,

@@ -169,9 +169,11 @@ describe('parse server', () => {
           expect(response.text).toEqual(
             expect.stringContaining('Query error, only one authentication mutation is allowed per request.'),
           )
-          const { query, transaction } = context.mock.results[0]?.value ?? {}
-          expect(query ?? jest.fn()).not.toHaveBeenCalled()
-          expect(transaction ?? jest.fn()).not.toHaveBeenCalled()
+          expect(context).toHaveBeenCalledTimes(1)
+          expect(JSON.parse(response.text).data).toBeUndefined()
+          const { query, transaction } = context.mock.results[0].value
+          expect(query).not.toHaveBeenCalled()
+          expect(transaction).not.toHaveBeenCalled()
         })
       })
     })

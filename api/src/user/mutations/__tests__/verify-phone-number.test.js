@@ -185,6 +185,45 @@ describe('user send password reset email', () => {
         expect(user.tfaCode).toEqual(null)
         expect(consoleOutput).toEqual([`User: ${user._key} successfully two factor authenticated their account.`])
       })
+      it('resets the phone code attempt counter', async () => {
+        await query`UPDATE ${user._key} WITH { phoneCodeAttempts: 4 } IN users`
+
+        await graphql({
+          schema,
+          source: `
+            mutation {
+              verifyPhoneNumber(input: { twoFactorCode: 123456 }) {
+                result {
+                  ... on VerifyPhoneNumberResult {
+                    status
+                  }
+                }
+              }
+            }
+          `,
+          rootValue: null,
+          contextValue: {
+            i18n,
+            userKey: user._key,
+            query,
+            collections: collectionNames,
+            transaction,
+            auth: {
+              userRequired: userRequired({
+                userKey: user._key,
+                loadUserByKey: loadUserByKey({ query }),
+              }),
+            },
+            loaders: {
+              loadUserByKey: loadUserByKey({ query }),
+            },
+          },
+        })
+
+        const storedUser = await (await query`RETURN DOCUMENT(users, ${user._key})`).next()
+        expect(storedUser.phoneValidated).toEqual(true)
+        expect(storedUser.phoneCodeAttempts).toEqual(0)
+      })
     })
     describe('users language is set to french', () => {
       beforeAll(() => {
@@ -476,6 +515,50 @@ describe('user send password reset email', () => {
           const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
           expect(storedUser.tfaCode).toEqual(null)
           expect(storedUser.phoneValidated).toEqual(false)
+        })
+        it('increments the phone code attempt counter', async () => {
+          await query`UPDATE ${dbUser._key} WITH { phoneCodeAttempts: 2 } IN users`
+
+          await graphql({
+            schema,
+            source: `
+              mutation {
+                verifyPhoneNumber(input: { twoFactorCode: 654321 }) {
+                  result {
+                    ... on VerifyPhoneNumberError {
+                      code
+                    }
+                  }
+                }
+              }
+            `,
+            rootValue: null,
+            contextValue: buildContext(),
+          })
+
+          const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
+          expect(storedUser.phoneCodeAttempts).toEqual(3)
+        })
+        it('starts the phone code attempt counter for a user without the field', async () => {
+          await graphql({
+            schema,
+            source: `
+              mutation {
+                verifyPhoneNumber(input: { twoFactorCode: 654321 }) {
+                  result {
+                    ... on VerifyPhoneNumberError {
+                      code
+                    }
+                  }
+                }
+              }
+            `,
+            rootValue: null,
+            contextValue: buildContext(),
+          })
+
+          const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
+          expect(storedUser.phoneCodeAttempts).toEqual(1)
         })
         it('does not accept the correct code after a wrong guess in the same request', async () => {
           const response = await graphql({
@@ -798,6 +881,50 @@ describe('user send password reset email', () => {
           const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
           expect(storedUser.tfaCode).toEqual(null)
           expect(storedUser.phoneValidated).toEqual(false)
+        })
+        it('increments the phone code attempt counter', async () => {
+          await query`UPDATE ${dbUser._key} WITH { phoneCodeAttempts: 2 } IN users`
+
+          await graphql({
+            schema,
+            source: `
+              mutation {
+                verifyPhoneNumber(input: { twoFactorCode: 654321 }) {
+                  result {
+                    ... on VerifyPhoneNumberError {
+                      code
+                    }
+                  }
+                }
+              }
+            `,
+            rootValue: null,
+            contextValue: buildContext(),
+          })
+
+          const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
+          expect(storedUser.phoneCodeAttempts).toEqual(3)
+        })
+        it('starts the phone code attempt counter for a user without the field', async () => {
+          await graphql({
+            schema,
+            source: `
+              mutation {
+                verifyPhoneNumber(input: { twoFactorCode: 654321 }) {
+                  result {
+                    ... on VerifyPhoneNumberError {
+                      code
+                    }
+                  }
+                }
+              }
+            `,
+            rootValue: null,
+            contextValue: buildContext(),
+          })
+
+          const storedUser = await (await query`RETURN DOCUMENT(users, ${dbUser._key})`).next()
+          expect(storedUser.phoneCodeAttempts).toEqual(1)
         })
         it('does not accept the correct code after a wrong guess in the same request', async () => {
           const response = await graphql({
