@@ -35,6 +35,8 @@ export function EditableUserPhoneNumber({ detailValue, ...props }) {
   const toast = useToast()
   const initialFocusRef = useRef()
   const verifyRef = useRef()
+  // The code sent in the last verifyPhoneNumber request
+  const submittedCode = useRef(null)
 
   const [phoneCodeSent, setPhoneCodeSent] = useState(false)
 
@@ -114,8 +116,11 @@ export function EditableUserPhoneNumber({ detailValue, ...props }) {
           isClosable: true,
           position: 'top-left',
         })
-        // A wrong code is consumed, so return to the phone number step to request a new one
-        setPhoneCodeSent(false)
+        // The API consumes the stored code on any 6-digit guess, so return to the phone number
+        // step to request a new one. A guess of another length is rejected without consuming it.
+        if (String(submittedCode.current).length === 6) {
+          setPhoneCodeSent(false)
+        }
       } else {
         toast({
           title: t`Incorrect send method received.`,
@@ -214,9 +219,10 @@ export function EditableUserPhoneNumber({ detailValue, ...props }) {
           validationSchema={createValidationSchema(['twoFactorCode'])}
           onSubmit={async (values) => {
             // Submit update detail mutation
+            submittedCode.current = parseInt(values.twoFactorCode)
             await verifyPhoneNumber({
               variables: {
-                twoFactorCode: parseInt(values.twoFactorCode),
+                twoFactorCode: submittedCode.current,
               },
             })
           }}
