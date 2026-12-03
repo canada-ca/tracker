@@ -5,7 +5,7 @@ on:
 
 jobs:
   gcbrun:
-    if: github.actor == 'dependabot[bot]'
+    if: github.actor == 'dependabot[bot]' && github.pull_request_user.login == 'dependabot[bot]' && github.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Post /gcbrun as collaborator
