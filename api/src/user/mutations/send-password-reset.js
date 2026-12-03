@@ -3,7 +3,8 @@ import { mutationWithClientMutationId } from 'graphql-relay'
 import { GraphQLEmailAddress } from 'graphql-scalars'
 import { t } from '@lingui/macro'
 
-const { AUTHENTICATED_KEY } = process.env
+import { fingerprintPasswordHash, passwordResetKey } from '../../auth/utils'
+import { getFrontendOrigin } from '../../frontend-origin'
 
 export const sendPasswordResetLink = new mutationWithClientMutationId({
   name: 'SendPasswordResetLink',
@@ -43,10 +44,10 @@ export const sendPasswordResetLink = new mutationWithClientMutationId({
     if (typeof user !== 'undefined') {
       const token = tokenize({
         expiresIn: '1h',
-        parameters: { userKey: user._key, currentPassword: user.password },
-        secret: String(AUTHENTICATED_KEY),
+        parameters: { userKey: user._key, passwordFingerprint: fingerprintPasswordHash(user.password) },
+        secret: passwordResetKey,
       })
-      const resetUrl = `https://${request.get('host')}/reset-password/${token}`
+      const resetUrl = `${getFrontendOrigin(request.headers.host)}/reset-password/${token}`
 
       await sendPasswordResetEmail({ user, resetUrl })
 

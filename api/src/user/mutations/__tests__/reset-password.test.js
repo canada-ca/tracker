@@ -11,7 +11,7 @@ import frenchMessages from '../../../locale/fr/messages'
 import { createQuerySchema } from '../../../query'
 import { createMutationSchema } from '../../../mutation'
 import { cleanseInput } from '../../../validators'
-import { tokenize, verifyToken } from '../../../auth'
+import { fingerprintPasswordHash, passwordResetKey, tokenize, verifyToken } from '../../../auth'
 import { loadUserByUserName, loadUserByKey } from '../../loaders'
 import dbschema from '../../../../database.json'
 import { collectionNames } from '../../../collection-names'
@@ -135,7 +135,8 @@ describe('reset users password', () => {
         const user = await userCursor.next()
 
         const resetToken = tokenize({
-          parameters: { userKey: user._key, currentPassword: user.password },
+          secret: passwordResetKey,
+          parameters: { userKey: user._key, passwordFingerprint: fingerprintPasswordHash(user.password) },
         })
 
         const response = await graphql({
@@ -270,7 +271,8 @@ describe('reset users password', () => {
         const user = await userCursor.next()
 
         const resetToken = tokenize({
-          parameters: { userKey: user._key, currentPassword: user.password },
+          secret: passwordResetKey,
+          parameters: { userKey: user._key, passwordFingerprint: fingerprintPasswordHash(user.password) },
         })
 
         await graphql({
@@ -328,6 +330,77 @@ describe('reset users password', () => {
         expect(checkUser.failedLoginAttempts).toEqual(0)
         expect(checkUser.tfaFailedAttempts).toEqual(0)
       })
+      it('only accepts a reset token once', async () => {
+        const userCursor = await query`
+          FOR user IN users
+            FILTER user.userName == "test.account@istio.actually.exists"
+            RETURN user
+        `
+        const user = await userCursor.next()
+
+        const resetToken = tokenize({
+          secret: passwordResetKey,
+          parameters: { userKey: user._key, passwordFingerprint: fingerprintPasswordHash(user.password) },
+        })
+
+        const resetPassword = () =>
+          graphql({
+            schema,
+            source: `
+              mutation {
+                resetPassword (
+                  input: {
+                    password: "newpassword123"
+                    confirmPassword: "newpassword123"
+                    resetToken: "${resetToken}"
+                  }
+                ) {
+                  result {
+                    ... on ResetPasswordError {
+                      code
+                      description
+                    }
+                    ... on ResetPasswordResult {
+                      status
+                    }
+                  }
+                }
+              }
+            `,
+            rootValue: null,
+            contextValue: {
+              i18n,
+              query,
+              collections: collectionNames,
+              transaction,
+              auth: {
+                bcrypt,
+                verifyToken: verifyToken({}),
+              },
+              validators: {
+                cleanseInput,
+              },
+              loaders: {
+                loadUserByKey: loadUserByKey({ query }),
+              },
+            },
+          })
+
+        expect(await resetPassword()).toEqual({
+          data: { resetPassword: { result: { status: 'Password was successfully reset.' } } },
+        })
+        expect(await resetPassword()).toEqual({
+          data: {
+            resetPassword: {
+              result: { code: 400, description: 'Incorrect token value. Please request a new email.' },
+            },
+          },
+        })
+        expect(consoleOutput).toEqual([
+          `User: ${user._key} successfully reset their password.`,
+          `User: ${user._key} attempted to reset their password with a used or outdated token.`,
+        ])
+      })
     })
     describe('users language is set to french', () => {
       beforeAll(() => {
@@ -353,7 +426,8 @@ describe('reset users password', () => {
         const user = await userCursor.next()
 
         const resetToken = tokenize({
-          parameters: { userKey: user._key, currentPassword: user.password },
+          secret: passwordResetKey,
+          parameters: { userKey: user._key, passwordFingerprint: fingerprintPasswordHash(user.password) },
         })
 
         const response = await graphql({
@@ -488,7 +562,8 @@ describe('reset users password', () => {
         const user = await userCursor.next()
 
         const resetToken = tokenize({
-          parameters: { userKey: user._key, currentPassword: user.password },
+          secret: passwordResetKey,
+          parameters: { userKey: user._key, passwordFingerprint: fingerprintPasswordHash(user.password) },
         })
 
         await graphql({
@@ -566,6 +641,7 @@ describe('reset users password', () => {
       describe('userKey cannot be found in token parameters', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
+            secret: passwordResetKey,
             parameters: {},
           })
 
@@ -634,6 +710,7 @@ describe('reset users password', () => {
       describe('userKey in token is undefined', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
+            secret: passwordResetKey,
             parameters: { userKey: undefined },
           })
 
@@ -702,7 +779,8 @@ describe('reset users password', () => {
       describe('user cannot be found', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
-            parameters: { userKey: 1, currentPassword: 'secretPassword' },
+            secret: passwordResetKey,
+            parameters: { userKey: 1, passwordFingerprint: fingerprintPasswordHash('secretPassword') },
           })
 
           const response = await graphql({
@@ -770,7 +848,8 @@ describe('reset users password', () => {
       describe('new passwords do not match', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
-            parameters: { userKey: 123, currentPassword: 'currentPassword' },
+            secret: passwordResetKey,
+            parameters: { userKey: 123, passwordFingerprint: fingerprintPasswordHash('currentPassword') },
           })
 
           const response = await graphql({
@@ -841,7 +920,8 @@ describe('reset users password', () => {
       describe('new passwords do not meet GoC requirements', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
-            parameters: { userKey: 123, currentPassword: 'currentPassword' },
+            secret: passwordResetKey,
+            parameters: { userKey: 123, passwordFingerprint: fingerprintPasswordHash('currentPassword') },
           })
 
           const response = await graphql({
@@ -913,9 +993,10 @@ describe('reset users password', () => {
         describe('when updating users password', () => {
           it('throws an error', async () => {
             const resetToken = tokenize({
+              secret: passwordResetKey,
               parameters: {
                 userKey: 123,
-                currentPassword: 'currentPassword',
+                passwordFingerprint: fingerprintPasswordHash('currentPassword'),
               },
             })
 
@@ -983,9 +1064,10 @@ describe('reset users password', () => {
         describe('when updating users password', () => {
           it('throws an error', async () => {
             const resetToken = tokenize({
+              secret: passwordResetKey,
               parameters: {
                 userKey: 123,
-                currentPassword: 'currentPassword',
+                passwordFingerprint: fingerprintPasswordHash('currentPassword'),
               },
             })
 
@@ -1069,6 +1151,7 @@ describe('reset users password', () => {
       describe('userKey cannot be found in token parameters', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
+            secret: passwordResetKey,
             parameters: {},
           })
 
@@ -1137,6 +1220,7 @@ describe('reset users password', () => {
       describe('userKey in token is undefined', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
+            secret: passwordResetKey,
             parameters: { userKey: undefined },
           })
 
@@ -1205,7 +1289,8 @@ describe('reset users password', () => {
       describe('user cannot be found', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
-            parameters: { userKey: 1, currentPassword: 'secretPassword' },
+            secret: passwordResetKey,
+            parameters: { userKey: 1, passwordFingerprint: fingerprintPasswordHash('secretPassword') },
           })
 
           const response = await graphql({
@@ -1273,7 +1358,8 @@ describe('reset users password', () => {
       describe('new passwords do not match', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
-            parameters: { userKey: 123, currentPassword: 'currentPassword' },
+            secret: passwordResetKey,
+            parameters: { userKey: 123, passwordFingerprint: fingerprintPasswordHash('currentPassword') },
           })
 
           const response = await graphql({
@@ -1344,7 +1430,8 @@ describe('reset users password', () => {
       describe('new passwords do not meet GoC requirements', () => {
         it('returns an error message', async () => {
           const resetToken = tokenize({
-            parameters: { userKey: 123, currentPassword: 'currentPassword' },
+            secret: passwordResetKey,
+            parameters: { userKey: 123, passwordFingerprint: fingerprintPasswordHash('currentPassword') },
           })
 
           const response = await graphql({
@@ -1416,9 +1503,10 @@ describe('reset users password', () => {
         describe('when updating users password', () => {
           it('throws an error', async () => {
             const resetToken = tokenize({
+              secret: passwordResetKey,
               parameters: {
                 userKey: 123,
-                currentPassword: 'currentPassword',
+                passwordFingerprint: fingerprintPasswordHash('currentPassword'),
               },
             })
 
@@ -1486,9 +1574,10 @@ describe('reset users password', () => {
         describe('when updating users password', () => {
           it('throws an error', async () => {
             const resetToken = tokenize({
+              secret: passwordResetKey,
               parameters: {
                 userKey: 123,
-                currentPassword: 'currentPassword',
+                passwordFingerprint: fingerprintPasswordHash('currentPassword'),
               },
             })
 

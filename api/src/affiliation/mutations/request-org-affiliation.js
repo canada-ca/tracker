@@ -3,6 +3,7 @@ import { mutationWithClientMutationId, fromGlobalId } from 'graphql-relay'
 import { t } from '@lingui/macro'
 
 import { inviteUserToOrgUnion } from '../unions'
+import { getFrontendOrigin } from '../../frontend-origin'
 
 const { SERVICE_ACCOUNT_EMAIL } = process.env
 
@@ -138,7 +139,7 @@ export const requestOrgAffiliation = new mutationWithClientMutationId({
         )
         throw new Error(i18n._(t`Unable to request invite. Please try again.`))
       }
-      const adminLink = `https://${request.get('host')}/admin/organizations`
+      const adminLink = `${getFrontendOrigin(request.headers.host)}/admin/organizations`
       // send notification to org admins
       for (const userKey of orgAdmins) {
         let adminUser

@@ -6,8 +6,10 @@ import { t } from '@lingui/macro'
 import { TfaSendMethodEnum } from '../../enums'
 import { updateUserProfileUnion } from '../unions'
 import { emailUpdatesInput } from '../inputs/email-update-options'
+import { emailVerificationKey } from '../../auth/utils'
+import { getFrontendOrigin } from '../../frontend-origin'
 
-const { AUTHENTICATED_KEY, AUTH_TOKEN_EXPIRY } = process.env
+const { AUTH_TOKEN_EXPIRY } = process.env
 
 export const updateUserProfile = new mutationWithClientMutationId({
   name: 'UpdateUserProfile',
@@ -169,10 +171,10 @@ export const updateUserProfile = new mutationWithClientMutationId({
       const token = tokenize({
         expiresIn: AUTH_TOKEN_EXPIRY,
         parameters: { userKey: returnUser._key, userName: userName },
-        secret: String(AUTHENTICATED_KEY),
+        secret: emailVerificationKey,
       })
 
-      const verifyUrl = `https://${request.get('host')}/validate/${token}`
+      const verifyUrl = `${getFrontendOrigin(request.headers.host)}/validate/${token}`
 
       await sendVerificationEmail({
         userName: userName,

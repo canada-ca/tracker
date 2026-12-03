@@ -1,3 +1,5 @@
+export * from './derive-keys'
+export * from './fingerprint-password-hash'
 export * from './generate-jwt'
 export * from './get-denied-fields'
 export * from './salted-hash'

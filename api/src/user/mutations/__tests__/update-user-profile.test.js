@@ -10,12 +10,12 @@ import frenchMessages from '../../../locale/fr/messages'
 import { createQuerySchema } from '../../../query'
 import { createMutationSchema } from '../../../mutation'
 import { cleanseInput } from '../../../validators'
-import { tokenize, userRequired } from '../../../auth'
+import { emailVerificationKey, tokenize, userRequired } from '../../../auth'
 import { loadUserByUserName, loadUserByKey } from '../../loaders'
 import dbschema from '../../../../database.json'
 import { collectionNames } from '../../../collection-names'
 
-const { DB_PASS: rootPass, DB_URL: url, CIPHER_KEY, AUTHENTICATED_KEY, AUTH_TOKEN_EXPIRY } = process.env
+const { DB_PASS: rootPass, DB_URL: url, CIPHER_KEY, AUTH_TOKEN_EXPIRY } = process.env
 
 describe('authenticate user account', () => {
   let query, drop, truncate, collections, transaction, schema, i18n
@@ -198,7 +198,7 @@ describe('authenticate user account', () => {
               transaction,
               userKey: user._key,
               request: {
-                get: jest.fn().mockReturnValue('domain.ca'),
+                headers: { host: 'not-allowed.test' },
                 ip: '127.0.0.1',
               },
               auth: {
@@ -238,17 +238,20 @@ describe('authenticate user account', () => {
           expect(tokenizeSpy).toHaveBeenCalledWith({
             expiresIn: AUTH_TOKEN_EXPIRY,
             parameters: { userKey: user._key, userName: newUsername },
-            secret: String(AUTHENTICATED_KEY),
+            secret: emailVerificationKey,
           })
 
           expect(sendVerificationEmail).toHaveBeenCalledWith({
-            verifyUrl: `https://domain.ca/validate/${tokenizeSpy.mock.results[0].value}`,
+            verifyUrl: `https://tracker.test/validate/${tokenizeSpy.mock.results[0].value}`,
             userKey: user._key,
             displayName: user.displayName,
             userName: newUsername,
           })
 
-          expect(consoleOutput).toEqual([`User: ${user._key} successfully updated their profile.`])
+          expect(consoleOutput).toEqual([
+            `Host "not-allowed.test" is not in FRONTEND_HOSTS, using tracker.test for email links.`,
+            `User: ${user._key} successfully updated their profile.`,
+          ])
         })
         describe('user is not email validated', () => {
           it('does not change emailValidated value', async () => {
@@ -292,7 +295,7 @@ describe('authenticate user account', () => {
                 transaction,
                 userKey: user._key,
                 request: {
-                  get: jest.fn().mockReturnValue('domain.ca'),
+                  headers: { host: 'suivi.test' },
                 },
                 auth: {
                   bcrypt,
@@ -901,7 +904,7 @@ describe('authenticate user account', () => {
                 transaction,
                 userKey: user._key,
                 request: {
-                  get: jest.fn().mockReturnValue('domain.ca'),
+                  headers: { host: 'suivi.test' },
                   ip: '127.0.0.1',
                 },
                 auth: {
@@ -940,11 +943,11 @@ describe('authenticate user account', () => {
             expect(tokenizeSpy).toHaveBeenCalledWith({
               expiresIn: AUTH_TOKEN_EXPIRY,
               parameters: { userKey: user._key, userName: newUsername },
-              secret: String(AUTHENTICATED_KEY),
+              secret: emailVerificationKey,
             })
 
             expect(sendVerificationEmail).toHaveBeenCalledWith({
-              verifyUrl: `https://domain.ca/validate/${tokenizeSpy.mock.results[0].value}`,
+              verifyUrl: `https://suivi.test/validate/${tokenizeSpy.mock.results[0].value}`,
               userKey: user._key,
               displayName: user.displayName,
               userName: newUsername,
@@ -994,7 +997,7 @@ describe('authenticate user account', () => {
                   collections: collectionNames,
                   transaction,
                   request: {
-                    get: jest.fn().mockReturnValue('domain.ca'),
+                    headers: { host: 'suivi.test' },
                   },
                   userKey: user._key,
                   auth: {

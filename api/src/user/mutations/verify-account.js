@@ -3,6 +3,7 @@ import { mutationWithClientMutationId } from 'graphql-relay'
 import { t } from '@lingui/macro'
 
 import { verifyAccountUnion } from '../unions'
+import { emailVerificationKey } from '../../auth/utils'
 
 export const verifyAccount = new mutationWithClientMutationId({
   name: 'VerifyAccount',
@@ -38,7 +39,7 @@ export const verifyAccount = new mutationWithClientMutationId({
     const verifyTokenString = cleanseInput(args.verifyTokenString)
 
     // Get info from token
-    const tokenParameters = verifyToken({ token: verifyTokenString })
+    const tokenParameters = verifyToken({ token: verifyTokenString, secret: emailVerificationKey })
 
     // Check to see if userKey exists in tokenParameters
     if (!tokenParameters?.userKey) {

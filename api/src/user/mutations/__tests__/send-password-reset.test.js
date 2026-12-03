@@ -9,11 +9,11 @@ import frenchMessages from '../../../locale/fr/messages'
 import { createQuerySchema } from '../../../query'
 import { createMutationSchema } from '../../../mutation'
 import { cleanseInput } from '../../../validators'
-import { tokenize } from '../../../auth'
+import { fingerprintPasswordHash, passwordResetKey, tokenize } from '../../../auth'
 import { loadUserByUserName } from '../../loaders'
 import dbschema from '../../../../database.json'
 
-const { DB_PASS: rootPass, DB_URL: url, AUTHENTICATED_KEY } = process.env
+const { DB_PASS: rootPass, DB_URL: url } = process.env
 const mockNotify = jest.fn()
 
 describe('user send password reset email', () => {
@@ -28,8 +28,7 @@ describe('user send password reset email', () => {
       mutation: createMutationSchema(),
     })
     request = {
-      protocol: 'https',
-      get: (text) => text,
+      headers: { host: 'suivi.test' },
     }
     console.info = mockedInfo
     console.warn = mockedWarn
@@ -135,12 +134,12 @@ describe('user send password reset email', () => {
           expect(response).toEqual(expectedResult)
           expect(tokenizeSpy).toHaveBeenCalledWith({
             expiresIn: '1h',
-            parameters: { userKey: user._key, currentPassword: user.password },
-            secret: String(AUTHENTICATED_KEY),
+            parameters: { userKey: user._key, passwordFingerprint: fingerprintPasswordHash(user.password) },
+            secret: passwordResetKey,
           })
           expect(mockNotify).toHaveBeenCalledWith({
             user,
-            resetUrl: `https://${request.get('host')}/reset-password/${tokenizeSpy.mock.results[0].value}`,
+            resetUrl: `https://suivi.test/reset-password/${tokenizeSpy.mock.results[0].value}`,
           })
           expect(consoleOutput).toEqual([`User: ${user._key} successfully sent a password reset email.`])
         })
@@ -186,7 +185,7 @@ describe('user send password reset email', () => {
           rootValue: null,
           contextValue: {
             i18n,
-            request,
+            request: { headers: { host: 'not-allowed.test' } },
             query,
             auth: {
               bcrypt,
@@ -222,14 +221,17 @@ describe('user send password reset email', () => {
         expect(response).toEqual(expectedResult)
         expect(tokenizeSpy).toHaveBeenCalledWith({
           expiresIn: '1h',
-          parameters: { userKey: user._key, currentPassword: user.password },
-          secret: String(AUTHENTICATED_KEY),
+          parameters: { userKey: user._key, passwordFingerprint: fingerprintPasswordHash(user.password) },
+          secret: passwordResetKey,
         })
         expect(mockNotify).toHaveBeenCalledWith({
           user,
-          resetUrl: `https://${request.get('host')}/reset-password/${tokenizeSpy.mock.results[0].value}`,
+          resetUrl: `https://tracker.test/reset-password/${tokenizeSpy.mock.results[0].value}`,
         })
-        expect(consoleOutput).toEqual([`User: ${user._key} successfully sent a password reset email.`])
+        expect(consoleOutput).toEqual([
+          `Host "not-allowed.test" is not in FRONTEND_HOSTS, using tracker.test for email links.`,
+          `User: ${user._key} successfully sent a password reset email.`,
+        ])
       })
     })
   })
