@@ -82,15 +82,40 @@ export const signIn = new mutationWithClientMutationId({
       }
     }
 
-    // Check against failed attempt info
-    // `tfaFailedAttempts` counts wrong second-factor codes. A correct password does not reset it, so
-    // someone who holds the password cannot keep requesting new codes to guess; only a successful
-    // second-factor check or a password reset clears it.
-    if (user.failedLoginAttempts >= MAX_FAILED_LOGIN_ATTEMPTS || user.tfaFailedAttempts >= MAX_FAILED_TFA_ATTEMPTS) {
+    // Fast path: the cached count already shows the account is locked
+    if (user.failedLoginAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
       return tooManyAttemptsError({ i18n, userKey: user._key })
     } else {
       // Setup Transaction
       const trx = await transaction(collections)
+
+      // Record the attempt in the database before checking the password.
+      // The loaded `user` can be stale, so parallel requests could each read the same count and all
+      // be allowed a guess. Counting here, and refusing once the limit is reached, makes the database
+      // the source of truth: a correct password resets the count below, a wrong one keeps it.
+      let attempt
+      try {
+        const attemptCursor = await trx.step(
+          () => query`
+            WITH users
+            FOR u IN users
+              FILTER u._key == ${user._key}
+              FILTER TO_NUMBER(u.failedLoginAttempts) < ${MAX_FAILED_LOGIN_ATTEMPTS}
+              UPDATE u WITH { failedLoginAttempts: TO_NUMBER(u.failedLoginAttempts) + 1 } IN users
+              RETURN { tfaFailedAttempts: TO_NUMBER(NEW.tfaFailedAttempts) }
+          `,
+        )
+        attempt = await attemptCursor.next()
+      } catch (err) {
+        console.error(`Trx step error occurred when incrementing failed login attempts for user: ${user._key}: ${err}`)
+        await trx.abort()
+        throw new Error(i18n._(t`Unable to sign in, please try again.`))
+      }
+
+      if (typeof attempt === 'undefined') {
+        await trx.abort()
+        return tooManyAttemptsError({ i18n, userKey: user._key })
+      }
 
       // Check to see if passwords match
       if (bcrypt.compareSync(password, user.password)) {
@@ -107,6 +132,21 @@ export const signIn = new mutationWithClientMutationId({
           console.error(`Trx step error occurred when resetting failed login attempts for user: ${user._key}: ${err}`)
           await trx.abort()
           throw new Error(i18n._(t`Unable to sign in, please try again.`))
+        }
+
+        // `tfaFailedAttempts` counts wrong second-factor codes. A correct password does not reset it, so
+        // someone who holds the password cannot keep requesting new codes to guess; only a successful
+        // second-factor check or a password reset clears it. It is checked only after the password
+        // matches, so a caller without the password cannot learn that the account is in this state.
+        if (attempt.tfaFailedAttempts >= MAX_FAILED_TFA_ATTEMPTS) {
+          try {
+            await trx.commit()
+          } catch (err) {
+            console.error(`Trx commit error occurred while user: ${user._key} attempted to sign in: ${err}`)
+            await trx.abort()
+            throw new Error(i18n._(t`Unable to sign in, please try again.`))
+          }
+          return tooManyAttemptsError({ i18n, userKey: user._key })
         }
 
         const refreshId = uuidv4()
@@ -265,28 +305,7 @@ export const signIn = new mutationWithClientMutationId({
           }
         }
       } else {
-        // increment failed login attempts
-        user.failedLoginAttempts += 1
-
-        try {
-          // Increase users failed login attempts
-          await trx.step(
-            () => query`
-              WITH users
-              FOR u IN users
-                UPDATE ${user._key} WITH {
-                  failedLoginAttempts: ${user.failedLoginAttempts}
-                } IN users
-            `,
-          )
-        } catch (err) {
-          console.error(
-            `Trx step error occurred when incrementing failed login attempts for user: ${user._key}: ${err}`,
-          )
-          await trx.abort()
-          throw new Error(i18n._(t`Unable to sign in, please try again.`))
-        }
-
+        // The failed attempt was already counted above; persist it
         try {
           await trx.commit()
         } catch (err) {
