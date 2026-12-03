@@ -1,6 +1,7 @@
 import { GraphQLError, Kind } from 'graphql'
 
-// Mutations that check a password or one-time code, or that send a code or link.
+// Mutations that check a password or one-time code, or that send an email or text message
+// (a code, a verification or reset link, or an invitation) to an address the caller chooses.
 // GraphQL aliases let 1 request run the same mutation many times, which would multiply
 // guesses (for example of a second-factor code) or messages sent per request.
 // No client of this API sends more than 1 of these in an operation.
@@ -14,9 +15,12 @@ export const SENSITIVE_MUTATIONS = [
   'resetPassword',
   'updateUserPassword',
   'verifyAccount',
+  'updateUserProfile',
+  'inviteUserToOrg',
+  'requestOrgAffiliation',
 ]
 
-export const SENSITIVE_MUTATION_LIMIT_MESSAGE = 'Query error, only one authentication mutation is allowed per request.'
+export const SENSITIVE_MUTATION_LIMIT_MESSAGE = 'Query error, only one sensitive mutation is allowed per request.'
 
 export const limitSensitiveMutations =
   (fieldNames = SENSITIVE_MUTATIONS) =>
@@ -52,7 +56,7 @@ export const limitSensitiveMutations =
         collect(node.selectionSet)
 
         if (responseKeys.size > 1) {
-          console.warn(`User attempted to run ${responseKeys.size} authentication mutations in one request.`)
+          console.warn(`User attempted to run ${responseKeys.size} sensitive mutations in one request.`)
           context.reportError(new GraphQLError(SENSITIVE_MUTATION_LIMIT_MESSAGE, { nodes: [node] }))
         }
       },

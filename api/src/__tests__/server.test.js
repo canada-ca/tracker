@@ -167,7 +167,7 @@ describe('parse server', () => {
 
           expect(response.status).toEqual(400)
           expect(response.text).toEqual(
-            expect.stringContaining('Query error, only one authentication mutation is allowed per request.'),
+            expect.stringContaining('Query error, only one sensitive mutation is allowed per request.'),
           )
           expect(context).toHaveBeenCalledTimes(1)
           expect(JSON.parse(response.text).data).toBeUndefined()

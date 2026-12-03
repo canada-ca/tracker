@@ -55,10 +55,10 @@ describe('limitSensitiveMutations validation rule', () => {
         ${authenticateField('c', 100002)}
       }`),
     ).toEqual([SENSITIVE_MUTATION_LIMIT_MESSAGE])
-    expect(consoleOutput).toEqual(['User attempted to run 3 authentication mutations in one request.'])
+    expect(consoleOutput).toEqual(['User attempted to run 3 sensitive mutations in one request.'])
   })
 
-  it('rejects different authentication mutations in one operation', () => {
+  it('rejects different sensitive mutations in one operation', () => {
     expect(
       errorsFor(`mutation {
         signIn(input: { userName: "a@b.ca", password: "pw" }) {
@@ -104,7 +104,24 @@ describe('limitSensitiveMutations validation rule', () => {
     ).toEqual([])
   })
 
-  it('allows several mutations that are not authentication mutations', () => {
+  it('rejects aliased mutations that send email to a chosen address', () => {
+    expect(
+      errorsFor(`mutation {
+        a: updateUserProfile(input: { userName: "a@example.com" }) {
+          result {
+            __typename
+          }
+        }
+        b: updateUserProfile(input: { userName: "b@example.com" }) {
+          result {
+            __typename
+          }
+        }
+      }`),
+    ).toEqual([SENSITIVE_MUTATION_LIMIT_MESSAGE])
+  })
+
+  it('allows several mutations that are not sensitive mutations', () => {
     expect(
       errorsFor(`mutation {
         a: completeTour(input: { tourId: "a" }) {
