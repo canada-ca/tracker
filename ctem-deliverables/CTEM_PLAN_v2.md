@@ -301,7 +301,7 @@ Most Missing items depend on this model. It is built in work item 1.1 and extend
 
   - One model for compliance failures, CVEs, takeovers, lookalikes, cloud endpoints, exposed management interfaces, leaked credentials, HackerOne reports and partner findings.
   - **`category`** is `gc-compliance` or `threat-exposure`:
-
+    
     - `gc-compliance` findings come from **negative guidance tags** raised by `dns-processor` and `web-processor`. Each carries the guidance tag ID, the control (HTTPS, HSTS, TLS, SPF, DKIM, DMARC…), its `requirementLevel` (2.6) and the compliance roadmap step it blocks (1.8).
     - Positive and neutral tags stay on the scan results, as evidence of a pass or as information. They don't become findings.
     - Every other source produces `threat-exposure` findings.
@@ -985,7 +985,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **API:** `ServiceAsset`; CVE finding fields (CVSS, CWE, match confidence).
 - **FE Operator:** Network tab ports and services; CVE findings in Exposures (replacing the "SPIN Top 25" tag).
 
-### 2.9 Leaked credentials and secrets feed
+### 2.9 Leaked credentials and secrets feed*
 
 - **Basis:** ECSS 2.3.1. Credentials tied to named employees are personal information under the Privacy Act (s.3), and collecting them must relate directly to an operating program (s.4).
 - **Gates before go-live:**
@@ -1017,7 +1017,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **API:** `CloudEndpointAsset`, plus `cloud-storage-endpoint` and `exposed-management-interface` finding types.
 - **FE Operator:** cloud asset type, an "Exposed management interfaces" saved view, and a "Request validation" action that asks the department to confirm through its own testing (4.1).
 
-### 2.11 Optional partner findings sources (CCCS, SSC)
+### 2.11 Optional partner findings sources (CCCS, SSC)*
 
 - **Basis:** ECSS 2.3.1 ("leveraging existing tools where possible").
 - **Classification:** Tracker is unclassified. CCCS ObservationDeck and threat-surface data, and SSC attack surface management and vulnerability scan results, are Protected B. Tracker can't ingest them as they are, and no other work item depends on them.
@@ -1037,7 +1037,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **FE Exec:** count of non-sanctioned public repositories per department.
 - **Privacy:** the employee-created class may involve personal information. It needs a privacy check before go-live (see open items). The 2.9 PIA does not gate this item, because it covers secrets and leaked credentials only.
 
-### 2.13 Active port and service scanning
+### 2.13 Active port and service scanning*
 
 - **Basis:** to confirm. This reverses the passive-only rule for this item only.
 - **Pipeline:**
@@ -1050,7 +1050,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **API:** `ServiceAsset` fields; scan policy settings for org admins.
 - **FE Operator:** Network tab ports and services; Org settings shows the scan policy and opt-out.
 
-### 2.14 Sensitive artifact and admin-panel probing
+### 2.14 Sensitive artifact and admin-panel probing*
 
 - **Basis:** DSD-G Sys 4.1.2 for management interfaces; otherwise to confirm. This reverses the passive-only rule for this item only.
 - **Pipeline:**

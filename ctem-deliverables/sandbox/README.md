@@ -1,0 +1,96 @@
+# Tracker CTEM mock GraphQL sandbox
+
+A mock server for `../tracker-ctem-schema.graphql`. Every field resolves without a hand-written resolver. All data is invented (Health Canada style) and nothing is persisted to disk.
+
+## Run
+
+### Without installing anything (uses `api/node_modules`)
+
+```sh
+cd ctem-deliverables/sandbox
+NODE_PATH=../../api/node_modules node server.js
+```
+
+`server.js` is CommonJS. If `NODE_PATH` is not set, it falls back to `../../api/node_modules` on its own, so `node server.js` also works from this directory inside the repo.
+
+### With npm
+
+```sh
+cd ctem-deliverables/sandbox
+npm install
+npm start
+```
+
+### Endpoints
+
+| Path | Purpose |
+| --- | --- |
+| `http://localhost:4000/graphql` | GraphQL endpoint. A browser GET opens the Apollo Sandbox page. |
+| `http://localhost:4000/schema` | The SDL as plain text (`/schema.graphql` is an alias). |
+
+### Environment variables
+
+- `PORT`: listen port (default `4000`).
+- `SEED`: seed for generated values (default `tracker`). The same seed and query always give the same data.
+
+### Request headers
+
+- `x-mock-role`: `super_admin` (default), `gc_viewer`, `org_admin` or `org_user`. Changes the result of `findMe`/`isUserSuperAdmin`. `gc_viewer` is also treated as read-only: every mutation returns the schema's error union member (for example `FindingError` with `code: 403`). Mutations whose payload has no error union fail with a GraphQL error with code `FORBIDDEN`. An unknown role is rejected.
+- `x-mock-error: true`: every result union (`XResult = X | XError`) returns its error member instead of the success member.
+
+## How the mocks work
+
+1. Handwritten data (`data.js`, `mocks.js`) answers the key fields. Pagination, filters and ordering work on that data.
+2. Anything else uses a generic mocker in `mocks.js`. It builds values from the return type with a seeded PRNG: lists of 3, enum values rotated, interfaces and unions pick a concrete type, scalars (`DateTime`, `Date`, `CveID`, `DomainScalar`, ...) get realistic strings, and Relay connections get 12 items with correct `pageInfo`, cursors and `totalCount`.
+3. Unions pick the success member. They never pick an `*Error` member unless `x-mock-error: true` or the `gc_viewer` role applies.
+
+Handwritten and filter-aware:
+
+- `findings`, `myQueue`: `category`, `statuses`, `severities`, `types`, `sources`, `detectors`, `reachability`, `kev` and `orderBy`.
+- `patchList`: `product` (substring), `versionRange` (comparators such as `< 8.2.20` or `>= 1.18.0, < 1.26.2`), `advisoryId`, and `scope` with `ORGANIZATION` plus `orgId`.
+- `findDomainByDomain`, `findMyDomains`, `Domain` (`reachability`, `webPhase`, `dmarcPhase`, `nextSteps`, `assets`, `components`).
+- `gcSummary`, `gcScorecards`, `advisories`, `activeBanners`, `platformHealth`, `findMe`, `findMyOrganizations`, `findOrganizationBySlug`, `Organization.candidates`.
+- Stateful mutations (in memory, reset on restart): `updateFindingStatus` changes the finding, `reviewCandidates` removes reviewed candidates from `Organization.candidates`. All mutations echo `clientMutationId`.
+
+Seeded handwritten data includes `forms.hc-sc.gc.ca`, finding `F-10482`, `CVE-2024-4577`, `AL26-026` and PHP `8.1.12`.
+
+## Examples
+
+Files are in `examples/`. Paste one into Apollo Sandbox, or send it with curl:
+
+```sh
+curl -s localhost:4000/graphql -H 'content-type: application/json' \
+  -d '{"query":"{ findings(filters:{category:THREAT_EXPOSURE}, first:3){ edges{ node{ id title severity } } } }"}'
+```
+
+| File | Shows |
+| --- | --- |
+| `01-exposures-by-category.graphql` | Findings list with `category` and `status` filters |
+| `02-domain-roadmap-assets.graphql` | Domain reachability, `nextSteps`, assets |
+| `03-gc-scorecards.graphql` | `gcSummary` and `gcScorecards` |
+| `04-patch-list.graphql` | `patchList` by product and version range, plus advisories |
+| `05-candidates-review.graphql` | Candidates query and `reviewCandidates` mutation (two operations: set `operationName` to `Candidates` or `Review`) |
+| `06-find-me.graphql` | `findMe` (change `x-mock-role`) |
+| `07-platform-health.graphql` | Scanner and source health |
+| `08-update-finding-status.graphql` | Stateful `updateFindingStatus` |
+
+Variables for each file are in a comment at its end.
+
+## Test
+
+With the server running:
+
+```sh
+NODE_PATH=../../api/node_modules node smoke.js   # honours PORT or URL
+```
+
+It runs all examples, an introspection query, a generated query for every `Query` root field, and a generated mutation for every `Mutation` field (normal, `gc_viewer`, and `x-mock-error`).
+
+## Limitations
+
+- Subscriptions (`Subscription.scanStatus`) are not supported. `ws` and `graphql-ws` are not in `api/node_modules`, and Apollo Server serves HTTP only.
+- Permissions are only a simple check: `gc_viewer` cannot mutate. `org_admin` and `org_user` are not checked, and no organization-scoped visibility is enforced.
+- Only the key fields listed above are realistic. All other fields hold plausible generated placeholders (for example `String` fields are `fieldName-123` unless the field name matches a heuristic).
+- Nested filters not listed above (for example `Domain.findings(filters)` or `tagFilter`) are ignored by the generic mocker.
+- `before`/`last` pagination is treated like `first`; only `first` and `after` move the window.
+- Generated connections always hold 12 items. Mutation state resets on restart.

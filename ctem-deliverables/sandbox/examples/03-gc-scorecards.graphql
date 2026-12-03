@@ -1,0 +1,19 @@
+query Scorecards {
+  gcSummary(period: LAST30DAYS) {
+    date
+    webCompliantPercentage
+    emailCompliantPercentage
+    controls { control passPercentage }
+    webPhaseMix { step count percentage }
+  }
+  gcScorecards(period: LAST30DAYS, first: 10) {
+    totalCount
+    edges {
+      node {
+        organization { acronym name }
+        webCompliantPercentage
+        emailCompliantPercentage
+      }
+    }
+  }
+}

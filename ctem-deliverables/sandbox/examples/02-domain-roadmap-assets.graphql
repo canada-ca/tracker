@@ -1,0 +1,18 @@
+query Domain($domain: DomainScalar!) {
+  findDomainByDomain(domain: $domain) {
+    id
+    domain
+    reachability { value reason }
+    webPhase
+    dmarcPhase
+    nextSteps {
+      web { currentStep nextStep fullyCompliant }
+      email { currentStep nextStep fullyCompliant }
+    }
+    assets(first: 5) {
+      totalCount
+      edges { node { assetType key ... on ComponentAsset { vendor product version endOfLife } } }
+    }
+  }
+}
+# Variables: { "domain": "forms.hc-sc.gc.ca" }

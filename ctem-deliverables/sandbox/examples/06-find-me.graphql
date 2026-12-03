@@ -1,0 +1,12 @@
+# Change the x-mock-role header to see different results.
+query Me {
+  isUserSuperAdmin
+  findMe {
+    id
+    userName
+    displayName
+    isSuperAdmin
+    isGcViewer
+    orgRoles { role riskAuthority organization { acronym name } }
+  }
+}

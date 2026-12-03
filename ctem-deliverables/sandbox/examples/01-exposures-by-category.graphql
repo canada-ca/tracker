@@ -1,0 +1,23 @@
+# Findings list filtered by category. Try THREAT_EXPOSURE or GC_COMPLIANCE.
+query Exposures($category: FindingCategoryEnum, $statuses: [FindingStatusEnum!]) {
+  findings(filters: { category: $category, statuses: $statuses }, orderBy: { field: RISK_SCORE, direction: DESC }, first: 10) {
+    totalCount
+    pageInfo { hasNextPage endCursor }
+    edges {
+      cursor
+      node {
+        id
+        title
+        category
+        type
+        severity
+        status
+        riskScore
+        domain { domain reachability { value } }
+        cve { cveId cvss }
+        enrichment { kev epss }
+      }
+    }
+  }
+}
+# Variables: { "category": "THREAT_EXPOSURE", "statuses": ["OPEN", "IN_PROGRESS"] }

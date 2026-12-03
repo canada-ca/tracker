@@ -1,0 +1,21 @@
+{
+  "name": "tracker-ctem-sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mocked GraphQL sandbox server for tracker-ctem-schema.graphql",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node smoke.js"
+  },
+  "dependencies": {
+    "@apollo/server": "^5.5.0",
+    "@as-integrations/express5": "^1.1.2",
+    "cors": "^2.8.5",
+    "express": "^5.2.1",
+    "graphql": "^16.12.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

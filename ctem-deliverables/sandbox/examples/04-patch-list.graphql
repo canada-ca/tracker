@@ -1,0 +1,19 @@
+# AL26-026 style query: PHP below 8.2.20.
+query PatchList($product: String, $range: String) {
+  patchList(product: $product, versionRange: $range, scope: { level: GC }, first: 20) {
+    totalCount
+    edges {
+      node {
+        domain { domain }
+        organization { acronym }
+        owner { contactName contactEmail }
+        criticality
+        reachability
+        component { vendor product version }
+        lastSeen
+      }
+    }
+  }
+  advisories(active: true) { advisoryId title affectedAssetCount }
+}
+# Variables: { "product": "PHP", "range": "< 8.2.20" }

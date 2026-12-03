@@ -1,0 +1,12 @@
+# Stateful: the finding keeps its new status until the server restarts.
+mutation Close($input: UpdateFindingStatusInput!) {
+  updateFindingStatus(input: $input) {
+    clientMutationId
+    result {
+      __typename
+      ... on FindingBulkResult { status findings { id status } }
+      ... on FindingError { code description }
+    }
+  }
+}
+# Variables: { "input": { "findingIds": ["F-10482"], "status": "IN_PROGRESS", "clientMutationId": "demo-2" } }

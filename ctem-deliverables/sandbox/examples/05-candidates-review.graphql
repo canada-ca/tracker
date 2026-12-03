@@ -1,0 +1,23 @@
+# Run the query, then the mutation, then the query again: reviewed candidates disappear.
+query Candidates($slug: Slug!) {
+  findOrganizationBySlug(orgSlug: $slug) {
+    name
+    candidates(first: 10, filters: { minConfidence: 0.5 }) {
+      totalCount
+      edges { node { id confirmation domain { domain } discovery { source confidence } } }
+    }
+  }
+}
+
+mutation Review($input: ReviewCandidatesInput!) {
+  reviewCandidates(input: $input) {
+    clientMutationId
+    result {
+      __typename
+      ... on CandidateReviewResult { status claims { id confirmation domain { domain } } }
+      ... on DomainError { code description }
+    }
+  }
+}
+# Variables: { "slug": "health-canada",
+#   "input": { "claimIds": ["claim-hc-sc-portal.ca"], "decision": "APPROVE", "clientMutationId": "demo-1" } }
