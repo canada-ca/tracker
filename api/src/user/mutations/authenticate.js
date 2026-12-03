@@ -187,7 +187,7 @@ export const authenticate = new mutationWithClientMutationId({
       }
 
       // if user wants to stay logged in create normal http cookie
-      if (user.refreshInfo.rememberMe) {
+      if (refreshInfo.rememberMe) {
         const tokenMaxAgeSeconds = jwt.decode(refreshToken).exp - jwt.decode(refreshToken).iat
         cookieData = {
           maxAge: tokenMaxAgeSeconds * 1000,
