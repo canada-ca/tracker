@@ -81,7 +81,7 @@ Every gap in Part A and every screen in Part C points to the work item that deli
 | # | Decision | What it means for the plan | Where |
 | - | -------- | -------------------------- | ----- |
 | 1 | **Domains stay the anchor** | `domains` keeps its role, keys and edges. IPs, certificates, services, components, cloud endpoints, lookalikes and repositories are derived from domains and stored in one `domainAssets` collection, linked by edges. There is no `domains` → `assets` migration | B1, 1.1, 2.3, 2.4, 2.7, 2.10, 2.12 |
-| 2 | **Two finding categories** | Negative guidance tags become `gc-compliance` findings. Everything else is `threat-exposure`. Positive and neutral tags stay on scan results. Rollups always report the two separately | B1, 1.1, 3.2, 5.1 |
+| 2 | **Two finding categories** | Negative guidance tags become `gc-compliance` findings. Any finding that breaks an Appendix G or H requirement carries that requirement's tag ID (takeovers `dns5`/`dns6`, lookalikes `dns2`/`dns3`) and is `gc-compliance` (B7). Everything else is `threat-exposure`. Positive and neutral tags stay on scan results. Rollups always report the two separately | B1, 1.1, 3.2, 5.1 |
 | 3 | **No sector or zone** | The deprecated `orgDetails.sector` and `zone` fields are removed. The sector taxonomy, sector view and sector rollups are out of the plan. Grouping for reports uses tags | 0.10, 1.2, 1.5, 5.2 |
 | 4 | **Complete compliance replaces tiers** | Tier 1–3 summaries are retired. Operators and execs see two headline measures, domains fully web-compliant and fully email-compliant, plus a compliance roadmap per domain. The web roadmap is new and modelled on the existing DMARC phases | 1.8, C1, C2, 1.5 |
 | 5 | **Protected B partner data is optional** | CCCS ObservationDeck and SSC ASM data are Protected B; Tracker is unclassified. No work item depends on them. They're used only if an unclassified extract is agreed | Classification, Phase 2, 2.8, 2.11, 4.1 |
@@ -90,6 +90,8 @@ Every gap in Part A and every screen in Part C points to the work item that deli
 | 8 | **Component inventory and patch lists** | What each web asset visibly runs (product and version) is asset data, outside findings, so a new vulnerability can be turned into a patch list immediately | 1.9, 3.3 |
 | 9 | **Weekly per-org discovery** | Discovery runs once a week per organization across all its apexes, instead of on request per domain | 2.1 |
 | 10 | **EASM wound down** | Defender EASM is used only for discovery today. It is removed (0.11) once weekly discovery is live, and no later item uses it: no EASM findings source, component data or CVE matching | 0.2, 0.11, 2.11 |
+| 11 | **Requirement-based tag IDs** | Guidance tag IDs come from the requirement they test: the prefix names the Appendix G or H page (`dns`, `web`, `email`, `sys`, `ra`, `prn`, `atr`) and the number follows clause order. Existing `https`, `ssl`, `dmarc`, `spf` and `dkim` IDs stay | B7, 1.1, 2.1, 2.6, 2.7, 2.8, 2.10 |
+| 12 | **More Appendix G checks** | Fourteen more requirements that can be checked passively: security headers, security.txt, certificate keys, deprecated GC technology, dangling A/PTR records, the 24-hour purge rule, stale SRV records, DNSSEC algorithms, zone transfers, unused registrations, bilingual alias domains, high-availability protection, exposed printers and remote-access portals | 0.12–0.15, 2.15–2.24 |
 
 # Mandate and authority
 
@@ -103,6 +105,8 @@ Every gap in Part A and every screen in Part C points to the work item that deli
 | **CSEMP**                         | GC Cyber Security Event Management Plan (effective 2026-05-19)                                                                                   | TBS OCIO co-chairs it with CCCS and does "assessment of government-wide program and service impact of cyber threats, vulnerabilities and security incidents". This is the basis for advisory-impact views                                                                                                                                                                                                                                                   |
 | **ECSS 2.3.1**                    | GC Enterprise Cyber Security Strategy (2024), 2.3.1                                                                                              | "Implement tools to continuously identify, monitor, and manage the GC's attack surface, leveraging existing tools where possible". Also lists a GC Enterprise Vulnerability Management Program and "an integrated risk management platform… that resonates with senior management"                                                                                                                                                                          |
 | **DSD-G Web / Email / DNS / Sys** | Directive on Service and Digital, Appendix G: Standard on Enterprise IT Service Common Configurations (web sites, email, DNS, system management) | The requirements Tracker scores. Web: HTTPS, HSTS, TLS 1.2+, security.txt (4.5). Email: DMARC (p=none minimum), SPF, DKIM, `dmarc@cyber.gc.ca` in RUA. DNS: register domains in the Central Domain Registry Service (1.1), review adjacent names against squatting (1.3), keep records pointing to valid GC resources and purge stale ones within 24 hours (2.2–2.3), DNSSEC (3.1.3, 3.1.7). Sys: management interfaces not exposed to the Internet (4.1.2) |
+| **DSD-G RA / Print / PKI / AppHost** | Directive on Service and Digital, Appendix G: remote access, printer, PKI and application hosting configurations | RA: remote-access services encrypt per ITSP.40.062 and ITSP.40.111 (1.1), are configured as edge devices per ITSM.80.101 (2.1), and are patched (3.3). Print: no external network access to multi-function devices (4.1.8). PKI: ITSP.40.111 algorithms; no MD5 or SHA-1 with digital signatures (4.1). AppHost: unsupported technologies can't be deployed to the public cloud or SSC data centres (2.1) |
+| **DSD-H** | Directive on Service and Digital, Appendix H: Standard on At-Risk IT, including the deprecated GC technologies list (`canada-ca/TBS-OCIO-ESP/deprecated-obsoletes`) | Dates after which technologies are discontinued, for example Windows Server 2008 and 2012, SharePoint 2013, and SharePoint 2016 and 2019 (discontinued July 14, 2026) |
 | **VMG**                           | TBS Guideline on Vulnerability Management (2026-04-27)                                                                                           | Advisory, not mandatory. Recommends KEV, EPSS and CCCS alerts for prioritization; MTTR and SLA-compliance metrics; remediation timelines; risk acceptances that expire within 12 months; a CVD pathway per organization                                                                                                                                                                                                                                     |
 | **CCCS guidance**                 | ITSP.40.062, ITSP.40.065                                                                                                                         | Technical guidance that the Appendix G configurations cite. Recommendations that appear only in CCCS guidance (MTA-STS, DANE) are shown as recommendations, not policy failures                                                                                                                                                                                                                                                                             |
 
@@ -187,6 +191,13 @@ Tracker is an unclassified system. It holds public DNS, web and certificate data
 | Cloud-hosted assets: storage and hosting endpoints under GC names (S3 / Azure Blob / GCS / app hosting), found from DNS                    | ❌ Missing | Only takeover fingerprints mention cloud providers                                                                                                             | 2.10          |
 | Exposed management interfaces (admin/login panels, RDP/SSH/DB) and dev/staging sites, from passive data (DSD-G Sys 4.1.2)                  | ❌ Missing | —                                                                                                                                                              | 2.10, 2.14    |
 | Leaked credentials and secrets in public code repos                                                                                        | ❌ Missing | No feeds or secrets scanning anywhere in the repo                                                                                                              | 2.9           |
+| Dangling A/AAAA and PTR records (DSD-G DNS 2.2) | ❌ Missing | The takeover scanner checks only CNAME and NS records | 2.15 |
+| Stale SRV records (DSD-G DNS 2.5) | ❌ Missing | No SRV queries | 2.17 |
+| Zone transfers allowed by public nameservers (DSD-G DNS 3.1.1) | ❌ Missing | No zone-transfer check | 2.19 |
+| Registered domains no longer in use (DSD-G DNS 1.4) | ❌ Missing | NXDOMAIN subdomains are handled by `domain-cleanup`; unused registered apexes aren't flagged | 2.20 |
+| Reversed-acronym bilingual email alias domains (DSD-G Email 2.5) | ❌ Missing | — | 2.21 |
+| Internet-exposed printers and multi-function devices (DSD-G Print 4.1.8) | ❌ Missing | Needs service data (2.8) | 2.23 |
+| Internet-facing remote-access portals (VPN, VDI gateways), with product and version (DSD-G RA 1.1, 2.1, 3.3) | ❌ Missing | Scanned like any other host, with no role or product recorded | 2.24 |
 | End-of-life software detection                                                                                                             | ❌ Missing | No end-of-life data or finding type                                                                                                                            | 2.8, 3.1      |
 | Public repository inventory by ownership (sanctioned, employee, vendor, unrelated)                                                         | ❌ Missing | No repository assets or classification                                                                                                                         | 2.12          |
 | Active port and service scanning of approved assets                                                                                        | ❌ Missing | No Tracker-run port scanner                                                                                                                                    | 2.13          |
@@ -201,12 +212,19 @@ Tracker is an unclassified system. It holds public DNS, web and certificate data
 | Tiered summaries (Tier 1 minimum requirements, Tier 2 improved posture, Tier 3 compliance) | 🟡 Improve | `summaries/TieredSummaries.js`, `CHARTS` in `services/summaries/summaries.py`. Tiers split attention across partial measures; the goal is complete web and email compliance. Only email has a step-by-step path (the DMARC phases in `dns-processor`) | 1.8 |
 | Guidance tags as compliance findings | 🟡 Improve | Scan results carry positive, neutral and negative tags; negative tags roll up to `domains.negativeTags`. They have no lifecycle, owner or due date, and aren't in the same queue as other findings | 1.1 |
 | Bilingual guidance tags with policy and technical links                                                                      | ✅ Good    | `guidance/`, `api/src/guidance-tag`                                                                                                 | —        |
+| Guidance tag IDs that name the requirement they test | 🟡 Improve | Tags are grouped by technology (`https`, `ssl`, `dmarc`, `spf`, `dkim`); takeover and other findings have no tag | B7 |
+| Web application security headers: Content-Security-Policy and X-Frame-Options (DSD-G Web 2.4) | ❌ Missing | All response headers are stored, but only HSTS is scored | 0.12 |
+| security.txt published and valid (DSD-G Web 4.5) | 🟡 Improve | `security_txt_check.py` fetches it, but nothing scores it, and the UI (`SecurityTxt.js`) shows it to inside users only | 0.13 |
+| Certificate key strength and full-chain signature hashes (DSD-G Web 1.4.2, PKI 4.1) | 🟡 Improve | Only the leaf certificate's signature hash is checked (`certificate_chain[0]`); key size isn't recorded | 0.14 |
+| Deprecated GC technologies (DSD-H, DSD-G AppHost 2.1) | ❌ Missing | Only PHP versions are detected (`php_detection.py`); IIS and SharePoint version headers are ignored | 0.15 |
+| DNSSEC algorithms and chain validation (DSD-G DNS 3.1.3, 3.1.7, 4.3) | ❌ Missing | `minimal_dnssec_check` relies on a resolver's AD flag and records no algorithms | 2.18 |
+| High-availability services behind DoS protection and a GC-approved CDN (DSD-G Web 3.1.2–3.1.3) | ❌ Missing | The `highAvailability` flag drives only uptime checks | 2.22 |
 | Regression detection                                                                                                         | ✅ Good    | `services/detect-decay`                                                                                                             | —        |
 | Overall GC policy compliance verdict                                                                                         | 🟡 Improve | `status.policy` is vestigial (always `info`, set in `dns-processor/service.py`). It should be computed from DSD-G requirements only | 3.4      |
 | ITSP.40.062 freshness                                                                                                        | 🟡 Improve | `tls-guidance.json` is a vendored copy with no sync                                                                                 | 3.5      |
 | CVE severity (CVSS)                                                                                                          | 🟡 Improve | EASM-only, restricted to a "top 25" list, suspended in production                                                                   | 2.8, 3.1 |
 | CCCS advisory → affected-asset mapping | 🟡 Improve | AL26-026 is hardcoded (`php_detection.py`, banner in `App.js`) | 1.9, 3.3 |
-| Subdomain-takeover confidence                                                                                                | 🟡 Improve | Produced in prod, has no severity. Maps to the DSD-G DNS 2.2–2.3 rules on dangling records                                          | 0.3, 3.2 |
+| Subdomain-takeover confidence                                                                                                | 🟡 Improve | Produced in prod, has no severity. Maps to the DSD-G DNS 2.2–2.3 rules on dangling records                                          | 3.2 |
 | Threat-intel context per finding: CISA KEV, EPSS, public exploit code, matching CCCS advisory                                | ❌ Missing | No KEV/EPSS/threat-intel sources in the repo. VMG recommends all of them                                                            | 3.1, 3.3 |
 | Contextual risk score: severity × exploitability (KEV, EPSS, exploit code) × asset criticality × internet reachability       | ❌ Missing | No scoring anywhere; CVSS buckets only (suspended)                                                                                  | 3.2      |
 | Exposure workqueue: one deduplicated, ranked queue across all sources (compliance and threat findings) with status lifecycle | ❌ Missing | Compliance and CVEs live in separate, partial models; findings are never resolved                                                   | 1.1, 3.2 |
@@ -220,10 +238,11 @@ Tracker is an unclassified system. It holds public DNS, web and certificate data
 | Capability                                                                                                                                                 | Label      | Evidence / gap                                                                                                                                                 | Work |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
 | Continuous daily rescan                                                                                                                                    | ✅ Good    | dispatcher cronjob                                                                                                                                             | —    |
-| Passive takeover validation                                                                                                                                | ✅ Good    | Gives confidence levels                                                                                                                                        | 0.3  |
+| Passive takeover validation                                                                                                                                | ✅ Good    | Gives confidence levels                                                                                                                                        | —    |
 | On-demand rescan                                                                                                                                           | 🟡 Improve | `requestScan` is web-only (no DNS/email); the live-results UI (`ScanDomain.js`, subscriptions) is orphaned; the only rate limit is the 30-minute pending guard | 0.5  |
 | Risk acceptance and exception governance: reason, approver with delegated authority, expiry within 12 months, scheduled re-review; false-positive handling | 🟡 Improve | `ignoreCve` is super-admin only, per domain, with no reason, expiry or approver. Acceptance belongs to the department (DSM B.2.6.4)                            | 4.3  |
 | Automatic fix verification and closure, with time-to-close evidence                                                                                        | ❌ Missing | `findings-processor` sets `status="active"` forever; EASM data is just overwritten                                                                             | 1.1  |
+| Dangling records purged within 24 hours (DSD-G DNS 2.3) | ❌ Missing | Nothing tracks how long a dangling record stays open | 2.16 |
 | Validation evidence from departmental, SSC and CCCS testing (penetration tests, SSC vulnerability scans) recorded against findings | ❌ Missing | No way to attach test results to a finding. Protected B reports can only be referenced, not stored | 4.1 |
 | Validation from HackerOne researcher reports                                                                                                               | ❌ Missing | —                                                                                                                                                              | 4.5  |
 | False-positive review loop to detector owners                                                                                                              | ❌ Missing | False positives are not fed back to the detector that raised them                                                                                              | 1.1  |
@@ -264,7 +283,7 @@ Tracker is an unclassified system. It holds public DNS, web and certificate data
 | Theme         | `theme/canada.js` raw colours, Noto Sans, 9 component overrides                                                                                                                 | No colour mode or semantic tokens; ~215 hard-coded `white`/`black`/`gray.N` props and 20 hex literals break dark mode | 0.8           |
 | Roles         | Inline guards in `App.js`, `withSuperAdmin` per component; `IS_USER_SUPER_ADMIN` queried in 5 places                                                                            | No permission model to switch views by persona                                                                        | 0.8, 1.3      |
 | Feature flags | `ABTestWrapper` ("inside user" sees variant B)                                                                                                                                  | A flag system in disguise                                                                                             | 1.7           |
-| Dead code     | `AdditionalFindings.js`, `CveIgnorer.js`, `IgnoredCves.js`, `ScanDomain.js`, `SubdomainDiscoveryButton.js`, `graphql/subscriptions.js`                                          | Reusable for Exposures, Validation and Candidates                                                                     | 0.3, 0.5, 2.1 |
+| Dead code     | `AdditionalFindings.js`, `CveIgnorer.js`, `IgnoredCves.js`, `ScanDomain.js`, `SubdomainDiscoveryButton.js`, `graphql/subscriptions.js`                                          | Reusable for Exposures, Validation and Candidates                                                                     | 0.5, 2.1 |
 | Bugs          | 404 route has no `path`; `loginRequired` never passed to `OrganizationDetails`; asset-state filter values wrapped in `t`; `GET_TOP_25_REPORT` called with unsupported `filters` | —                                                                                                                     | 0.1           |
 
 **Worth keeping:**
@@ -303,6 +322,7 @@ Most Missing items depend on this model. It is built in work item 1.1 and extend
   - **`category`** is `gc-compliance` or `threat-exposure`:
     
     - `gc-compliance` findings come from **negative guidance tags** raised by `dns-processor` and `web-processor`. Each carries the guidance tag ID, the control (HTTPS, HSTS, TLS, SPF, DKIM, DMARC…), its `requirementLevel` (2.6) and the compliance roadmap step it blocks (1.8).
+    - Findings from other detectors (takeover, lookalike, DNS hygiene, exposed printers and so on) are also `gc-compliance` when they break an Appendix G or H requirement. They carry that requirement's tag ID (B7).
     - Positive and neutral tags stay on the scan results, as evidence of a pass or as information. They don't become findings.
     - Every other source produces `threat-exposure` findings.
 
@@ -439,6 +459,55 @@ Two layouts:
 
 Keep redirects from every old URL, because users have bookmarks and emails link to these pages.
 
+## B7. Requirement-based guidance tag IDs
+
+Every finding that breaks a GC requirement carries a guidance tag whose ID comes from that requirement. The prefix names the Appendix G (or H) page, and the number orders tags by clause within the page. A takeover is `dns5` because it breaks DNS 2.2, whichever detector found it.
+
+**Rules:**
+
+- **Prefixes for new families:** `dns` (DNS), `web` (Web sites, beyond HTTPS and TLS), `email` (Email, beyond SPF, DKIM and DMARC), `sys` (System management), `ra` (Remote access), `prn` (Printer), `atr` (Appendix H at-risk IT).
+- **Existing families stay.** Scan results, `negativeTags` and summaries already store `https` and `ssl` (Web 1.1–1.6) and `dmarc`, `spf` and `dkim` (Email 1.3). New TLS and certificate checks extend `ssl`.
+- **Numbering.** Numbers follow clause order within the page and are never reused. A retired tag keeps its ID.
+- **Tag entries.** Each entry in `guidance/tags_*.json` records `requirement` (for example `DSD-G DNS 2.2`), `requirementLevel` (required, recommended or informational, 2.6), EN/FR text and links.
+- **Category.** A negative tag makes its finding `gc-compliance` (B1). Threat detail (takeover confidence, KEV, EPSS) still feeds the risk score (3.2). Findings with no GC requirement behind them (a CVE with no matching rule, a leaked credential, a public repository) have no guidance tag and stay `threat-exposure`.
+- **Rollout.** A new `required` tag runs as `informational` for one monthly cycle, announced with a banner (1.7), before it counts toward compliance numbers.
+
+| Tag | Finding | Requirement | Level | Work item |
+| --- | --- | --- | --- | --- |
+| `dns1` | Name not in the Central Domain Registry Service | DSD-G DNS 1.1 | Required | 2.1 |
+| `dns2` | Unregistered lookalike of a department domain: consider defensive registration | DSD-G DNS 1.3 | Recommended | 2.7 |
+| `dns3` | Lookalike registered by a third party with live MX or web: refer to CCCS | DSD-G DNS 1.3 | Recommended | 2.7 |
+| `dns4` | Registered domain unused for 180 days: review for de-registration | DSD-G DNS 1.4 | Recommended | 2.20 |
+| `dns5` | Dangling CNAME: subdomain takeover risk | DSD-G DNS 2.2 | Required | 1.1 |
+| `dns6` | Lame or exploitable NS delegation: takeover risk | DSD-G DNS 2.2 | Required | 1.1 |
+| `dns7` | A/AAAA record points to a released cloud IP | DSD-G DNS 2.2 | Required | 2.15 |
+| `dns8` | PTR record isn't forward-confirmed | DSD-G DNS 2.2 | Required | 2.15 |
+| `dns9` | Dangling record open more than 24 hours | DSD-G DNS 2.3 | Required | 2.16 |
+| `dns10` | SRV record whose target no longer resolves | DSD-G DNS 2.5 | Required | 2.17 |
+| `dns11` | Zone transfer allowed | DSD-G DNS 3.1.1 | Required | 2.19 |
+| `dns12` | Zone not DNSSEC-signed | DSD-G DNS 3.1.7 | Required | 2.6 |
+| `dns13` | DNSSEC chain doesn't validate | DSD-G DNS 3.1.3, 3.1.7 | Required | 2.18 |
+| `dns14` | DNSSEC key uses an unapproved algorithm or size | DSD-G DNS 3.1.7, 4.3 | Required | 2.18 |
+| `dns15` | DS record uses a SHA-1 digest | DSD-G DNS 4.3 | Required | 2.18 |
+| `web1` | Content-Security-Policy header missing | DSD-G Web 2.4 | Required | 0.12 |
+| `web2` | X-Frame-Options missing and no CSP `frame-ancestors` | DSD-G Web 2.4 | Required | 0.12 |
+| `web3` | High-availability service with no DoS mitigation or CDN | DSD-G Web 3.1.2 | Required | 2.22 |
+| `web4` | High-availability service on a CDN that isn't GC-approved | DSD-G Web 3.1.3 | Required | 2.22 |
+| `web5` | security.txt missing | DSD-G Web 4.5 | Required | 0.13 |
+| `web6` | security.txt invalid or expired | DSD-G Web 4.5 | Recommended | 0.13 |
+| `ssl26` | Certificate key below the ITSP.40.111 minimum | DSD-G Web 1.4.2, PKI 4.1 | Required | 0.14 |
+| `ssl27` | SHA-1 or MD5 signature in the certificate chain | DSD-G PKI 4.1 | Required | 0.14 |
+| `email1` | Reversed-acronym alias domain missing | DSD-G Email 2.5 | Recommended | 2.21 |
+| `email2` | Alias domain without MX, SPF, DKIM or DMARC | DSD-G Email 2.5, 1.3 | Recommended | 2.21 |
+| `sys1` | Management interface exposed to the Internet | DSD-G Sys 4.1.2 | Required | 2.10 |
+| `sys2` | End-of-life software visible | DSD-G Sys 1.2 | Required | 2.8 |
+| `atr1` | Deprecated GC technology in use | DSD-H, DSD-G AppHost 2.1 | Required | 0.15 |
+| `ra1` | Remote-access portal TLS below ITSP.40.062 | DSD-G RA 1.1 | Required | 2.24 |
+| `ra2` | Remote-access product version with a KEV-listed flaw or out of support | DSD-G RA 2.1, 3.3 | Required | 2.24 |
+| `prn1` | Printer or multi-function device reachable from the Internet | DSD-G Print 4.1.8 | Required | 2.23 |
+
+`ssl26` and `ssl27` are the next free `ssl` IDs after `ssl25`, the highest used in `web-processor` today; confirm against the guidance collection before assigning.
+
 ---
 
 # Part C — Screens and the work that feeds them
@@ -474,11 +543,11 @@ Keep redirects from every old URL, because users have bookmarks and emails link 
 | Screen                   | Content                                                                                                                                                                                                                                                                                                                                | Available on existing data                                                                            | Full version needs                                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | **Overview** | My queue, SLA breaches this week, new exposures since last visit, full web and email compliance with this department's next roadmap steps, recent changes, scan health, watched domains | Compliance tiles from the existing `web` and `mail` summaries and DMARC phases — 1.4 | Roadmap next steps — 1.8; queue — 1.1; SLA — 4.2; changes — 2.5; scan health — 0.9 |
-| **Exposures**            | Ranked table with a category facet (GC compliance or threat exposure): risk, severity, type, domain and derived asset, source (scanner, HackerOne, feed, and CCCS or SSC if an extract is agreed), KEV/EPSS badges, status, assignee, due date, first and last seen. Saved views. Bulk assign / status / request acceptance / ticket / rescan. Drawer with evidence, guidance, timeline, comments, tickets, H1 report, validation evidence | Takeover findings — 0.3                                                                               | Lifecycle 1.1 · risk 3.2 · KEV/EPSS 3.1 · workflow 4.2 · acceptance 4.3 · tickets 4.4 · H1 4.5 · guidance 4.6 · saved views 5.4 |
+| **Exposures**            | Ranked table with a category facet (GC compliance or threat exposure): risk, severity, type, domain and derived asset, source (scanner, HackerOne, feed, and CCCS or SSC if an extract is agreed), KEV/EPSS badges, status, assignee, due date, first and last seen. Saved views. Bulk assign / status / request acceptance / ticket / rescan. Drawer with evidence, guidance, timeline, comments, tickets, H1 report, validation evidence | —                                                                                                     | Lifecycle 1.1 · risk 3.2 · KEV/EPSS 3.1 · workflow 4.2 · acceptance 4.3 · tickets 4.4 · H1 4.5 · guidance 4.6 · saved views 5.4 |
 | **Assets** | Domain inventory table: per-control status, roadmap step, risk, public/internal, asset state, tags grouped by category, criticality, owner, last scan; bulk edit. Derived-asset sub-views (IPs, certificates, services, components, cloud endpoints, lookalikes, repositories), each listing the domains it comes from. Candidates sub-view | Domains via `PAGINATED_ORG_DOMAINS`, `UPDATE_DOMAINS_BY_FILTERS` — 1.4 | Criticality/owner/reachability 1.2 · tags 1.10 · components 1.9 · candidates 2.1/2.2 · IP 2.3 · certs 2.4 · lookalikes 2.7 · cloud 2.10 |
 | **Components / patch list** | Search by product and version range ("nginx < 1.25.4", "PHP 8.1.x"); matching domains with owner, criticality, public/internal and last seen; CSV export; linked from each advisory | PHP detection results (`phpResult`, `php-*` tags) — 1.9 | Fingerprint library 1.9 · advisory match 3.3 · CVE match 2.8 |
-| **Asset detail**         | Header: risk, criticality, owner, asset state, public/internal, rescan, watch. Tabs: Overview · Compliance roadmap · Exposures · Web/TLS · Email/DNS · Components · Certificates · Network · Registration (WHOIS) · DMARC · History                                                                                                                                                       | Web/TLS, Email/DNS and DMARC tabs re-host existing `guidance/*` components — 1.4                      | Roadmap 1.8 · Exposures 0.3/1.1 · Components 1.9 · Registration 0.4 · Certificates 2.4 · Network 2.3/2.8 · History 2.5 · DNS extras 2.6                        |
-| **Compliance** | Headline: % of domains fully web-compliant and fully email-compliant. Compliance roadmap: domains at each web step (1.8) and each DMARC phase, and for each domain its next step with the guidance tags that block it. Control-by-control breakdown (HTTPS, HSTS, TLS protocols, ciphers, curves, certificates, SPF, DKIM, DMARC): pass/fail counts, failing domains, guidance, trend | `HistoricalSummariesGraph`, `AggregatedGuidanceSummary`, `DmarcPhaseStepper` — 1.4 (`TieredSummaries` retired) | Web roadmap 1.8 · policy verdict 3.4 |
+| **Asset detail**         | Header: risk, criticality, owner, asset state, public/internal, rescan, watch. Tabs: Overview · Compliance roadmap · Exposures · Web/TLS · Email/DNS · Components · Certificates · Network · Registration (WHOIS) · DMARC · History                                                                                                                                                       | Web/TLS, Email/DNS and DMARC tabs re-host existing `guidance/*` components — 1.4                      | Roadmap 1.8 · Exposures 1.1 · Components 1.9 · Registration 0.4 · Certificates 2.4 · Network 2.3/2.8 · History 2.5 · DNS extras 2.6                        |
+| **Compliance** | Headline: % of domains fully web-compliant and fully email-compliant. Compliance roadmap: domains at each web step (1.8) and each DMARC phase, and for each domain its next step with the guidance tags that block it. Control-by-control breakdown (HTTPS, HSTS, TLS protocols, ciphers, curves, certificates and keys, security headers, security.txt, deprecated technology, SPF, DKIM, DMARC, DNSSEC, DNS hygiene), each labelled with its tag IDs (B7); recommended practices shown separately: pass/fail counts, failing domains, guidance, trend | `HistoricalSummariesGraph`, `AggregatedGuidanceSummary`, `DmarcPhaseStepper` — 1.4 (`TieredSummaries` retired) | Web roadmap 1.8 · policy verdict 3.4 |
 | **Email / DMARC**        | Domain summary table and per-domain report                                                                                                                                                                                                                                                                                             | `DmarcByDomainPage.js`, `DmarcReportPage.js` (split into hook + presentational parts) — 1.4           | —                                                                                                                               |
 | **Changes**              | Feed of new assets, ports, certificate and technology changes, regressions, new CVEs; filterable and subscribable                                                                                                                                                                                                                      | —                                                                                                     | 2.5                                                                                                                             |
 | **Validation**           | Rescan requests with live status; validation evidence attached from departmental, SSC and CCCS testing (a reference only for Protected B reports); results history                                                                                                                                                                                                                | Revived `ScanDomain.js`, `subscriptions.js` — 0.5                                                     | 4.1                                                                                                                             |
@@ -516,6 +585,10 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
 | 0.9  | Scanner platform health                                                    | —                                     |  ✓   |    ✓     |  ✓  |      |    ✓     |
 | 0.10 | Remove deprecated organization `sector` and `zone`                         | —                                     |  ✓   |          |  ✓  |  ✓   |    ✓     |
 | 0.11 | Retire the EASM integration                                                | —                                     |  ✓   |    ✓     |  ✓  |      |    ✓     |
+| 0.12 | Security response headers (CSP, X-Frame-Options)                          | DSD-G Web 2.4                         |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 0.13 | security.txt scoring                                                       | DSD-G Web 4.5                         |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 0.14 | Certificate key strength and full-chain signature hashes                   | DSD-G Web 1.4.2, PKI 4.1              |  ✓   |    ✓     |  ✓  |      |    ✓     |
+| 0.15 | Deprecated GC technology detection                                         | DSD-H, DSD-G AppHost 2.1              |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 1.1  | Domain-centred asset model, finding categories, lifecycle, auto-resolve    | ECSS 2.3.1                            |  ✓   |    ✓     |  ✓  |      |    ✓     |
 | 1.2  | Criticality, owner, scoping, public/internal reachability                  | PSD 4.3.1                             |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 1.3  | `gc_viewer` role                                                           | PSD 4.3.1–4.3.2                       |  ✓   |          |  ✓  |  ✓   |          |
@@ -540,6 +613,16 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
 | 2.12 | Public repository inventory                                                | ECSS 2.3.1                            |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 2.13 | Active port and service scanning                                           | To confirm                            |  ✓   |    ✓     |  ✓  |      |    ✓     |
 | 2.14 | Sensitive artifact and admin-panel probing                                 | DSD-G Sys 4.1.2; otherwise to confirm |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 2.15 | Dangling A/AAAA and PTR records                                            | DSD-G DNS 2.2                         |  ✓   |    ✓     |  ✓  |      |    ✓     |
+| 2.16 | 24-hour purge clock for dangling records                                   | DSD-G DNS 2.3                         |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 2.17 | Stale SRV records                                                          | DSD-G DNS 2.5                         |  ✓   |    ✓     |  ✓  |      |    ✓     |
+| 2.18 | DNSSEC algorithms and chain validation                                     | DSD-G DNS 3.1.3, 3.1.7, 4.3           |  ✓   |    ✓     |  ✓  |      |    ✓     |
+| 2.19 | Zone transfer exposure (after sign-off)                                    | DSD-G DNS 3.1.1; sign-off to confirm  |  ✓   |    ✓     |  ✓  |      |    ✓     |
+| 2.20 | Unused domain registrations                                                | DSD-G DNS 1.4                         |  ✓   |    ✓     |  ✓  |      |    ✓     |
+| 2.21 | Bilingual alias email domains                                              | DSD-G Email 2.3–2.5                   |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 2.22 | High-availability service protection (DoS mitigation, approved CDN)        | DSD-G Web 3.1.2–3.1.3                 |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 2.23 | Internet-exposed printers and multi-function devices                       | DSD-G Print 4.1.8                     |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 2.24 | Remote-access portal inventory and patch status                            | DSD-G RA 1.1, 2.1, 3.3                |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 3.1  | Enrichment service (NVD, KEV, EPSS)                                        | VMG                                   |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 3.2  | Risk score and ranked queue                                                | VMG                                   |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 3.3  | CCCS advisories as data                                                    | CSEMP                                 |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
@@ -654,6 +737,63 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
 - **Data:** domains that EASM added stay claimed as they are; their claims keep `discovery.source = easm` for history (2.1).
 - **FE:** remove any EASM labels from the UI.
 
+### 0.12 Security response headers (CSP, X-Frame-Options)
+
+- **Basis:** DSD-G Web 2.4: "Web applications implement Content-Security-Policy, HSTS and X-Frame-Options response headers". HSTS is already scored.
+- **Tags:** `web1` (CSP missing), `web2` (X-Frame-Options missing and no CSP `frame-ancestors`) (B7).
+- **Pipeline:** no new requests. `web-processor` reads the headers `endpoint_chain_scanner` already stores for the final HTTPS response. A CSP `frame-ancestors` directive satisfies the framing check. A CSP that allows `unsafe-inline` scripts, or has no `default-src`, is noted as informational.
+- **Data:** the new tags in a new `guidance/tags_web.json`, added to `scanSummaryCriteria.json` as required web criteria.
+- **API:** `securityHeaders {csp, frameAncestors, xFrameOptions}` on the web connection result; `status.securityHeaders` on the domain, with a filter.
+- **FE Operator:** a Security headers row in the Web/TLS tab, a Compliance control, and a filter.
+- **FE Exec:** a requirement row on Policy compliance.
+
+### 0.13 security.txt scoring
+
+- **Basis:** DSD-G Web 4.5 ("Publish a security.txt"). Format follows RFC 9116.
+- **Tags:** `web5` (missing, required) and `web6` (invalid or expired, recommended) (B7).
+- **Pipeline:** no new requests. `web-processor` scores the result `security_txt_check.py` already fetches: missing at `/.well-known/security.txt`, served only over HTTP, no `Contact` field, or `Expires` in the past.
+- **Data:** the tags; `status.securityTxt` on the domain.
+- **API:** `status.securityTxt` and a filter; the existing `securityTxt` result object.
+- **FE Operator:**
+
+  - Show `SecurityTxt.js` to all users; it is currently limited to inside users (variant B).
+  - Add a Compliance control.
+  - Link a missing security.txt to CVD enrollment (4.5), since it tells researchers where to report.
+
+- **FE Exec:** security.txt coverage per department (also used in 4.5).
+
+### 0.14 Certificate key strength and full-chain signature hashes
+
+- **Basis:** DSD-G Web 1.4.2 (ITSP.40.111 algorithms) and DSD-G PKI 4.1 ("Weaker algorithms, such as MD5 or SHA-1, must not be used in conjunction with digital signatures").
+- **Tags:** `ssl26` (key below the ITSP.40.111 minimum), `ssl27` (SHA-1 or MD5 signature in the chain) (B7).
+- **Pipeline:**
+
+  - `web-scanner` already receives each certificate from sslyze. It starts recording the public key type, size and curve for every certificate in the chain.
+  - `web-processor` flags RSA or DSA keys below 2048 bits, curves outside ITSP.40.111, and SHA-1 or MD5 signatures on any certificate except the self-signed trust anchor. Today only the leaf's signature hash is checked (`certificate_chain[0]`).
+  - RSA-2048 is shown as phase-out, following the ITSP.40.111 transition timeline.
+
+- **Data:** `publicKey {type, size, curve}` on each chain entry.
+- **API:** the same fields on the certificate type of the TLS result.
+- **FE Operator:** key and signature details per certificate in `WebTLSResults.js`, and a Compliance control. The certificate inventory (2.4) uses the same fields.
+
+### 0.15 Deprecated GC technology detection
+
+- **Basis:** DSD-H, the deprecated GC technologies list, and DSD-G AppHost 2.1 ("unsupported technologies cannot be deployed to the public cloud or Shared Services Canada (SSC) data centres").
+- **Tag:** `atr1` (B7). General end-of-life software stays in 2.8 and 3.1 (`sys2`).
+- **Pipeline:**
+
+  - Generalize `php_detection.py` into a header fingerprint step that uses only headers already collected:
+    - `Server: Microsoft-IIS/7.0` or `7.5` means Windows Server 2008; `8.0` or `8.5` means Windows Server 2012.
+    - The `MicrosoftSharePointTeamServices` build means SharePoint 2013 (15.0), 2016 (16.0.4xxx) or 2019 (16.0.10xxx). 2016 and 2019 have been discontinued since July 14, 2026.
+  - Match each result against `guidance/deprecated-technologies.json`, a copy of the TBS list with its dates, checked monthly for changes.
+  - Record the header as evidence. Headers can be stale or spoofed, so header-based results are `probable`.
+  - Results also feed the component inventory (1.9).
+
+- **Data:** the tag; `supportStatus {deprecatedOn, source}` on component assets.
+- **API:** deprecated-technology fields and a filter.
+- **FE Operator:** a badge in the asset header, a "Deprecated technology" saved view, and the TBS list date in the drawer.
+- **FE Exec:** deprecated-technology count per department, by technology.
+
 ## Phase 1 — Foundations: model, roles, and both views on existing data
 
 ### 1.1 Domain-centred asset model, finding categories, lifecycle and auto-resolve
@@ -665,7 +805,7 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
   - Decide between one `domainAssets` collection (recommended) and one collection per type (see B1) before Phase 2 starts.
   - `findings.category` is `gc-compliance` or `threat-exposure`. Each finding keeps its detector, evidence, domain and (when set) derived asset, so a false-positive event can carry them.
   - Backfill `gc-compliance` findings from each domain's current negative tags (latest DNS and web scan results), one per domain, guidance tag and endpoint, with `firstSeen` taken from scan history where it's available.
-  - Migrate takeover findings (`ignoredCves` is archived in 0.11, not migrated). `domains.status` and `negativeTags` stay in place for the compliance screens.
+  - Migrate takeover findings, tagging each `dns5` (CNAME) or `dns6` (NS) as a `gc-compliance` finding (B7) (`ignoredCves` is archived in 0.11, not migrated). `domains.status` and `negativeTags` stay in place for the compliance screens.
 
 - **Pipeline:**
 
@@ -883,11 +1023,12 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
 
 ## Phase 2 — Discovery: Tracker's own passive collection first
 
-Tracker is unclassified, so its discovery can't depend on Protected B partner data such as CCCS ObservationDeck or SSC attack surface management. Every item in this phase works on Tracker's own collection: public data, DNS, CT logs, and the HTTPS requests Tracker already makes to public web endpoints. If CCCS or SSC later agree an unclassified extract, 2.11 adds it as one more source. Every method in this phase is passive except 2.13 and 2.14, which follow their own guardrails. Every derived asset is stored in `domainAssets` and linked to the domain it came from (B1).
+Tracker is unclassified, so its discovery can't depend on Protected B partner data such as CCCS ObservationDeck or SSC attack surface management. Every item in this phase works on Tracker's own collection: public data, DNS, CT logs, and the HTTPS requests Tracker already makes to public web endpoints. If CCCS or SSC later agree an unclassified extract, 2.11 adds it as one more source. Every method in this phase is passive except 2.13, 2.14 and 2.19, which follow their own guardrails. Every derived asset is stored in `domainAssets` and linked to the domain it came from (B1).
 
 ### 2.1 Weekly per-org subdomain enumeration, candidate review and registry reconciliation
 
 - **Basis:** ECSS 2.3.1; DSD-G DNS 1.1 (register all GC domains and subdomains in the Central Domain Registry Service).
+- **Tag:** `dns1` for names not in the Central Domain Registry Service (B7).
 - **Pipeline:**
 
   - Discovery runs per organization, not per domain. A weekly CronJob publishes one `scans.discovery` message per verified org, carrying all its apexes. Proposed time: Sunday 02:00 America/Toronto, clear of the 20:00 daily scan. Today each message carries one domain (`{domain, orgId}`).
@@ -952,7 +1093,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 | MTA-STS, DANE/TLSA            | CCCS recommendations (ITSP.40.062, ITSP.40.065) | "Recommended", never a policy failure |
 | CAA, TLS-RPT, BIMI            | No GC requirement                               | Informational only, never scored      |
 
-- **Pipeline:** `dns-scanner` adds CAA, MTA-STS, TLS-RPT, BIMI, DANE/TLSA and full DNSSEC validation; `dns-processor` maps them to guidance tags with a `requirementLevel` (required / recommended / informational).
+- **Pipeline:** `dns-scanner` adds CAA, MTA-STS, TLS-RPT, BIMI, DANE/TLSA and DNSSEC signing detection (`dns12`; validation and algorithms are in 2.18); `dns-processor` maps them to guidance tags with a `requirementLevel` (required / recommended / informational).
 - **Data:** new fields on DNS results; new `guidance/tags_*.json` entries carrying the requirement level and source clause.
 - **API:** fields on `DnsScan`; `requirementLevel` on guidance tags.
 - **FE Operator:** extra rows in the Email/DNS tab, grouped by requirement level. DNSSEC becomes a Compliance control.
@@ -960,6 +1101,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 ### 2.7 Lookalike / typosquat detection and CCCS referral
 
 - **Basis:** DSD-G DNS 1.3 ("Review adjacent domain names and register them as appropriate to reduce the risk of phishing or domain squatting"). CCCS handles takedowns of impersonating domains with its industry partners.
+- **Tags:** `dns2` (unregistered: consider defensive registration) and `dns3` (registered by a third party with live MX or web: refer to CCCS). Both are recommended, so they show in compliance views without failing the policy verdict (B7).
 - **Pipeline:**
 
   - A new `lookalike-scanner` generates permutations of department apexes (dnstwist-style) and checks them passively for registration, DNS, MX and web activity.
@@ -980,7 +1122,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
   - It produces `domainAssets(type=service)` (ip:port, banner, product, version, CPE), linked from the IP. Banners also feed the component inventory (1.9).
   - A shared CPE → CVE matcher runs over services and the whole component inventory (1.9). It replaces the matching in the EASM import's `kusto_client.py`, which 0.11 deletes.
   - It publishes `cve` findings (`threat-exposure`), and passes open-port data to 2.10 for `exposed-management-interface` findings.
-  - It also publishes `end-of-life` findings, fed by the end-of-life data in 3.1.
+  - It also publishes `end-of-life` findings, fed by the end-of-life data in 3.1, tagged `sys2` (DSD-G Sys 1.2, B7).
 
 - **API:** `ServiceAsset`; CVE finding fields (CVSS, CWE, match confidence).
 - **FE Operator:** Network tab ports and services; CVE findings in Exposures (replacing the "SPIN Top 25" tag).
@@ -1014,7 +1156,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
   - Passive data from 2.8, and the pages Tracker already fetches over HTTPS, flag management interfaces (admin/login panels, RDP/SSH/database ports) and dev/staging hostnames.
   - Exposed management interface data can also come from 2.13 and 2.14.
 
-- **API:** `CloudEndpointAsset`, plus `cloud-storage-endpoint` and `exposed-management-interface` finding types.
+- **API:** `CloudEndpointAsset`, plus `cloud-storage-endpoint` and `exposed-management-interface` finding types. `exposed-management-interface` findings carry `sys1` (B7). Cloud endpoints carry no tag unless they dangle (`dns7`, 2.15).
 - **FE Operator:** cloud asset type, an "Exposed management interfaces" saved view, and a "Request validation" action that asks the department to confirm through its own testing (4.1).
 
 ### 2.11 Optional partner findings sources (CCCS, SSC)*
@@ -1065,6 +1207,124 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **API:** finding fields.
 - **FE Operator:** an "Exposed artifacts" saved view, and evidence in the drawer.
 - **FE Exec:** count of exposed artifacts per department.
+
+### 2.15 Dangling A/AAAA and PTR records
+
+- **Basis:** DSD-G DNS 2.2 ("Ensure that all DNS-related records point to valid and active GC resources (for example, CNAME, A and PTR records)"). `subdomain-takeover` covers CNAME and NS records only.
+- **Tags:** `dns7` (A/AAAA to a released cloud IP), `dns8` (PTR not forward-confirmed) (B7).
+- **Pipeline:**
+
+  - `dns-processor` checks each A/AAAA target against the published cloud provider ranges (AWS `ip-ranges.json`, Azure service tags, Google Cloud ranges), refreshed daily. An address in a provider range that doesn't answer the web scan, or presents a certificate for a different name, is a suspected dangling record.
+  - For IPs in GC-attributed ranges (2.3), a PTR lookup checks that the name resolves forward to the same IP.
+  - Findings publish to `scans.findings.dns-hygiene`.
+
+- **Data:** the cloud range dataset; the finding types.
+- **API:** finding fields.
+- **FE Operator:** a "DNS hygiene" saved view, and the findings in the asset's Exposures tab.
+
+### 2.16 24-hour purge clock for dangling records
+
+- **Basis:** DSD-G DNS 2.3 ("Disable or purge static DNS records for assets and services within 24 hours of decommissioning").
+- **Tag:** `dns9` (B7).
+- **Pipeline:** for open `dns5`–`dns8` findings, the lifecycle job (1.1) measures time since `firstSeen`. Past 24 hours it raises `dns9` on the same domain and publishes an event. `dns9` resolves with the dangling finding.
+- **Data:** `purgeOverdueAt` on the dangling finding.
+- **API:** `purgeOverdue` filter; a count in org rollups.
+- **FE Operator:** an "Overdue: purge within 24 hours" badge and saved view.
+- **FE Exec:** count of dangling records open more than 24 hours, per department.
+
+### 2.17 Stale SRV records
+
+- **Basis:** DSD-G DNS 2.5 ("Remove service records within 30 days of their expiration or public release").
+- **Tag:** `dns10` (B7).
+- **Pipeline:** `dns-scanner` queries a fixed list of common SRV names for each apex and mail domain, such as `_autodiscover._tcp`, `_sip._tls`, `_sipfederationtls._tcp` and `_xmpp-server._tcp`. It flags records whose target doesn't resolve, or resolves to a released cloud IP (2.15). Publicly published SRV records for directory services (`_ldap`, `_kerberos`) are recorded as informational.
+- **Data:** SRV records on the DNS result.
+- **API:** `srvRecords` on `DnsScan`.
+- **FE Operator:** an SRV section in the Email/DNS tab; findings in "DNS hygiene".
+
+### 2.18 DNSSEC algorithms and chain validation
+
+- **Basis:** DSD-G DNS 3.1.3 and 3.1.7 (validation and signing with approved algorithms), and 4.3 (ITSP.40.111).
+- **Tags:** `dns13` (chain doesn't validate), `dns14` (unapproved algorithm or key size), `dns15` (SHA-1 DS digest) (B7). Signing itself is `dns12` (2.6).
+- **Pipeline:**
+
+  - `dns-scanner` replaces `minimal_dnssec_check`, which relies on a resolver's AD flag, with its own validation: DS at the parent, then DNSKEY, then RRSIG.
+  - It records DNSKEY algorithms and key sizes, DS digest types, and RRSIG expiry.
+  - It flags RSAMD5, DSA and RSASHA1 (algorithms 1, 3, 5, 6 and 7), RSA keys below 2048 bits, SHA-1 DS digests, bogus chains, and signatures expiring within 7 days (informational).
+
+- **Data:** `dnssec {signed, validated, algorithms[], keySizes[], dsDigestTypes[], rrsigExpiry}` on the DNS result.
+- **API:** the `dnssec` object on `DnsScan`.
+- **FE Operator:** a DNSSEC section in the Email/DNS tab; DNSSEC is a Compliance control (2.6).
+
+### 2.19 Zone transfer exposure*
+
+- **Basis:** DSD-G DNS 3.1.1 ("Prohibit zone transfers to unauthorized devices").
+- **Tag:** `dns11` (B7).
+- **Gate:** a zone transfer is one standard DNS query, but it asks a department's server for its whole zone. Confirm that TBS can run it under the active-check authorization (see open items) before go-live.
+- **Pipeline:** at most one AXFR attempt per authoritative nameserver per apex per week. Record only whether the transfer succeeded and how many records came back. **Discard the zone contents immediately.** Names from a zone transfer never become discovery candidates.
+- **Data:** `zoneTransfer {nameserver, allowed, recordCount, checkedAt}`.
+- **API:** finding fields.
+- **FE Operator:** the finding names the nameserver that allows transfers.
+
+### 2.20 Unused domain registrations
+
+- **Basis:** DSD-G DNS 1.4 ("Ensure that domains are de-registered when no longer required").
+- **Tag:** `dns4`, recommended (B7). Tracker can't know whether a domain is still required, so the department decides.
+- **Pipeline:** a `services/summaries` step flags registered apexes (RDAP, 0.4) that have no web response, no MX and no subdomains in use for 180 days. Domains tagged `defensive-registration` (1.10) are excluded, since DNS 1.3 asks departments to hold them.
+- **Data:** `lastActiveAt` on the domain; the `defensive-registration` system tag.
+- **API:** a filter for de-registration candidates.
+- **FE Operator:** a "Review for de-registration" saved view, with "Keep (defensive)" and "Keep (in use)" actions that set the tag or reset the clock.
+
+### 2.21 Bilingual alias email domains
+
+- **Basis:** DSD-G Email 2.3–2.5. A department with a hyphenated bilingual domain (for example `ssc-spc.gc.ca`) "should" also create the reversed order (`spc-ssc.gc.ca`) as an alias. Departments with a single bilingual suffix are exempt (2.5).
+- **Tags:** `email1` (alias missing), `email2` (alias exists without MX, SPF, DKIM or DMARC) (B7). Both are recommended.
+- **Pipeline:** for each org's primary email domain, `dns-processor` builds the reversed domain and checks that it exists, has MX, and passes the same email checks as the primary.
+- **Data:** `primaryEmailDomain` on the organization, set by org admins and pre-filled from the domain with the most MX traffic in DMARC data.
+- **API:** the org field; finding fields.
+- **FE Operator:** the field in Org settings, and a recommended row in the Email/DNS tab.
+- **FE Exec:** a recommended-practice row on Policy compliance.
+
+### 2.22 High-availability service protection
+
+- **Basis:** DSD-G Web 3.1.2–3.1.3. Where a high-availability requirement exists, online services use DoS mitigation and a GC-approved CDN. Automatic failover between availability zones (3.1.1) can't be seen from outside and isn't scored.
+- **Tags:** `web3` (no DoS mitigation or CDN found), `web4` (CDN not on the GC-approved list) (B7).
+- **Pipeline:**
+
+  - For domains with a high-availability requirement (today's `highAvailability` flag, or criticality from 1.2), detect the edge provider from the CNAME chain, the ASN (2.3) and response headers (for example `CF-Ray`, `X-Azure-Ref`, `X-Cache`, `Via`).
+  - Compare the provider with the GC-approved CDN list (see open items).
+  - The same detection feeds compensating-control awareness in the risk score (3.2).
+
+- **Data:** `edgeProvider {name, evidence}` on the domain; the approved-CDN list as configuration.
+- **API:** fields and a filter.
+- **FE Operator:** the edge provider in the asset header, and a "High-availability protection" saved view.
+- **FE Exec:** count of high-availability services without approved protection, per department.
+
+### 2.23 Internet-exposed printers and multi-function devices
+
+- **Basis:** DSD-G Print 4.1.8 ("Disable external or non-Government of Canada network access to the multi-function device").
+- **Tag:** `prn1` (B7).
+- **Pipeline:** from the service data in 2.8, flag printing services on GC-attributed IPs and claimed hosts: IPP (631), JetDirect (9100), LPD (515), and printer web interfaces identified from banners. This item adds no scanning of its own; it inherits 2.8's sources and their gates.
+- **Ownership:** an IP with no claimed domain is attributed through 2.3, or goes to candidate review.
+- **Data:** finding fields; `role=printer` on the service asset.
+- **API:** finding fields.
+- **FE Operator:** an "Exposed printers" saved view.
+- **FE Exec:** count per department.
+
+### 2.24 Remote-access portal inventory and patch status
+
+- **Basis:** DSD-G RA 1.1 (ITSP.40.062 encryption), 2.1 (edge devices configured per ITSM.80.101) and 3.3 (patched per the Patch Management Guidance).
+- **Tags:** `ra1` (TLS below ITSP.40.062), `ra2` (version with a KEV-listed flaw, or out of support) (B7).
+- **Pipeline:**
+
+  - Classify hosts as remote-access portals from pages Tracker already fetches and from 2.8 banners. Fingerprints cover the login pages of common VPN and VDI gateways (for example Fortinet, Ivanti, Citrix, Palo Alto GlobalProtect and Cisco ASA). Tracker requests no extra paths for this.
+  - Set `role=remote-access` and record product and version in the component inventory (1.9).
+  - Apply the existing TLS checks as `ra1`, and match versions against KEV and end-of-life data (3.1) for `ra2`.
+  - Remote-access portals with KEV matches weigh heavily in the risk score (3.2).
+
+- **Data:** `role`, `product` and `version` on the asset.
+- **API:** role filter; finding fields.
+- **FE Operator:** a "Remote-access portals" saved view, with product, version and KEV status.
+- **FE Exec:** count of remote-access portals with open KEV-listed flaws, per department.
 
 ## Phase 3 — Prioritization
 
@@ -1276,7 +1536,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
   - The API enforces every permission. `can()` only controls what the UI shows.
   - Sensitive finding types (2.9) are restricted and audit-logged.
   - Privacy Impact Assessments are complete before leaked-credential data (2.9) or HackerOne researcher data (4.5) is ingested.
-  - Detection is passive except 2.13 and 2.14, which follow their guardrails. Tracker sends no exploit payloads, makes no authentication attempts, does not store retrieved file contents or secret values, and does not read or list cloud storage contents.
+  - Detection is passive except 2.13, 2.14 and 2.19, which follow their guardrails. Tracker sends no exploit payloads, makes no authentication attempts, does not store retrieved file contents or secret values, and does not read or list cloud storage contents.
   - API tokens and webhook secrets are hashed.
 
 - **Performance.**
@@ -1311,11 +1571,15 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **CCCS referral channel (2.7):** agree how lookalike referrals reach CCCS.
 - **`gc_viewer` (1.3):** whether it is a user-level flag or a TBS org affiliation.
 - **Exec targets (1.6):** compliance targets shown on exec KPIs.
-- **Authorization for active checks (2.13, 2.14):** the basis for TBS to actively probe other departments' assets, department notification and opt-out, published source IPs, the port list, and rate limits.
+- **Authorization for active checks (2.13, 2.14, 2.19):** the basis for TBS to actively probe other departments' assets, department notification and opt-out, published source IPs, the port list, and rate limits.
 - **SSO (4.7):** whether GC identity federation must replace Tracker's own login and TFA.
 - **End-of-life and fix-availability data (3.1):** the source for each dataset.
 - **CDN/WAF detection (3.2):** the detection method.
 - **Employee-created repositories (2.12):** the privacy check before go-live.
+- **Tag catalogue (B7):** who assigns new tag IDs and approves each tag's `requirementLevel`.
+- **GC-approved CDN list (2.22):** where the list is published and who maintains it.
+- **Primary email domains (2.21):** confirm each department's primary email domain, and whether the alias rule applies.
+- **Deprecated-technology fingerprints (0.15):** who maintains the header-to-version mappings as the TBS list changes.
 
 ## Verification
 
