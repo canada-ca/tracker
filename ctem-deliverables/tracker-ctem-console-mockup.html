@@ -137,7 +137,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .consolebar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg-surface); border-bottom: 2px solid var(--nav-rule); }
 .consolebar-inner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 24px; }
 .workspace { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; }
-.workspace button { border: 0; background: transparent; padding: 6px 14px; font-weight: 600; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; border-right: 1px solid var(--border-strong); }
+.workspace button { border: 0; background: transparent; padding: 3px 10px; min-height: 28px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; border-right: 1px solid var(--border-strong); }
+.workspace button svg { width: 14px; height: 14px; flex: none; }
 .workspace button:last-child { border-right: 0; }
 .workspace button:hover { background: var(--bg-hover); }
 .workspace button[aria-pressed="true"] { background: var(--btn); color: var(--btn-fg); }
