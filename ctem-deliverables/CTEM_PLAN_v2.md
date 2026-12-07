@@ -93,6 +93,7 @@ Every gap in Part A and every screen in Part C points to the work item that deli
 | 11 | **Requirement-based tag IDs** | Guidance tag IDs come from the requirement they test: the prefix names the Appendix G or H page (`dns`, `web`, `email`, `sys`, `ra`, `prn`, `atr`) and the number follows clause order. Existing `https`, `ssl`, `dmarc`, `spf` and `dkim` IDs stay | B7, 1.1, 2.1, 2.6, 2.7, 2.8, 2.10 |
 | 12 | **More Appendix G checks** | Fourteen more requirements that can be checked passively: security headers, security.txt, certificate keys, deprecated GC technology, dangling A/PTR records, the 24-hour purge rule, stale SRV records, DNSSEC algorithms, zone transfers, unused registrations, bilingual alias domains, high-availability protection, exposed printers and remote-access portals | 0.12–0.15, 2.15–2.24 |
 | 13 | **Untrusted-CA certificates** | A list of untrusted certificate authorities, kept by super admins, is matched against every certificate in the chain a domain serves. A match raises a `threat-exposure` finding that resolves when the chain no longer matches | 2.4, 2.25, 3.2, 4.6 |
+| 14 | **Tabbed and scroller views** | Data pages can render as tabs (default) or as one scrolling page. Each user sets the choice as a preference | 0.8, B3, B5, C1, C2, 1.6 |
 
 # Mandate and authority
 
@@ -388,7 +389,7 @@ Severity and status tokens each come as a `fg` / `bg` / `border` triplet.
 
 | Group    | Components                                                                                                                                                                                                                                          |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shell    | `AppShell`, `SideNav`, `TopBar`, `ScopeSwitcher`, `CommandPalette` (Ctrl+K / ⌘K), `PageHeader`, `Breadcrumbs`                                                                                                                                       |
+| Shell    | `AppShell`, `SideNav`, `TopBar`, `ScopeSwitcher`, `CommandPalette` (Ctrl+K / ⌘K), `PageHeader`, `Breadcrumbs`, `SectionLayout` (tabs or scroll, section index, lazy sections), `ViewModeToggle`                                                                                                                                    |
 | Data     | `DataTable` on `@tanstack/react-table` v8 (sorting, column visibility, row selection, sticky header, relay-cursor server pagination), `FilterBar` (chip-style, URL-synced; replaces `DomainListFilters`/`FilterList`), `SavedViews`, `DetailDrawer` |
 | Metrics  | `KpiTile` (value, delta, sparkline, target), `TrendChart` (responsive visx with a table alternative), `RankingBar`, `Heatmap`, `SeverityBadge`, `StatusPill`, `RiskScore`                                                                           |
 | Feedback | `EmptyState`, `ErrorState`, `SkeletonTable`, `useApolloToast` (replaces ~160 inline toast copies)                                                                                                                                                   |
@@ -424,7 +425,7 @@ Two layouts:
 
 - **Admin.** The Admin area includes Untrusted CAs (2.25), with the other super-admin screens.
 - **Scope switcher.** Lists the user's orgs and "All my orgs". Exec roles also get "Government of Canada".
-- **Scope in the URL** (`/o/:orgSlug/...`, `/gc/...`) so links can be shared.
+- **Scope in the URL** (`/o/:orgSlug/...`, `/gc/...`) so links can be shared. A `?view=scroll|tabbed` parameter sets the view mode for one link (B5).
 - **Exec and operator are separate route trees.** Users with both roles move between them through the sidebar.
 - **Permissions.** `app/routes.js` route config with `requires: ['org:read'|'org:admin'|'gc:read'|'super_admin']`, plus a `usePermissions()` / `can()` hook backed by one current-user query that returns roles per org.
 
@@ -444,6 +445,7 @@ Two layouts:
   - The history logic duplicated in `LandingPageSummaries.js` and `OrganizationDetails.js` becomes `useHistoricalSummaries()`.
 
 - **Feature flags.** `useFlag('exposures-v1')` replaces `ABTestWrapper`. Flags come from API config, and the "inside user" setting becomes the beta-features flag. Every new screen ships behind a flag.
+- **View mode.** Feature pages declare a sections list `{id, title, component}` and render it with `SectionLayout`. The preference comes from the current-user query, and `?view=` overrides it.
 - **TypeScript.** Allowed (`.tsx`) for new `components/ui` and `features/*` code, with no big-bang conversion.
 
 ## B6. Where today's pages go
@@ -523,6 +525,7 @@ Every finding that breaks a GC requirement carries a guidance tag whose ID comes
 - Comfortable density, large numbers, few colours.
 - Every chart has a "view as table" option.
 - Print and PDF styles for briefings.
+- Data pages offer a tabbed view and a scroller view (0.8). The choice is a per-user preference. Exec pages already read as scrolling pages, so they get the section index only, in both modes.
 - Every number drills down: GC → department → domain → derived asset.
 
 | Screen                       | Content                                                                                                                                                                                                                                        | Available on existing data                                                                    | Full version needs                                            |
@@ -539,6 +542,7 @@ Every finding that breaks a GC requirement carries a guidance tag whose ID comes
 **Design:**
 
 - Compact density, tables first.
+- Data pages offer a tabbed view and a scroller view (0.8). The choice is a per-user preference.
 - Keyboard triage: `j`/`k` to move between rows, `x` to select, `a` to assign, `e` to open, `/` to filter.
 - The detail drawer opens beside the table so operators keep their place.
 - Dark mode is first-class.
@@ -696,12 +700,13 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
   - Semantic tokens and colour mode (B3).
   - Colour codemod, plus the lint rule that bans raw colours.
   - `components/ui` (B3) and `AppShell` / `SideNav` / `TopBar` / `ScopeSwitcher` (B4).
+  - `SectionLayout` and the `ViewModeToggle` in the page header and in Profile (B3). Every page with tabs is built on `SectionLayout` from the first new screen onward.
   - Route config with `can()`; `useApolloToast`.
   - jest-axe in CI.
   - Start the feature-folder move (B5).
 
-- **API:** the current-user query returns roles per affiliated org and a `preferences { colorMode }` field.
-- **Data:** `users.preferences`.
+- **API:** the current-user query returns roles per affiliated org and a `preferences { colorMode, viewMode }` field. The update-preferences mutation accepts both.
+- **Data:** `users.preferences` gets `viewMode` (`tabbed` | `scroll`) next to `colorMode`.
 
 ### 0.9 Scanner platform health
 
@@ -926,7 +931,7 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
   - GC Overview with full web and email compliance KPIs and trends.
   - Department scorecards with ranking and heatmap (from 1.5).
   - Department detail; Policy compliance (from `ORG_NEGATIVE_FINDINGS` and `chartSummaries`).
-  - Print/PDF styles.
+  - Print/PDF styles, built on the scroller layout (0.8).
   - Exposure widgets show an "available later" empty state until 5.1.
 
 ### 1.7 Feature flags and data-driven banners
@@ -1539,7 +1544,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **Basis:** PSD 4.3.1–4.3.2. The Management Accountability Framework was replaced in June 2025 by the Risk and Compliance Process (RCP), which covers "security" and "technology" among its areas of focus. RCP is attested by deputy heads, and organizations aren't required to send it to TBS, so Tracker supplies evidence that departments can use in their attestations.
 - **Pipeline:** server-side rendering of PDF and CSV packs, plus a monthly snapshot job.
 - **API:** `generateReport(type: BRIEFING|RCP_EVIDENCE|ORG, scope, period)` returns a download URL; audit-logged. RCP evidence for an org can be generated by that org's members; GC briefing packs by `gc:read` users.
-- **FE Exec:** Reports screen with briefing pack previews.
+- **FE Exec:** Reports screen with briefing pack previews, using the scroller layout (0.8).
 - **FE Operator:** an org report pack and an RCP evidence pack in Reports.
 
 ### 5.4 Saved views, query language, dashboards, scheduled reports
@@ -1567,6 +1572,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
   - Visible focus rings.
   - Real `<table>` markup with sortable headers announced to screen readers.
   - Charts have a table alternative and a text summary.
+  - View mode works in both modes: a real heading per section, a skip link to the section index, and `role=tablist` only in tabbed mode. Shortcuts (`j`/`k`, `x`, `e`, `/`) work in both and do not clash with tab navigation.
 
 - **EN/FR.**
 
@@ -1587,6 +1593,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
   - Server-side pagination and filtering for every table; virtualize tables over 200 rows.
   - Exec aggregates are precomputed in `services/summaries`.
   - Route-level code splitting stays (`lazyWithRetry`).
+  - Scroller mode loads each section when it nears the viewport. Measure Asset detail (11 sections) in scroller mode before release.
 
 - **Frontend dependencies.** Stay on Chakra 2.8 for this overhaul and defer Chakra 3. Replace react-table v7 with `@tanstack/react-table` v8 inside `DataTable`. Upgrade framer-motion.
 
@@ -1623,6 +1630,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **GC-approved CDN list (2.22):** where the list is published and who maintains it.
 - **Primary email domains (2.21):** confirm each department's primary email domain, and whether the alias rule applies.
 - **Deprecated-technology fingerprints (0.15):** who maintains the header-to-version mappings as the TBS list changes.
+- **View mode (0.8):** which pages get the toggle, whether the default is tabbed (proposed) or follows a department setting, and whether sections default to expanded or collapsed in scroller mode.
 - **Untrusted-CA list (2.25):** who maintains the list and its source, the exact matching rule (exact O= value vs contains; subject vs issuer), default severity and confidence, whether intermediate-only evidence counts, whether untrusted-CA use breaks a GC requirement (moves the finding to gc-compliance with an `ssl` tag), and whether departments are notified when a newly added CA matches an active certificate.
 
 ## Verification
@@ -1637,7 +1645,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
   - **Data:** migration up and down tested against a copy of production data (`database-migration/`).
   - **Pipeline:** Go tests in `scanners/findings-processor` (auto-resolve, events), Python and JS service tests (`services/*/tests`, e.g. H1 sync in `services/cvd-enrollment/tests`), and NATS subject contract tests.
   - **API:** Jest suites (`cd api && npm test`) for resolvers, permission checks (including `gc:read` being read-only and `org:sensitive`) and lifecycle transitions.
-  - **FE:** Jest and Testing Library plus jest-axe in light and dark mode for every `components/ui` component and screen; tests of `can()` against role fixtures (`src/fixtures`).
+  - **FE:** Jest and Testing Library plus jest-axe in light and dark mode for every `components/ui` component and screen; tests of `can()` against role fixtures (`src/fixtures`). jest-axe also runs in tabbed and scroller mode for every page built on `SectionLayout`.
 
 - **Visual review.** A Storybook (or `/dev/ui`) catalogue of components in both themes, EN and FR.
 - **End-to-end.** Playwright against the docker-compose / skaffold stack:
@@ -1646,6 +1654,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
   - an operator searches components for a product and version range and exports the patch list;
   - an operator follows a domain's next steps on the web roadmap and sees it move a step after the fix;
   - an exec drills down GC → department → domain in read-only mode;
+  - a user switches to scroller mode, deep-links to a section, reloads, and the mode persists;
   - old URLs redirect correctly.
 
 - **Rollout.** Soak in staging, then flags for inside users, then 2–3 pilot departments and TBS, then make the new views the default. Manual screen-reader passes (NVDA and VoiceOver) on Overview, Exposures and GC Overview before each production enablement.

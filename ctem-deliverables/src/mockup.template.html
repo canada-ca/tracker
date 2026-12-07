@@ -407,6 +407,79 @@ a.rowlink:hover { text-decoration: underline; }
 .kv-grid div span { display: block; color: var(--fg-muted); font-size: 12px; }
 @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── View mode (0.8): tabs or scroller ─────────────────────── */
+html { scroll-behavior: smooth; }
+.vm-wrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vm { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; background: var(--bg-surface); }
+.vm button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--fg-muted); padding: 6px 12px; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
+.vm button + button { border-left: 1px solid var(--border-strong); }
+.vm button svg { width: 14px; height: 14px; }
+.vm button:hover { background: var(--bg-hover); color: var(--fg); }
+.vm button[aria-pressed="true"] { background: var(--fg); color: var(--bg-surface); }
+.vm button[aria-pressed="true"]::after { content: "✓"; font-size: 11px; }
+.vm button:focus-visible { position: relative; z-index: 1; }
+.vm-badge { display: inline-block; margin: 6px 0 0 10px; vertical-align: middle; font-size: 12px; color: var(--fg-muted); border: 1px dashed var(--border-strong); border-radius: 999px; padding: 2px 10px; }
+.vm-badge b { color: var(--fg); }
+.user-wrap { position: relative; display: inline-block; }
+button.user { background: transparent; color: inherit; font: inherit; cursor: pointer; }
+button.user:hover { background: var(--bg-hover); }
+.user-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 300px; max-width: calc(100vw - 24px); z-index: 40; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0, 0, 0, .22); padding: 12px 14px; display: grid; gap: 12px; }
+.user-menu[hidden] { display: none; }
+.user-menu h2 { margin: 0; font-size: 1rem; display: flex; gap: 8px; align-items: center; }
+.user-menu .note { margin: 0; }
+.um-row { display: grid; gap: 6px; }
+.um-label { font-size: 12px; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: .06em; }
+.sl { min-width: 0; }
+.sl-scroll { display: grid; grid-template-columns: minmax(0, 1fr) 220px; column-gap: 20px; align-items: start; }
+.sl-scroll > .skip-sec { grid-column: 1 / -1; }
+.sl-index { grid-column: 2; grid-row: 2; position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow-y: auto; border-left: 3px solid var(--accent); background: var(--bg-surface); padding: 10px 12px; display: grid; gap: 8px; min-width: 0; }
+.sl-sections { grid-column: 1; grid-row: 2; display: grid; gap: 22px; min-width: 0; }
+.sl-index-head { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-muted); display: flex; gap: 6px; align-items: center; }
+.sl-index ol, .sl-index-compact ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sl-index a, .sl-index-compact a { display: block; padding: 4px 8px; border-left: 3px solid transparent; color: var(--fg-muted); text-decoration: none; font-size: 13px; }
+.sl-index a:hover, .sl-index-compact a:hover { color: var(--fg); background: var(--bg-hover); }
+.sl-index a[aria-current="true"], .sl-index-compact a[aria-current="true"] { color: var(--fg); font-weight: 700; border-left-color: var(--accent); background: var(--accent-soft); }
+.sl-index a[aria-current="true"]::before, .sl-index-compact a[aria-current="true"]::before { content: "▸ "; }
+.sl-index-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.sl-index .note { margin: 0; }
+.sl-sec { scroll-margin-top: 72px; min-width: 0; }
+.sl-sec-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 2px solid var(--border-strong); padding-bottom: 6px; margin-bottom: 12px; }
+.sl-sec-head h2 { margin: 0; font-size: 1.2rem; }
+.sl-sec-head .count { font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 0 6px; }
+.sl-toggle { margin-left: auto; }
+.sl-sec-body[hidden] { display: none; }
+.sl-skel { display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius); min-height: 150px; align-content: start; }
+.sl-skel i { display: block; height: 14px; border-radius: 4px; background: linear-gradient(90deg, var(--bg-subtle), var(--border), var(--bg-subtle)); background-size: 200% 100%; animation: sl-shimmer 1.2s linear infinite; }
+.sl-skel i:nth-child(2) { width: 80%; }
+.sl-skel i:nth-child(3) { width: 55%; }
+@keyframes sl-shimmer { to { background-position: -200% 0; } }
+.panel-head h3 { font-size: 1rem; margin: 0; }
+.sl-index-compact { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 0 0 16px; }
+.sl-index-compact ol { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+.sec-target { scroll-margin-top: 120px; }
+@media (min-width: 1101px) { .sl-index-compact { position: sticky; top: 62px; z-index: 6; } }
+@media (max-width: 1100px) {
+  .sl-scroll { grid-template-columns: minmax(0, 1fr); }
+  .sl-index, .sl-sections { grid-column: 1; }
+  .sl-index { grid-row: 2; position: static; max-height: none; margin-bottom: 16px; }
+  .sl-sections { grid-row: 3; }
+  .sl-index ol { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+}
+@media (max-width: 1500px) { .sl-sections .grid.cols-2, .sl-sections .grid.cols-2e { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .sl-skel i { animation: none; } }
+@media print {
+  .gcbar, .consolebar, .sidenav, footer.site, .skip, .vm-wrap, .sl-index, .sl-index-compact, .sl-toggle, .scrim, .drawer, .toast, .ro-banner, .user-menu { display: none !important; }
+  .shell { display: block; }
+  main { padding: 0; }
+  .sl-scroll { display: block; }
+  .sl-sec-body[hidden] { display: block !important; }
+  .sl-skel { display: none; }
+  .sl-sec, .panel, .kpi { break-inside: avoid-page; }
+  .sl-sec-head { break-after: avoid; }
+  .sl-sections { gap: 14px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 </style>
 </head>
 <body>
@@ -441,6 +514,9 @@ a.rowlink:hover { text-decoration: underline; }
   <symbol id="i-tag" viewBox="0 0 16 16"><path d="M2 2h6l6 6-6 6-6-6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.3" cy="5.3" r="1.2" fill="currentColor"/></symbol>
   <symbol id="i-cpu" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-cog" viewBox="0 0 10 10"><circle cx="5" cy="5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 .8v1.4M5 7.8v1.4M.8 5h1.4M7.8 5h1.4M2 2l1 1M7 7l1 1M2 8l1-1M7 3l1-1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-tabs" viewBox="0 0 16 16"><path d="M1.8 5.2h4.2V3h4.4l.8 2.2h3.2v7.8H1.8z M1.8 5.2h12.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 16 16"><rect x="2.5" y="1.8" width="11" height="3.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="6.6" width="11" height="3.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 12.5h11M2.5 14.3h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.2 1.2M11.4 11.4l1.2 1.2M3.4 12.6l1.2-1.2M11.4 4.6l1.2-1.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
 </svg>
 
 <a class="skip" href="#main">Skip to main content</a>
@@ -486,7 +562,17 @@ a.rowlink:hover { text-decoration: underline; }
       </label>
       <button class="btn btn-white btn-icon bell" type="button" aria-label="Notifications, 3 unread" data-toast="3 unread: SLA breach on F-10482, new candidate stats-beta.hc-sc.gc.ca, weekly discovery finished."><svg><use href="#i-bell"/></svg><span class="dot"></span></button>
       <button class="btn btn-white btn-icon" type="button" id="theme" aria-label="Toggle colour mode"><svg><use href="#i-moon"/></svg></button>
-      <span class="user"><span class="avatar">JL</span><span class="role-chip" id="role-chip">SUPER ADMIN</span></span>
+      <span class="user-wrap">
+        <button type="button" class="user" id="user-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="user-menu" aria-label="Profile settings"><span class="avatar">JL</span><span class="role-chip" id="role-chip">SUPER ADMIN</span><span aria-hidden="true">▾</span></button>
+        <div class="user-menu" id="user-menu" role="dialog" aria-label="Profile settings" hidden>
+          <h2>Profile <span class="wi">0.8</span></h2>
+          <div class="um-row"><span class="um-label" id="um-colour">Colour mode</span>
+            <span class="vm" role="group" aria-labelledby="um-colour"><button type="button" data-theme-set="light" aria-pressed="true"><svg aria-hidden="true"><use href="#i-sun"/></svg>Light</button><button type="button" data-theme-set="dark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-moon"/></svg>Dark</button></span></div>
+          <div class="um-row"><span class="um-label" id="um-view">View mode</span>
+            <span class="vm" role="group" aria-labelledby="um-view"><button type="button" data-vm="tabbed" aria-pressed="true"><svg aria-hidden="true"><use href="#i-tabs"/></svg>Tabs</button><button type="button" data-vm="scroll" aria-pressed="false"><svg aria-hidden="true"><use href="#i-scroll"/></svg>Scroll</button></span></div>
+          <p class="note">Saved as your preference. A <span class="mono">?view=</span> link overrides it for one visit. Print always uses Scroll.</p>
+        </div>
+      </span>
     </div>
   </div>
 </div>
@@ -1057,7 +1143,10 @@ a.rowlink:hover { text-decoration: underline; }
   const stack = (mix, label) => `<div class="stack" role="img" aria-label="${esc(label)}: ${mix.map((v, i) => `${['Step 1', 'Step 2', 'Step 3', 'Step 4'][i]} ${v}%`).join(', ')}">${mix.map((v, i) => `<span class="s${i + 1}" style="width:${v}%" title="${v}%"></span>`).join('')}</div>`;
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const crumbs = (...parts) => `<div class="crumbs">${parts.map((p) => `<span>${p}</span>`).join('›')}</div>`;
-  const pageHead = (title, lede, actions = '') => `<div class="page-head"><div><h1>${title}</h1><p>${lede}</p></div>${actions ? `<div class="actions">${actions}</div>` : ''}</div>`;
+  const pageHead = (title, lede, actions = '') => {
+    const lay = LAYOUT_PAGES.has(current);
+    return `<div class="page-head"><div><h1>${title}</h1>${lay ? viewBadge() : ''}<p>${lede}</p></div>${actions || lay ? `<div class="actions">${actions}${lay ? viewToggle() : ''}</div>` : ''}</div>`;
+  };
   const kpi = (label, value, unit, foot, target, w) => `<div class="kpi"><div class="kpi-label">${label} ${wi(w)}</div><div class="kpi-value">${value}<small>${unit}</small></div>${target ? `<div class="target"><span style="width:${value}%"></span><i style="left:${target}%"></i></div>` : ''}<div class="kpi-foot">${foot}</div></div>`;
   const panel = (title, body, { w = '', right = '', flush = false } = {}) => `<div class="panel"><div class="panel-head"><h2>${title}</h2>${w}${right ? `<div class="right">${right}</div>` : ''}</div>${flush ? body : `<div class="panel-body">${body}</div>`}</div>`;
   const toast = (msg) => { const el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (el.hidden = true), 3200); };
@@ -1225,18 +1314,18 @@ a.rowlink:hover { text-decoration: underline; }
       `<div class="kpis">
         ${kpi('Fully web-compliant', pct(org.web[3], org.total), '%', `${org.web[3]} of ${org.total.toLocaleString('en-CA')} domains · target 90%`, 90, '1.8')}
         ${kpi('Fully email-compliant', pct(org.mail[3], org.total), '%', `${org.mail[3]} of ${org.total.toLocaleString('en-CA')} domains · target 90%`, 90, '1.4')}
-      </div>
-      ${panel('Web roadmap', stepper(WEB_STEPS, WEB_STEP_HELP, org.web, org.total) + '<h3 style="margin:16px 0 8px;font-size:.95rem">Next steps</h3>' + nextStepsTable(org.webNext),
-        { w: wi('1.8'), right: '<span class="muted mini">domains.webPhase · proposed steps, to confirm</span>' })}
-      <div style="margin-top:16px">${panel('Email roadmap (DMARC phases)', stepper(MAIL_STEPS, MAIL_STEP_HELP, org.mail, org.total) + '<h3 style="margin:16px 0 8px;font-size:.95rem">Next steps</h3>' + nextStepsTable(org.mailNext),
-        { w: wi('1.4'), right: '<span class="muted mini">DmarcPhaseStepper · domains.phase</span>' })}</div>
-      <div class="grid cols-2e" style="margin-top:16px">
-        ${panel('Domains furthest from full compliance', `<div class="tbl-wrap"><table><thead><tr><th>Domain</th><th>Web step</th><th>Email step</th><th>Next step blocked by</th></tr></thead><tbody>${domains.filter((d) => d.web < 3 || d.mail < 3).sort((a, b) => (a.web + a.mail) - (b.web + b.mail)).slice(0, 6).map((d) =>
-          `<tr><td>${domainLink(d.name)}</td><td>${stepBadge(WEB_STEPS, d.web)}</td><td>${stepBadge(MAIL_STEPS, d.mail)}</td><td class="mono mini">${nextTagsFor(d).join(' · ')}</td></tr>`).join('')}</tbody></table></div>`, { w: wi('1.8'), flush: true })}
-        ${panel('Control-by-control breakdown', `<div class="rank">${controls.map(([nm, v]) =>
+      </div>` +
+      sectionLayout('compliance', [
+        { id: 'web', title: 'Web roadmap', wi: '1.8', render: () => `${panel('Web roadmap', stepper(WEB_STEPS, WEB_STEP_HELP, org.web, org.total) + '<h3 style="margin:16px 0 8px;font-size:.95rem">Next steps</h3>' + nextStepsTable(org.webNext),
+        { w: wi('1.8'), right: '<span class="muted mini">domains.webPhase · proposed steps, to confirm</span>' })}` },
+        { id: 'email', title: 'Email roadmap (DMARC phases)', wi: '1.4', render: () => `${panel('Email roadmap (DMARC phases)', stepper(MAIL_STEPS, MAIL_STEP_HELP, org.mail, org.total) + '<h3 style="margin:16px 0 8px;font-size:.95rem">Next steps</h3>' + nextStepsTable(org.mailNext),
+        { w: wi('1.4'), right: '<span class="muted mini">DmarcPhaseStepper · domains.phase</span>' })}` },
+        { id: 'furthest', title: 'Domains furthest from full compliance', wi: '1.8', render: () => `${panel('Domains furthest from full compliance', `<div class="tbl-wrap"><table><thead><tr><th>Domain</th><th>Web step</th><th>Email step</th><th>Next step blocked by</th></tr></thead><tbody>${domains.filter((d) => d.web < 3 || d.mail < 3).sort((a, b) => (a.web + a.mail) - (b.web + b.mail)).slice(0, 6).map((d) =>
+          `<tr><td>${domainLink(d.name)}</td><td>${stepBadge(WEB_STEPS, d.web)}</td><td>${stepBadge(MAIL_STEPS, d.mail)}</td><td class="mono mini">${nextTagsFor(d).join(' · ')}</td></tr>`).join('')}</tbody></table></div>`, { w: wi('1.8'), flush: true })}` },
+        { id: 'controls', title: 'Control-by-control breakdown', wi: '1.4', render: () => `${panel('Control-by-control breakdown', `<div class="rank">${controls.map(([nm, v]) =>
           `<div class="rank-row"><span class="name">${nm}</span><span class="track" title="${v}%"><span style="width:${v}%;background:${v >= 90 ? 'var(--chart-1)' : 'var(--chart-2)'}"></span></span><span class="num r">${v.toFixed(0)}%</span></div>`).join('')}</div>
-          <p class="note" style="margin:10px 0 0">Per-control pass rates stay as the breakdown under the two headline measures.</p>`, { w: wi('1.4') })}
-      </div>`;
+          <p class="note" style="margin:10px 0 0">Per-control pass rates stay as the breakdown under the two headline measures.</p>`, { w: wi('1.4') })}` },
+      ]);
   }
   function nextTagsFor(d) {
     const out = [];
@@ -1256,16 +1345,15 @@ a.rowlink:hover { text-decoration: underline; }
     return crumbs('Operator', esc(scope), 'Assets') +
       pageHead('Assets', `Every asset starts from a GC domain. Derived assets (IPs, certificates, services, components, cloud endpoints, lookalikes, repositories) inherit org, scope and reachability from the domains that link to them. ${wi('1.1')}`,
         '<button class="btn btn-white" type="button" data-toast="Exported domain inventory to CSV (mockup).">Export CSV</button>') +
-      `<div class="tabs" role="tablist" id="asset-tabs">${tabs.map(([k, l, c]) => `<button type="button" role="tab" data-atab="${k}" aria-selected="${assetTab === k}">${l}<span class="count">${c}</span></button>`).join('')}</div>
-      <div id="asset-pane">${assetPane()}</div>`;
+      sectionLayout('assets', tabs.map(([k, l, c]) => ({ id: k, title: l, count: c, wi: k === 'domains' ? '1.1' : k === 'candidates' ? '2.1' : derived[k].wi, render: () => assetPane(k) })));
   }
-  function assetPane() {
-    if (assetTab === 'domains') return domainsTable();
-    if (assetTab === 'candidates') return candidatesPane();
-    const d = derived[assetTab];
-    return `<div class="panel"><div class="panel-head"><h2>${d.label}</h2>${wi(d.wi)}<div class="right muted mini">domainAssets(type=${assetTab}) · each row lists its source domains</div></div>
+  function assetPane(tab) {
+    if (tab === 'domains') return domainsTable();
+    if (tab === 'candidates') return candidatesPane();
+    const d = derived[tab];
+    return `<div class="panel"><div class="panel-head"><h2>${d.label}</h2>${wi(d.wi)}<div class="right muted mini">domainAssets(type=${tab}) · each row lists its source domains</div></div>
       <div class="tbl-wrap"><table><thead><tr>${d.cols.map((c) => `<th>${c}</th>`).join('')}<th>Source domains (relation)</th><th>Source</th><th>First seen</th><th>Last seen</th></tr></thead><tbody>${d.rows.map(([a, b, c, src, det, first, last]) =>
-        `<tr><td class="mono">${esc(a)}</td><td>${esc(b)}</td><td>${c === 'public' || c === 'internal' ? reachPill(c) : assetTab === 'certificate' ? certPill(c) : esc(c)}</td>
+        `<tr><td class="mono">${esc(a)}</td><td>${esc(b)}</td><td>${c === 'public' || c === 'internal' ? reachPill(c) : tab === 'certificate' ? certPill(c) : esc(c)}</td>
         <td class="wrap">${src.map(([dn, rel]) => `${domainLink(dn)} <span class="muted mini">${esc(rel)}</span>`).join('<br>')}</td><td class="mono muted">${esc(det)}</td><td class="muted">${first}</td><td class="muted">${last}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
   // Certificate status pill: icon and text, never colour alone.
@@ -1310,55 +1398,54 @@ a.rowlink:hover { text-decoration: underline; }
 
   // ───────── Operator · Asset detail ─────────
   let assetName = 'forms.hc-sc.gc.ca', detailTab = 'overview';
-  const DETAIL_TABS = [['overview', 'Overview'], ['roadmap', 'Compliance roadmap'], ['exposures', 'Exposures'], ['web', 'Web/TLS'], ['email', 'Email/DNS'], ['components', 'Components'], ['certs', 'Certificates'], ['network', 'Network'], ['whois', 'Registration (WHOIS)'], ['dmarc', 'DMARC'], ['history', 'History']];
+  const DETAIL_TABS = [['overview', 'Overview'], ['roadmap', 'Compliance roadmap'], ['exposures', 'Exposures'], ['web', 'Web/TLS'], ['email', 'Email/DNS'], ['components', 'Components'], ['certificates', 'Certificates'], ['network', 'Network'], ['registration', 'Registration (WHOIS)'], ['dmarc', 'DMARC'], ['history', 'History']];
   function viewOpAsset(scope) {
     const d = domainByName[assetName];
     return crumbs('Operator', esc(scope), '<a href="#op-assets">Assets</a>', `<span class="mono">${esc(d.name)}</span>`) +
-      `<div class="page-head"><div><h1 class="mono">${esc(d.name)}</h1>
+      `<div class="page-head"><div><h1 class="mono">${esc(d.name)}</h1>${viewBadge()}
         <div class="hdr-meta"><span>Risk ${riskCell(d.risk)}</span><span>Criticality <b>Tier ${d.crit}</b></span><span>Owner <b>${d.owner ? esc(d.owner) : 'Unset'}</b></span><span>Asset state <b>${d.state.join(' · ')}</b></span><span>${reachPill(d.reach)} ${wi('1.2')}</span><span>${tagsGrouped(d.tags)}</span></div></div>
-        <div class="actions"><button class="btn btn-white mutating" type="button" data-toast="Rescan requested (mockup).">Rescan</button><button class="btn btn-white" type="button">${d.watched ? 'Watching' : 'Watch'}</button></div></div>
-      <div class="tabs" role="tablist" id="detail-tabs">${DETAIL_TABS.map(([k, l]) => `<button type="button" role="tab" data-dtab="${k}" aria-selected="${detailTab === k}">${l}</button>`).join('')}</div>
-      <div id="detail-pane">${detailPane(d)}</div>`;
+        <div class="actions"><button class="btn btn-white mutating" type="button" data-toast="Rescan requested (mockup).">Rescan</button><button class="btn btn-white" type="button">${d.watched ? 'Watching' : 'Watch'}</button>${viewToggle()}</div></div>` +
+      sectionLayout('asset', DETAIL_TABS.map(([k, l]) => ({ id: k, title: l, render: () => detailPane(domainByName[assetName], k) })));
   }
-  function detailPane(d) {
+  function detailPane(d, tab) {
     const comps = derived.component.rows.filter((r) => r[3].some(([dn]) => dn === d.name));
     const finds = exposures.filter((e) => e.asset === d.name);
-    if (detailTab === 'overview') return `<div class="grid cols-2">
+    if (tab === 'overview') return `<div class="grid cols-2">
       ${panel('Summary', `<div class="kv-grid"><div><span>Web roadmap</span>${stepBadge(WEB_STEPS, d.web)}</div><div><span>Email roadmap</span>${stepBadge(MAIL_STEPS, d.mail)}</div><div><span>Open findings</span>${finds.length}</div><div><span>Components</span>${comps.length}</div><div><span>Last scan</span>${d.scan}</div><div><span>Reachability source</span>${d.reachNote ? esc(d.reachNote) : 'system (dns-processor)'}</div></div>`)}
       ${panel('Derived assets', `<ul class="list">${Object.entries(derived).flatMap(([k, v]) => v.rows.filter((r) => r[3].some(([dn]) => dn === d.name)).map((r) => `<li><span class="badge">${k}</span><span class="grow mono">${esc(r[0])}</span><span class="muted mini">${esc(r[3].find(([dn]) => dn === d.name)[1])}</span></li>`)).join('') || '<li class="muted">None recorded</li>'}</ul>`, { w: wi('1.1') })}
     </div>`;
-    if (detailTab === 'roadmap') return panel('Web roadmap', stepper(WEB_STEPS, WEB_STEP_HELP, null, 0, d.web), { w: wi('1.8') }) +
+    if (tab === 'roadmap') return panel('Web roadmap', stepper(WEB_STEPS, WEB_STEP_HELP, null, 0, d.web), { w: wi('1.8') }) +
       `<div style="margin-top:16px">${panel('Email roadmap (DMARC phases)', stepper(MAIL_STEPS, MAIL_STEP_HELP, null, 0, d.mail), { w: wi('1.4') })}</div>
       <div style="margin-top:16px">${panel('Next steps for this domain', nextTagsFor(d).length ? `<ul class="list">${nextTagsFor(d).map((g) => {
         const hit = [...org.webNext, ...org.mailNext].find((r) => r[1] === g);
         return `<li><span class="badge">${hit ? hit[0] : ''}</span><span class="grow"><span class="mono">${g}</span> ${hit ? esc(hit[2]) : ''}</span><a href="#">Guidance (canada.ca)</a></li>`;
       }).join('')}</ul>` : '<p class="muted" style="margin:0">Fully web- and email-compliant.</p>', { w: wi('1.8') })}</div>`;
-    if (detailTab === 'exposures') return panel('Findings on this domain and its derived assets', `<div class="tbl-wrap"><table><thead><tr><th>Risk</th><th>Category</th><th>Finding</th><th>Derived asset</th><th>Status</th></tr></thead><tbody>${finds.map((e) =>
+    if (tab === 'exposures') return panel('Findings on this domain and its derived assets', `<div class="tbl-wrap"><table><thead><tr><th>Risk</th><th>Category</th><th>Finding</th><th>Derived asset</th><th>Status</th></tr></thead><tbody>${finds.map((e) =>
       `<tr class="clickable" data-open="${e.id}"><td>${riskCell(e.risk)}</td><td>${catBadge(e.cat)}</td><td class="wrap">${esc(e.title)}</td><td class="mono muted">${esc(e.sub || '—')}</td><td>${statusPill(e.status)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No open findings.</td></tr>'}</tbody></table></div>`, { w: wi('1.1'), flush: true });
-    if (detailTab === 'components') return panel('Components (runs_component)', `<div class="tbl-wrap"><table><thead><tr><th>Product</th><th>Version</th><th>CPE</th><th>Evidence</th><th>First seen</th><th>Last seen</th></tr></thead><tbody>${comps.map((r) =>
+    if (tab === 'components') return panel('Components (runs_component)', `<div class="tbl-wrap"><table><thead><tr><th>Product</th><th>Version</th><th>CPE</th><th>Evidence</th><th>First seen</th><th>Last seen</th></tr></thead><tbody>${comps.map((r) =>
       `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="mono mini">${esc(r[2])}</td><td class="muted mini">response header (passive)</td><td class="muted">${r[5]}</td><td class="muted">${r[6]}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No component identified. Coverage is reported per org.</td></tr>'}</tbody></table></div>`, { w: wi('1.9'), right: '<a href="#op-components">Patch-list search</a>', flush: true });
     const linked = (type) => derived[type].rows.filter((r) => r[3].some(([dn]) => dn === d.name));
     const checks = (rows) => table(['Check', 'Result', 'Observed', 'Guidance tag'], rows.map(([c, k, obs, tag]) => `<tr><td>${c}</td><td>${ctlPill(d.ctl[k])}</td><td class="mono mini wrap">${esc(obs)}</td><td class="mono mini">${d.ctl[k] === 'pass' ? '<span class="muted">—</span>' : tag}</td></tr>`));
     const ok = (k, yes, no) => d.ctl[k] === 'pass' ? yes : no;
-    if (detailTab === 'web') return panel('Web and TLS', checks([
+    if (tab === 'web') return panel('Web and TLS', checks([
       ['HTTPS', 'https', ok('https', 'HTTPS on 443, valid chain', 'No HTTPS endpoint'), 'https2'],
       ['HSTS', 'hsts', ok('hsts', 'max-age=31536000; includeSubDomains', 'No Strict-Transport-Security header'), 'hsts2'],
       ['TLS protocols', 'tls', ok('tls', 'TLSv1.2, TLSv1.3', 'TLSv1.0, TLSv1.1, TLSv1.2'), 'ssl5'],
       ['Certificate', 'cert', d.ctl.cert === 'warn' ? 'Valid, expires in 9 days' : ok('cert', 'Valid, chain complete', 'No certificate presented'), 'https3'],
     ]) + `<div class="panel-body note">From the daily web scan ${esc(d.scan)}. Re-hosts the existing <span class="mono">guidance/*</span> web components.</div>`, { w: wi('1.4'), right: '<span class="muted mini">webScan</span>', flush: true });
-    if (detailTab === 'email') return panel('Email and DNS', checks([
+    if (tab === 'email') return panel('Email and DNS', checks([
       ['SPF', 'spf', ok('spf', 'v=spf1 include:spf.protection.outlook.com include:amazonses.com -all', 'v=spf1 ?all (neutral)'), 'spf2'],
       ['DKIM', 'dkim', ok('dkim', 'selector1 · RSA 2048', 'selector1 · RSA 1024'), 'dkim6'],
       ['DMARC', 'dmarc', ok('dmarc', `v=DMARC1; ${(dmarcStats[d.name] || [, , , , 'p=none'])[4]}; rua=mailto:dmarc@cyber.gc.ca`, 'No _dmarc record'), 'dmarc2'],
     ]) + `<div class="panel-body"><dl class="kv"><dt>NS</dt><dd class="mono">ns1.hc-sc.gc.ca · ns2.hc-sc.gc.ca</dd><dt>MX</dt><dd class="mono">${d.ctl.spf === 'pass' ? 'hcsc-gc-ca.mail.protection.outlook.com' : 'none'}</dd><dt>DNSSEC</dt><dd>Not signed</dd></dl></div>`, { w: wi('1.4'), right: '<span class="muted mini">dnsScan</span>', flush: true });
-    if (detailTab === 'certs') return panel('Certificates (presents_certificate)', table(['SHA-256', 'Issuer · expires', 'Status', 'First seen', 'Last seen'], linked('certificate').map((r) =>
+    if (tab === 'certificates') return panel('Certificates (presents_certificate)', table(['SHA-256', 'Issuer · expires', 'Status', 'First seen', 'Last seen'], linked('certificate').map((r) =>
       `<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${certPill(r[2])}</td><td class="muted">${r[5]}</td><td class="muted">${r[6]}</td></tr>`),
       d.ctl.cert === 'fail' ? 'No certificate presented.' : 'Certificate seen in the web scan; not yet in the certificate inventory.'), { w: wi('2.4'), flush: true });
-    if (detailTab === 'network') return panel('IPs (resolves_to)', table(['IP', 'ASN / network', 'Reachability', 'Last seen'], linked('ip').map((r) => `<tr><td class="mono">${r[0]}</td><td>${esc(r[1])}</td><td>${reachPill(r[2])}</td><td class="muted">${r[6]}</td></tr>`), 'No resolved IP recorded.'), { w: wi('2.3'), flush: true }) +
+    if (tab === 'network') return panel('IPs (resolves_to)', table(['IP', 'ASN / network', 'Reachability', 'Last seen'], linked('ip').map((r) => `<tr><td class="mono">${r[0]}</td><td>${esc(r[1])}</td><td>${reachPill(r[2])}</td><td class="muted">${r[6]}</td></tr>`), 'No resolved IP recorded.'), { w: wi('2.3'), flush: true }) +
       `<div style="margin-top:16px">${panel('Ports and services', table(['ip:port', 'Banner', 'Product', 'Last seen'], derived.service.rows.filter((r) => linked('ip').some((ip) => r[0].startsWith(ip[0] + ':'))).map((r) => `<tr><td class="mono">${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="muted">${r[6]}</td></tr>`), 'No open ports recorded, or the org opted out of port scanning.'), { w: wi('2.13'), flush: true })}</div>`;
-    if (detailTab === 'whois') return panel('Registration (RDAP)', `<dl class="kv"><dt>Registered domain</dt><dd class="mono">hc-sc.gc.ca</dd><dt>Registry</dt><dd>gc.ca (Government of Canada, administered by SSC)</dd><dt>Registrant</dt><dd>Health Canada</dd><dt>Created</dt><dd>12 Jun 1998</dd><dt>Name servers</dt><dd class="mono">ns1.hc-sc.gc.ca · ns2.hc-sc.gc.ca</dd><dt>Last lookup</dt><dd>${esc(d.scan)}</dd></dl>
+    if (tab === 'registration') return panel('Registration (RDAP)', `<dl class="kv"><dt>Registered domain</dt><dd class="mono">hc-sc.gc.ca</dd><dt>Registry</dt><dd>gc.ca (Government of Canada, administered by SSC)</dd><dt>Registrant</dt><dd>Health Canada</dd><dt>Created</dt><dd>12 Jun 1998</dd><dt>Name servers</dt><dd class="mono">ns1.hc-sc.gc.ca · ns2.hc-sc.gc.ca</dd><dt>Last lookup</dt><dd>${esc(d.scan)}</dd></dl>
       <p class="note" style="margin:10px 0 0">Subdomains inherit the registration of their gc.ca parent.</p>`, { w: wi('0.4') });
-    if (detailTab === 'dmarc') {
+    if (tab === 'dmarc') {
       const st = dmarcStats[d.name];
       if (!st || !st[3]) return panel('DMARC', `<p style="margin:0">No DMARC aggregate reports for this domain.${d.ctl.dmarc === 'fail' ? ' Publish a DMARC record with rua=mailto:dmarc@cyber.gc.ca to start receiving them.' : ''}</p>`, { w: wi('1.4') });
       return `<div class="kpis">${kpi('DMARC pass', st[0], '%', '30 days')}${kpi('SPF aligned', st[1], '%', '30 days')}${kpi('DKIM aligned', st[2], '%', '30 days')}${kpi('Messages', st[3].toLocaleString('en-CA'), '', st[4])}</div>` +
@@ -1604,14 +1691,6 @@ a.rowlink:hover { text-decoration: underline; }
   const pill = (cls, icon, text) => `<span class="pill ${cls}"><svg><use href="#${icon}"/></svg>${esc(text)}</span>`;
   const onOff = (on) => on ? pill('st-pass', 'i-check', 'On') : pill('st-unknown', 'i-circle', 'Off');
   const table = (head, rows, empty = 'Nothing to show.') => `<div class="tbl-wrap"><table><thead><tr>${head.map((h) => `<th${h.startsWith('>') ? ' class="r"' : ''}>${h.replace(/^>/, '')}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="muted">${empty}</td></tr>`}</tbody></table></div>`;
-  const tabBar = (id, key, tabs, selected) => `<div class="tabs" role="tablist" id="${id}">${tabs.map(([k, l, c]) => `<button type="button" role="tab" data-${key}="${k}" aria-selected="${selected === k}">${l}${c != null ? `<span class="count">${c}</span>` : ''}</button>`).join('')}</div>`;
-  function bindTabs(id, key, onSelect) {
-    $(`#${id}`).addEventListener('click', (ev) => {
-      const b = ev.target.closest(`[data-${key}]`); if (!b) return;
-      $$(`#${id} [data-${key}]`).forEach((x) => x.setAttribute('aria-selected', x === b));
-      onSelect(b.dataset[key]); applyRole();
-    });
-  }
   const findingCell = (id) => { const e = exposures.find((x) => x.id === id); return `<td class="wrap"><span class="mono">${id}</span>${e ? `<div class="muted mini">${esc(e.title)}</div>` : ''}</td>`; };
 
   // ───────── Operator · Email / DMARC ─────────
@@ -1659,30 +1738,31 @@ a.rowlink:hover { text-decoration: underline; }
     return crumbs('Operator', esc(scope), 'Validation') +
       pageHead('Validation', `Is it real, and is it fixed? On-demand rescans with live status, open validation requests, and evidence recorded from departmental, SSC, CCCS and HackerOne testing. ${wi('0.5')} ${wi('4.1')}`,
         '<button class="btn btn-white mutating" type="button" data-toast="Validation requested from the Health Canada security lead (mockup).">Request validation</button><button class="btn btn-primary mutating" type="button" data-toast="Record validation opens the evidence form (mockup).">Record validation</button>') +
-      `${panel('Rescan requests', `<div class="filterbar mutating"><div class="form-row" style="flex:1">
+      sectionLayout('validation', [
+        { id: 'rescans', title: 'Rescan requests', wi: '0.5', after: bindValidation, render: () => `${panel('Rescan requests', `<div class="filterbar mutating"><div class="form-row" style="flex:1">
           <div class="field"><label for="rs-domain">Domain</label><select id="rs-domain">${domains.map((d) => `<option>${esc(d.name)}</option>`).join('')}</select></div>
           <div class="field" style="flex:0 1 140px"><label for="rs-type">scanType</label><select id="rs-type"><option>WEB</option><option>DNS</option></select></div>
           <button class="btn btn-primary" type="button" id="rs-go">Request rescan</button></div>
           <span class="muted mini">One pending request per domain and scan type (30-minute guard) · per-user and per-org rate limits</span></div>
-        <div class="tbl-wrap"><table><thead><tr><th>Domain</th><th>scanType</th><th>Requested by</th><th>Requested</th><th>Status</th></tr></thead><tbody id="rs-body"></tbody></table></div>`, { w: wi('0.5'), right: '<span class="muted mini">scans.requests_priority · live status subscription</span>', flush: true })}
-      <div class="grid cols-2e" style="margin-top:16px">
-        ${panel('Open validation requests', table(['Finding', 'Requested by', 'Sent to', 'Requested', 'State'], validationRequests.map(([id, by, to, when, st]) =>
-          `<tr class="clickable" data-open="${id}">${findingCell(id)}<td>${esc(by)}</td><td class="wrap mini">${esc(to)}</td><td class="muted">${when}</td><td>${pill('st-warn', 'i-clock', st)}</td></tr>`)), { w: wi('4.1'), flush: true })}
-        ${panel('Evidence sources', `<ul class="list">
+        <div class="tbl-wrap"><table><thead><tr><th>Domain</th><th>scanType</th><th>Requested by</th><th>Requested</th><th>Status</th></tr></thead><tbody id="rs-body"></tbody></table></div>`, { w: wi('0.5'), right: '<span class="muted mini">scans.requests_priority · live status subscription</span>', flush: true })}` },
+        { id: 'requests', title: 'Open validation requests', wi: '4.1', render: () => `${panel('Open validation requests', table(['Finding', 'Requested by', 'Sent to', 'Requested', 'State'], validationRequests.map(([id, by, to, when, st]) =>
+          `<tr class="clickable" data-open="${id}">${findingCell(id)}<td>${esc(by)}</td><td class="wrap mini">${esc(to)}</td><td class="muted">${when}</td><td>${pill('st-warn', 'i-clock', st)}</td></tr>`)), { w: wi('4.1'), flush: true })}` },
+        { id: 'sources', title: 'Evidence sources', wi: '4.1', render: () => `${panel('Evidence sources', `<ul class="list">
           <li><span class="badge">department</span><span class="grow">Retests and internal assessments. Unclassified attachments allowed.</span></li>
           <li><span class="badge">ssc</span><span class="grow">Vulnerability scans and penetration tests. Protected B: reference only.</span></li>
           <li><span class="badge">cccs</span><span class="grow">Assessments and advisories. Protected B: reference only.</span></li>
           <li><span class="badge">hackerone</span><span class="grow">Researcher-validated reports, linked by report ID. ${wi('4.5')}</span></li></ul>
-          <p class="note" style="margin:8px 0 0">A <b>fixed</b> result triggers a Tracker rescan so the passive checks confirm closure.</p>`, { w: wi('4.1') })}
-      </div>
-      <div style="margin-top:16px">${panel('Recorded validation evidence', table(['Finding', 'Source', 'Result', 'Evidence', 'Tested', 'Recorded by'], validationEvidence.map(([id, src, res, ev, when, by, ref]) =>
+          <p class="note" style="margin:8px 0 0">A <b>fixed</b> result triggers a Tracker rescan so the passive checks confirm closure.</p>`, { w: wi('4.1') })}` },
+        { id: 'evidence', title: 'Recorded validation evidence', wi: '4.1', render: () => `${panel('Recorded validation evidence', table(['Finding', 'Source', 'Result', 'Evidence', 'Tested', 'Recorded by'], validationEvidence.map(([id, src, res, ev, when, by, ref]) =>
         `<tr class="clickable" data-open="${id}">${findingCell(id)}<td><span class="badge">${src}</span></td><td>${pill(...resultPill[res])}</td>
-        <td class="wrap mini">${ref ? '<span class="pill st-info" title="Protected B report: Tracker stores the system, report ID and date only"><svg><use href="#i-info"/></svg>Reference only</span> ' : ''}${esc(ev)}</td><td class="muted">${when}</td><td>${esc(by)}</td></tr>`)), { w: wi('4.1'), right: '<span class="muted mini">findings.validation · audit-logged</span>', flush: true })}</div>`;
+        <td class="wrap mini">${ref ? '<span class="pill st-info" title="Protected B report: Tracker stores the system, report ID and date only"><svg><use href="#i-info"/></svg>Reference only</span> ' : ''}${esc(ev)}</td><td class="muted">${when}</td><td>${esc(by)}</td></tr>`)), { w: wi('4.1'), right: '<span class="muted mini">findings.validation · audit-logged</span>', flush: true })}` },
+      ]);
   }
   function renderRescans() {
     const body = $('#rs-body'); if (!body) return;
     body.innerHTML = rescans.map(([dn, type, by, when, st]) => `<tr><td>${domainLink(dn)}</td><td><span class="badge">${type}</span></td><td>${esc(by)}</td><td class="muted">${when}</td><td>${pill(...scanStatus[st])}</td></tr>`).join('');
   }
+  let rescanTimer;
   function bindValidation() {
     renderRescans();
     const btn = $('#rs-go');
@@ -1695,9 +1775,10 @@ a.rowlink:hover { text-decoration: underline; }
       if (current !== 'op-validation' || !document.body.contains(btn)) return;
       const next = rescans.find((r) => r[4] === 'running') || rescans.find((r) => r[4] === 'queued');
       if (next) { next[4] = next[4] === 'queued' ? 'running' : 'done'; renderRescans(); }
-      setTimeout(tick, 2500);
+      rescanTimer = setTimeout(tick, 2500);
     };
-    setTimeout(tick, 2500);
+    clearTimeout(rescanTimer);
+    rescanTimer = setTimeout(tick, 2500);
   }
 
   // ───────── Operator · Reports ─────────
@@ -1735,25 +1816,25 @@ a.rowlink:hover { text-decoration: underline; }
   function viewOpSettings(scope) {
     return crumbs('Operator', esc(scope), 'Org settings') +
       pageHead('Org settings', `Settings for ${esc(scope)}. Only org admins and owners see this page; every change is audit-logged. ${wi('1.4')}`) +
-      tabBar('settings-tabs', 'stab', SETTINGS_TABS, settingsTab) + `<div id="settings-pane">${settingsPane(scope)}</div>`;
+      sectionLayout('settings', SETTINGS_TABS.map(([k, l]) => ({ id: k, title: l, render: () => settingsPane(scope, k) })));
   }
-  function settingsPane(scope) {
-    if (settingsTab === 'users') return panel('Users and risk authority', table(['User', 'Email', 'Role', 'Risk authority', 'Last sign-in', ''], orgUsers.map(([n, em, role, ra, last]) =>
+  function settingsPane(scope, tab) {
+    if (tab === 'users') return panel('Users and risk authority', table(['User', 'Email', 'Role', 'Risk authority', 'Last sign-in', ''], orgUsers.map(([n, em, role, ra, last]) =>
       `<tr><td><strong>${esc(n)}</strong></td><td class="mono mini">${esc(em)}</td><td><span class="badge">${role}</span></td><td><label class="toggle"><input type="checkbox" ${ra ? 'checked' : ''} data-toast="Risk authority ${ra ? 'removed from' : 'granted to'} ${esc(n)}. Audit-logged (mockup).">${ra ? 'Holds authority' : '<span class="muted">No</span>'}</label></td><td class="muted">${last}</td><td><button class="btn btn-white btn-sm" type="button">Edit role</button></td></tr>`)) +
       '<div class="panel-body note">Risk authority (riskAuthority) is set by the org owner. Only these users can approve risk acceptances, and never their own request. gc_viewer and super admins cannot approve.</div>',
       { w: `${wi('1.4')}${wi('4.3')}`, right: '<button class="btn btn-primary btn-sm" type="button" data-toast="Invitation sent (mockup).">Invite user</button>', flush: true });
-    if (settingsTab === 'tags') return panel('Operator tags', table(['Category', 'Tag', '>Domains', ''], operatorTags.map(([c, l, n]) =>
+    if (tab === 'tags') return panel('Operator tags', table(['Category', 'Tag', '>Domains', ''], operatorTags.map(([c, l, n]) =>
       `<tr><td class="mono">${c}</td><td><span class="tag"><i>${c}:</i>${esc(l)}</span></td><td class="r num">${n}</td><td><button class="btn btn-white btn-sm" type="button">Rename</button> <button class="btn btn-white btn-sm" type="button">Remove</button></td></tr>`)) +
       '<div class="panel-body note">Operators add tags from the shared catalogue. System tags (technology, status, some hosting) come from versioned rules and cannot be edited here. <a href="#op-assets">Tag domains in Assets</a>.</div>',
       { w: wi('1.10'), right: '<button class="btn btn-primary btn-sm" type="button">New tag</button>', flush: true });
-    if (settingsTab === 'sla') return panel('SLA policy', table(['Severity', 'GC-recommended baseline (VMG)', 'Department value', 'Difference'], slaPolicy.map(([c, base, mine]) =>
+    if (tab === 'sla') return panel('SLA policy', table(['Severity', 'GC-recommended baseline (VMG)', 'Department value', 'Difference'], slaPolicy.map(([c, base, mine]) =>
       `<tr><td>${sevBadge({ Critical: 'critical', High: 'high', Medium: 'medium', Low: 'low' }[c])}</td><td class="num">${base}</td><td><input class="savedview" style="width:80px" value="${mine}" aria-label="${c} SLA"></td><td>${base === mine ? '<span class="muted">Matches baseline</span>' : pill('st-warn', 'i-warn', 'Longer than baseline')}</td></tr>`)) +
       '<div class="panel-body form-row"><div class="note" style="flex:1">Set under the departmental patch management plan (DSD 4.3.27). Exec SLA compliance is measured against these values, with the GC baseline shown alongside.</div><button class="btn btn-primary" type="button" data-toast="SLA policy saved. Audit-logged (mockup).">Save policy</button></div>',
       { w: wi('4.2'), flush: true });
-    if (settingsTab === 'cvd') return `<div class="kpis">${kpi('Sync health', '<span class="pill st-pass" style="font-size:.9rem"><svg><use href="#i-check"/></svg>Healthy</span>', '', 'Last pull 1 Dec 03:00 · last push 30 Nov 17:12', null, '4.5')}${kpi('Assets in scope', 14, '', 'Synced to HackerOne scope', null, '4.5')}${kpi('Open reports', 3, '', '1 past five business days', null, '4.5')}${kpi('security.txt coverage', 71, '%', 'DSD-G Web 4.5', null, '1.1')}</div>` +
+    if (tab === 'cvd') return `<div class="kpis">${kpi('Sync health', '<span class="pill st-pass" style="font-size:.9rem"><svg><use href="#i-check"/></svg>Healthy</span>', '', 'Last pull 1 Dec 03:00 · last push 30 Nov 17:12', null, '4.5')}${kpi('Assets in scope', 14, '', 'Synced to HackerOne scope', null, '4.5')}${kpi('Open reports', 3, '', '1 past five business days', null, '4.5')}${kpi('security.txt coverage', 71, '%', 'DSD-G Web 4.5', null, '1.1')}</div>` +
       panel('HackerOne program', `<dl class="kv"><dt>Program</dt><dd class="mono">hackerone.com/health-canada (sample)</dd><dt>Enrolled</dt><dd>3 Mar 2026 · cvd-enrollment</dd><dt>Two-way sync</dt><dd>Tracker status → H1 state; H1 state → Tracker</dd><dt>Researcher data</dt><dd>Minimised: report ID, title, severity, state, URL</dd><dt>Privacy</dt><dd>PIA approved 12 Feb 2026 · privacy notice published</dd></dl>`,
         { w: wi('4.5'), right: `<button class="btn btn-white btn-sm" type="button" data-toast="Sync requested (mockup).">Sync now</button>` });
-    if (settingsTab === 'integrations') return `<div class="grid cols-2e">
+    if (tab === 'integrations') return `<div class="grid cols-2e">
       ${panel('API tokens', table(['Name', 'Scopes', 'Created by', 'Expires', 'Last used'], apiTokens.map(([n, sc, by, , exp, used]) => `<tr><td><strong>${esc(n)}</strong></td><td class="mono mini wrap">${esc(sc)}</td><td>${esc(by)}</td><td class="muted">${exp}</td><td class="muted">${used}</td></tr>`)) +
         '<div class="panel-body note">Tokens are hashed. The value is shown once, when it is created.</div>', { w: wi('4.4'), right: '<button class="btn btn-primary btn-sm" type="button" data-toast="Token created: trk_live_8f2c…e91a. Copy it now; it will not be shown again (mockup).">New token</button>', flush: true })}
       ${panel('Webhooks', table(['URL', 'Events', 'Last delivery'], webhooks.map(([u, ev, st, when]) => `<tr><td class="mono mini">${esc(u)}</td><td class="mono mini wrap">${esc(ev)}</td><td>${st === 'ok' ? pill('st-pass', 'i-check', when) : pill('st-fail', 'i-x', `Failing · ${when}`)}</td></tr>`)) +
@@ -1761,7 +1842,7 @@ a.rowlink:hover { text-decoration: underline; }
       </div><div style="margin-top:16px">${panel('Ticketing connectors', `<ul class="list">
         <li><strong class="grow">ServiceNow</strong>${pill('st-pass', 'i-check', 'Connected')}<span class="muted mini">hc.service-now.com · agreement ref HC-TBS-ITSM-01 · 23 open tickets</span><button class="btn btn-white btn-sm" type="button">Configure</button></li>
         <li><strong class="grow">Jira</strong>${pill('st-unknown', 'i-circle', 'Not configured')}<span class="muted mini">Needs a written arrangement (PGS 4.1.9)</span><button class="btn btn-white btn-sm" type="button">Set up</button></li></ul>`, { w: wi('4.4') })}</div>`;
-    if (settingsTab === 'scan') return panel('Active port scanning', `<div class="form-row" style="margin-bottom:12px"><label class="toggle"><input type="checkbox" checked data-toast="Opt-out recorded. The port scanner skips this org from the next run (mockup).">Allow Tracker port scanning for ${esc(scope)}</label></div>
+    if (tab === 'scan') return panel('Active port scanning', `<div class="form-row" style="margin-bottom:12px"><label class="toggle"><input type="checkbox" checked data-toast="Opt-out recorded. The port scanner skips this org from the next run (mockup).">Allow Tracker port scanning for ${esc(scope)}</label></div>
       <dl class="kv"><dt>Targets</dt><dd>Domains that are <b>confirmed</b> and <b>in-scope</b> with <b>public</b> reachability, and the IPs they resolve to</dd><dt>Method</dt><dd>TCP connect and banner request on a defined port list. No authentication attempts, no exploit payloads.</dd>
       <dt>Rate</dt><dd>At most 50 connections per second per org</dd><dt>Source IPs</dt><dd class="mono">192.0.2.10 · 192.0.2.11 · 2001:db8:4a::10</dd><dt>User agent</dt><dd class="mono">TrackerScanner/1.0 (+https://tracker.canada.ca/scanner)</dd><dt>Notifications</dt><dd>Security lead gets notice 5 business days before the first scan</dd></dl>
       <p class="note" style="margin:10px 0 0">Add the published source IPs to your monitoring allow list. Opting out stops new service findings; existing ones stay until they expire.</p>`, { w: wi('2.13') });
@@ -2034,6 +2115,249 @@ a.rowlink:hover { text-decoration: underline; }
   $('#dr-close').addEventListener('click', closeDrawer);
   $('#scrim').addEventListener('click', closeDrawer);
 
+  // ───────── View mode (0.8): tabs or scroller ─────────
+  // Pages declare sections { id, title, render(), count?, wi?, after? } and hand them to sectionLayout().
+  // Preference: viewMode = 'tabbed' (default) | 'scroll', saved in localStorage 'tracker-mock-view'.
+  // URL override for one load only (never saved): ?view=scroll|tabbed in location.search or in the hash query (#op-asset?view=scroll).
+  // Deep link: ?section=<id> in location.search (first load) or in the hash query (#op-asset?section=certificates), or a bare #<section id> on the current page.
+  const VIEW_KEY = 'tracker-mock-view';
+  const LAYOUT_PAGES = new Set(['op-assets', 'op-asset', 'op-settings', 'op-compliance', 'op-validation']);
+  const INDEX_PAGES = new Set(['gc-overview', 'gc-departments', 'gc-department', 'gc-policy', 'gc-advisories', 'gc-reports']);
+  const parseMode = (v) => (v === 'scroll' || v === 'tabbed' ? v : null);
+  const hashParams = () => { const h = location.hash.slice(1), q = h.indexOf('?'); return new URLSearchParams(q >= 0 ? h.slice(q + 1) : ''); };
+  const bootParams = new URLSearchParams(location.search);
+  let savedMode = parseMode(store.get(VIEW_KEY)) || 'tabbed';
+  let urlMode = parseMode(bootParams.get('view')) || parseMode(hashParams().get('view'));
+  let bootSection = bootParams.get('section');
+  let printing = false;
+  const shownMode = () => urlMode || savedMode;
+  const layoutMode = () => (printing ? 'scroll' : shownMode());
+  const plainState = (init) => { let v = init; return { get: () => v, set: (x) => { v = x; } }; };
+  const sectionState = {
+    assets: { get: () => assetTab, set: (v) => { assetTab = v; } },
+    asset: { get: () => detailTab, set: (v) => { detailTab = v; } },
+    settings: { get: () => settingsTab, set: (v) => { settingsTab = v; } },
+    compliance: plainState('web'), validation: plainState('rescans'),
+  };
+  let activeLayout = null, pendingJump = null, slObservers = [], controlSnap = {};
+  const collapsedSecs = new Set();
+  const modeLabel = (m) => (m === 'scroll' ? 'Scroll' : 'Tabs');
+  const viewToggle = () => `<span class="vm-wrap"><span class="vm" role="group" aria-label="View mode" title="Tabs show one section at a time. Scroll stacks every section on one page. Printing always uses the scroll layout.">
+    ${['tabbed', 'scroll'].map((m) => `<button type="button" data-vm="${m}" aria-pressed="${shownMode() === m}"><svg aria-hidden="true"><use href="#i-${m === 'scroll' ? 'scroll' : 'tabs'}"/></svg>${modeLabel(m)}</button>`).join('')}
+    </span>${wi('0.8')}${wi('1.6')}</span>`;
+  const viewBadge = () => `<span class="vm-badge" data-vm-badge>View mode: <b>${modeLabel(shownMode())}</b>${urlMode ? ' (set by URL, not saved)' : ''}</span>`;
+  const demote = (html) => html.replace(/<h2(?=[\s>])/g, '<h3').replace(/<\/h2>/g, '</h3>');
+
+  function sectionLayout(key, sections) {
+    const st = sectionState[key];
+    if (pendingJump && sections.some((s) => s.id === pendingJump)) st.set(pendingJump);
+    if (!sections.some((s) => s.id === st.get())) st.set(sections[0].id);
+    const mode = layoutMode();
+    activeLayout = { key, sections, mode };
+    if (mode === 'tabbed') {
+      const cur = sections.find((s) => s.id === st.get());
+      return `<div class="sl sl-tabbed" data-layout="${key}">
+        <div class="tabs" role="tablist" aria-label="Sections" id="${key}-tabs">${sections.map((s) => `<button type="button" role="tab" id="${key}-tab-${s.id}" data-sec="${s.id}" aria-selected="${s.id === cur.id}" aria-controls="${key}-panel" tabindex="${s.id === cur.id ? 0 : -1}">${esc(s.title)}${s.count != null ? `<span class="count">${s.count}</span>` : ''}</button>`).join('')}</div>
+        <div role="tabpanel" id="${key}-panel" aria-labelledby="${key}-tab-${cur.id}" tabindex="0"><h2 class="sr-only" data-sl-h>${esc(cur.title)}</h2><div data-body="${cur.id}">${demote(cur.render())}</div></div></div>`;
+    }
+    return `<div class="sl sl-scroll" data-layout="${key}">
+      <a class="skip skip-sec" href="#" data-skip>Skip to sections</a>
+      <nav class="sl-index" aria-label="On this page">
+        <div class="sl-index-head">On this page ${wi('0.8')}</div>
+        <ol>${sections.map((s) => `<li><a href="#${current}?section=${s.id}" data-sec-link="${s.id}">${esc(s.title)}${s.count != null ? ` <span class="count">${s.count}</span>` : ''}</a></li>`).join('')}</ol>
+        <div class="sl-index-actions"><button class="btn btn-white btn-sm" type="button" data-collapse-all>Collapse all</button><button class="btn btn-white btn-sm" type="button" data-expand-all>Expand all</button></div>
+        <p class="note">Print uses this layout. ${wi('1.6')}</p>
+      </nav>
+      <div class="sl-sections" id="${key}-sections" tabindex="-1">${sections.map((s) => {
+        const id = `${key}-sec-${s.id}`, open = !collapsedSecs.has(`${key}/${s.id}`);
+        return `<section class="sl-sec" id="${id}" data-sec="${s.id}" aria-labelledby="${id}-h">
+          <div class="sl-sec-head"><h2 id="${id}-h" tabindex="-1">${esc(s.title)}</h2>${s.count != null ? `<span class="count">${s.count}</span>` : ''}${wi(s.wi)}
+            <button type="button" class="btn btn-white btn-sm sl-toggle" data-toggle-sec="${s.id}" aria-expanded="${open}" aria-controls="${id}-body"><span aria-hidden="true">${open ? '▾' : '▸'}</span> <span data-toggle-text>${open ? 'Collapse' : 'Expand'}</span><span class="sr-only"> ${esc(s.title)}</span></button></div>
+          <div class="sl-sec-body" id="${id}-body" data-body="${s.id}" data-state="pending" aria-busy="true" ${open ? '' : 'hidden'}><div class="sl-skel" aria-hidden="true"><i></i><i></i><i></i></div><span class="sr-only">Loading ${esc(s.title)}</span></div>
+        </section>`;
+      }).join('')}</div></div>`;
+  }
+
+  function snapshotControls() {
+    controlSnap = {};
+    if (!activeLayout) return;
+    $$('[data-layout] [data-body]').forEach((b) => {
+      if (b.dataset.state === 'pending') return;
+      controlSnap[`${activeLayout.key}/${b.dataset.body}`] = $$('input,select,textarea', b).map((el) => (el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value));
+    });
+  }
+  function restoreControls(key, sid, body) {
+    const saved = controlSnap[`${key}/${sid}`], els = $$('input,select,textarea', body);
+    if (!saved || saved.length !== els.length) return;
+    els.forEach((el, i) => { if (el.type === 'checkbox' || el.type === 'radio') el.checked = saved[i]; else el.value = saved[i]; });
+  }
+  function fillSection(L, s) {
+    const body = $(`[data-layout="${L.key}"] [data-body="${s.id}"]`);
+    if (!body || body.dataset.state === 'ready') return;
+    body.innerHTML = demote(s.render());
+    body.dataset.state = 'ready'; body.removeAttribute('aria-busy');
+    restoreControls(L.key, s.id, body);
+    if (s.after) s.after();
+    applyRole();
+  }
+  function teardownObservers() { slObservers.forEach((o) => o.disconnect()); slObservers = []; }
+
+  // Highlights the entry whose target is in view. targets: [{ id, el }], links: [{ id, el }].
+  function trackCurrent(targets, links, onChange) {
+    const visible = new Set();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+      // Above the first section nothing is in the band: highlight the first entry.
+      const hit = targets.find((t) => visible.has(t.el)) || (targets[0].el.getBoundingClientRect().top > 0 ? targets[0] : null);
+      if (!hit) return;
+      links.forEach((l) => (l.id === hit.id ? l.el.setAttribute('aria-current', 'true') : l.el.removeAttribute('aria-current')));
+      if (onChange) onChange(hit.id);
+    }, { rootMargin: '-90px 0px -60% 0px' });
+    targets.forEach((t) => io.observe(t.el));
+    slObservers.push(io);
+  }
+
+  function selectTab(L, id, focus) {
+    const s = L.sections.find((x) => x.id === id); if (!s) return;
+    sectionState[L.key].set(id);
+    $$(`#${L.key}-tabs [role="tab"]`).forEach((b) => { const on = b.dataset.sec === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    const panel = $(`#${L.key}-panel`);
+    panel.setAttribute('aria-labelledby', `${L.key}-tab-${id}`);
+    $('[data-sl-h]', panel).textContent = s.title;
+    const body = $('[data-body]', panel);
+    body.dataset.body = id; body.innerHTML = demote(s.render());
+    if (s.after) s.after();
+    applyRole();
+  }
+  function expandSection(L, id, open) {
+    const btn = $(`[data-layout="${L.key}"] [data-toggle-sec="${id}"]`), body = $(`[data-layout="${L.key}"] [data-body="${id}"]`);
+    if (!btn) return;
+    btn.setAttribute('aria-expanded', open); body.hidden = !open;
+    $('[aria-hidden]', btn).textContent = open ? '▾' : '▸'; $('[data-toggle-text]', btn).textContent = open ? 'Collapse' : 'Expand';
+    open ? collapsedSecs.delete(`${L.key}/${id}`) : collapsedSecs.add(`${L.key}/${id}`);
+  }
+  function goToSection(id, { instant = false } = {}) {
+    const L = activeLayout; if (!L) return false;
+    const idx = L.sections.findIndex((s) => s.id === id); if (idx < 0) return false;
+    sectionState[L.key].set(id);
+    if (L.mode === 'tabbed') { selectTab(L, id, false); return true; }
+    L.sections.slice(0, idx + 1).forEach((s) => fillSection(L, s)); // render everything above first so the target does not jump
+    expandSection(L, id, true);
+    const sec = $(`#${L.key}-sec-${id}`);
+    sec.scrollIntoView({ block: 'start', behavior: instant ? 'instant' : 'auto' });
+    $('h2', sec).focus({ preventScroll: true });
+    return true;
+  }
+  function mountLayout() {
+    const L = activeLayout, root = $(`[data-layout="${L.key}"]`);
+    if (L.mode === 'tabbed') {
+      const cur = L.sections.find((s) => s.id === sectionState[L.key].get());
+      restoreControls(L.key, cur.id, $('[data-body]', root));
+      if (cur.after) cur.after();
+      const list = $('[role="tablist"]', root);
+      list.addEventListener('click', (ev) => { const b = ev.target.closest('[role="tab"]'); if (b) selectTab(L, b.dataset.sec, false); });
+      list.addEventListener('keydown', (ev) => {
+        const tabs = $$('[role="tab"]', list), i = tabs.findIndex((b) => b.getAttribute('aria-selected') === 'true');
+        const next = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[ev.key];
+        if (next == null) return;
+        ev.preventDefault(); selectTab(L, tabs[next].dataset.sec, true);
+      });
+      return;
+    }
+    const cur = sectionState[L.key].get();
+    const eager = printing ? L.sections : L.sections.filter((s) => s.id === L.sections[0].id || s.id === cur);
+    eager.forEach((s) => fillSection(L, s));
+    $('[data-skip]', root).addEventListener('click', (ev) => { ev.preventDefault(); $('h2', $('.sl-sec', root)).focus(); });
+    root.addEventListener('click', (ev) => {
+      const t = ev.target.closest('[data-toggle-sec]');
+      if (t) { expandSection(L, t.dataset.toggleSec, t.getAttribute('aria-expanded') !== 'true'); return; }
+      if (ev.target.closest('[data-collapse-all]')) L.sections.forEach((s) => expandSection(L, s.id, false));
+      if (ev.target.closest('[data-expand-all]')) L.sections.forEach((s) => expandSection(L, s.id, true));
+    });
+    // Lazy render: a section fills in a moment after it nears the viewport; the skeleton shows meanwhile.
+    const lazy = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      lazy.unobserve(e.target);
+      const s = L.sections.find((x) => x.id === e.target.dataset.body);
+      setTimeout(() => { if (activeLayout === L) fillSection(L, s); }, 220);
+    }), { rootMargin: '400px 0px' });
+    $$('[data-body]', root).forEach((b) => { if (b.dataset.state === 'pending') lazy.observe(b); });
+    slObservers.push(lazy);
+    trackCurrent(L.sections.map((s) => ({ id: s.id, el: $(`#${L.key}-sec-${s.id}`) })), $$('[data-sec-link]', root).map((el) => ({ id: el.dataset.secLink, el })), (id) => sectionState[L.key].set(id));
+  }
+  // Exec pages keep their layout and only get a compact "On this page" list built from their headings.
+  function addPageIndex() {
+    const heads = $$('#view h2').filter((h) => !h.closest('.drawer'));
+    if (heads.length < 2) return;
+    const items = heads.map((h, i) => {
+      const clone = h.cloneNode(true); $$('span', clone).forEach((x) => x.remove());
+      const title = clone.textContent.trim() || h.textContent.trim(), id = `${current}-sec-${i + 1}`;
+      h.id = id; h.tabIndex = -1; h.classList.add('sec-target');
+      return { id: String(i + 1), title, el: h };
+    });
+    const nav = document.createElement('nav');
+    nav.className = 'sl-index-compact'; nav.setAttribute('aria-label', 'On this page');
+    nav.innerHTML = `<span class="sl-index-head">On this page ${wi('0.8')}</span><ol>${items.map((x) => `<li><a href="#${current}?section=${x.id}" data-sec-link="${x.id}">${esc(x.title)}</a></li>`).join('')}</ol>`;
+    $('#view .page-head').after(nav);
+    trackCurrent(items, $$('[data-sec-link]', nav).map((el) => ({ id: el.dataset.secLink, el })));
+  }
+  function jumpToSection(id) {
+    if (activeLayout) return goToSection(id);
+    const items = $$('#view h2.sec-target'), el = items[Number(id) - 1] || $(`#${CSS.escape(id)}`);
+    if (!el) return false;
+    el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true });
+    return true;
+  }
+  function syncViewControls() {
+    $$('[data-vm]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vm === shownMode()));
+    $$('[data-vm-badge]').forEach((b) => { b.innerHTML = `View mode: <b>${modeLabel(shownMode())}</b>${urlMode ? ' (set by URL, not saved)' : ''}`; });
+  }
+  function stripViewParam() {
+    const u = new URL(location.href); u.searchParams.delete('view');
+    const hp = hashParams(); hp.delete('view');
+    const base = u.hash.split('?')[0], q = hp.toString();
+    history.replaceState(null, '', `${u.pathname}${u.search}${base}${q ? `?${q}` : ''}`);
+  }
+  function setViewMode(mode) {
+    if (!parseMode(mode)) return;
+    savedMode = mode; urlMode = null; store.set(VIEW_KEY, mode); stripViewParam();
+    syncViewControls();
+    if (!activeLayout) return;
+    snapshotControls();
+    pendingJump = sectionState[activeLayout.key].get();
+    render();
+    const again = $(`#view [data-vm="${mode}"]`); if (again) again.focus({ preventScroll: true });
+  }
+  // Printing always uses the scroller layout: swap to it for the print job, then swap back.
+  function setPrinting(on) {
+    if (printing === on) return;
+    printing = on;
+    if (!activeLayout) return;
+    if (on && activeLayout.mode === 'scroll') { activeLayout.sections.forEach((s) => fillSection(activeLayout, s)); return; }
+    if (!on && shownMode() === 'scroll') return;
+    snapshotControls(); pendingJump = sectionState[activeLayout.key].get(); render();
+  }
+  window.addEventListener('beforeprint', () => setPrinting(true));
+  window.addEventListener('afterprint', () => setPrinting(false));
+  matchMedia('print').addEventListener('change', (ev) => setPrinting(ev.matches));
+  document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-vm]'); if (b) setViewMode(b.dataset.vm); });
+
+  // Profile menu on the user chip: colour mode and view mode, kept in sync with the page header controls.
+  const userBtn = $('#user-btn'), userMenu = $('#user-menu');
+  function setUserMenu(open, returnFocus) {
+    userMenu.hidden = !open; userBtn.setAttribute('aria-expanded', open);
+    if (open) $('button', userMenu).focus(); else if (returnFocus) userBtn.focus();
+  }
+  userBtn.addEventListener('click', () => setUserMenu(userMenu.hidden));
+  document.addEventListener('click', (ev) => { if (!userMenu.hidden && !ev.target.closest('.user-wrap')) setUserMenu(false); });
+  const themeIsDark = () => (document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+  function setTheme(mode) {
+    document.documentElement.dataset.theme = mode;
+    $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeSet === mode));
+  }
+  $$('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeSet === (themeIsDark() ? 'dark' : 'light')));
+
   // ───────── Router ─────────
   const views = {
     'op-overview': viewOpOverview, 'op-exposures': viewOpExposures, 'op-compliance': viewOpCompliance, 'op-assets': viewOpAssets, 'op-asset': viewOpAsset,
@@ -2049,9 +2373,7 @@ a.rowlink:hover { text-decoration: underline; }
     'op-components': () => bindComponentSearch('cs-op', { gcWide: false }),
     'gc-overview': () => lineChart($('#trend'), trend, months, 50, 100),
     'gc-departments': bindDepts,
-    'op-validation': bindValidation,
     'op-reports': bindReports,
-    'op-settings': () => bindTabs('settings-tabs', 'stab', (k) => { settingsTab = k; $('#settings-pane').innerHTML = settingsPane(scopeName()); }),
     'admin-flags': bindFlags,
     'admin-untrusted-cas': bindUntrustedCas,
     'admin-audit': bindAudit,
@@ -2059,14 +2381,6 @@ a.rowlink:hover { text-decoration: underline; }
       if (patchPreset) { $('#cs-gc-p').value = patchPreset[0]; $('#cs-gc-v').value = patchPreset[1]; patchPreset = null; }
       bindComponentSearch('cs-gc', { gcWide: true });
     },
-    'op-assets': () => $('#asset-tabs').addEventListener('click', (ev) => {
-      const b = ev.target.closest('[data-atab]'); if (!b) return;
-      assetTab = b.dataset.atab; $$('#asset-tabs [data-atab]').forEach((x) => x.setAttribute('aria-selected', x === b)); $('#asset-pane').innerHTML = assetPane(); applyRole();
-    }),
-    'op-asset': () => $('#detail-tabs').addEventListener('click', (ev) => {
-      const b = ev.target.closest('[data-dtab]'); if (!b) return;
-      detailTab = b.dataset.dtab; $$('#detail-tabs [data-dtab]').forEach((x) => x.setAttribute('aria-selected', x === b)); $('#detail-pane').innerHTML = detailPane(domainByName[assetName]);
-    }),
   };
 
   const scopes = { op: ['Health Canada', 'Public Health Agency of Canada', 'All my orgs (2)'], gc: ['Government of Canada'], admin: ['Tracker platform'] };
@@ -2098,17 +2412,26 @@ a.rowlink:hover { text-decoration: underline; }
   }
   function render() {
     const h = current;
+    teardownObservers(); activeLayout = null;
     $('#view').innerHTML = views[h](scopeName());
     if (afterRender[h]) afterRender[h]();
-    applyRole();
+    if (activeLayout) mountLayout(); else if (INDEX_PAGES.has(h)) addPageIndex();
+    applyRole(); syncViewControls();
+    if (pendingJump) { const id = pendingJump; pendingJump = null; if (activeLayout && activeLayout.mode === 'scroll') goToSection(id, { instant: true }); else if (!activeLayout) jumpToSection(id); }
   }
-  function route() {
-    let h = (location.hash || '').slice(1);
+  function route(fromHash) {
+    const raw = (location.hash || '').slice(1), q = raw.indexOf('?');
+    let h = q >= 0 ? raw.slice(0, q) : raw;
+    const hp = hashParams(), viewParam = parseMode(hp.get('view'));
+    if (viewParam) urlMode = viewParam;
+    const section = hp.get('section') || bootSection; bootSection = null;
+    if (fromHash === true && h && !views[h] && jumpToSection(h)) return;
     if (!h || !views[h]) h = 'op-overview';
     const p = preview();
     if (h.startsWith('admin-') && p !== 'super') h = p === 'gc' ? 'gc-overview' : 'op-overview';
     if (h.startsWith('gc-') && p !== 'super' && p !== 'gc') h = 'op-overview';
     if (h === 'op-settings' && (p === 'orguser' || p === 'gc')) h = 'op-overview';
+    if (fromHash === true && section && h === current && jumpToSection(section)) return;
     current = h;
     const newWs = h.split('-')[0];
     if (newWs !== 'op') drill = null;
@@ -2119,10 +2442,11 @@ a.rowlink:hover { text-decoration: underline; }
     const link = $(`.nav-link[href="#${h}"]`) || $$('.nav-link[data-also]').find((a) => a.dataset.also === h);
     if (link) link.setAttribute('aria-current', 'page');
     closeDrawer();
+    pendingJump = section; controlSnap = {};
     render();
-    $('#main').scrollIntoView({ block: 'start' });
+    if (!section) $('#main').scrollIntoView({ block: 'start', behavior: 'instant' });
   }
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => route(true));
 
   $('#preview').addEventListener('change', () => {
     const p = preview(); drill = null;
@@ -2153,7 +2477,7 @@ a.rowlink:hover { text-decoration: underline; }
   $('#cmdk').addEventListener('input', () => { if (current !== 'op-exposures') location.hash = 'op-exposures'; else renderExposures(); });
   document.addEventListener('keydown', (ev) => {
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); $('#cmdk').focus(); return; }
-    if (ev.key === 'Escape') { closeDrawer(); return; }
+    if (ev.key === 'Escape') { if (!userMenu.hidden) { setUserMenu(false, true); return; } closeDrawer(); return; }
     if (current !== 'op-exposures' || ev.target.closest('input,select,textarea')) return;
     const rows = visibleRows();
     if (ev.key === 'j') { xstate.cursor = Math.min(rows.length - 1, xstate.cursor + 1); renderExposures(); }
@@ -2164,11 +2488,7 @@ a.rowlink:hover { text-decoration: underline; }
   });
 
   // Theme toggle, work-item toggle, locale (mock)
-  $('#theme').addEventListener('click', () => {
-    const root = document.documentElement;
-    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
-  });
+  $('#theme').addEventListener('click', () => setTheme(themeIsDark() ? 'light' : 'dark'));
   const wiPref = store.get('tracker-mock-wi');
   if (wiPref === '0') { $('#wi-toggle').checked = false; document.body.classList.add('hide-wi'); }
   $('#wi-toggle').addEventListener('change', (ev) => { document.body.classList.toggle('hide-wi', !ev.target.checked); store.set('tracker-mock-wi', ev.target.checked ? '1' : '0'); });

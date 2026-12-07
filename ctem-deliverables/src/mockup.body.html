@@ -60,6 +60,79 @@ a.rowlink:hover { text-decoration: underline; }
 .kv-grid div span { display: block; color: var(--fg-muted); font-size: 12px; }
 @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── View mode (0.8): tabs or scroller ─────────────────────── */
+html { scroll-behavior: smooth; }
+.vm-wrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vm { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; background: var(--bg-surface); }
+.vm button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--fg-muted); padding: 6px 12px; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
+.vm button + button { border-left: 1px solid var(--border-strong); }
+.vm button svg { width: 14px; height: 14px; }
+.vm button:hover { background: var(--bg-hover); color: var(--fg); }
+.vm button[aria-pressed="true"] { background: var(--fg); color: var(--bg-surface); }
+.vm button[aria-pressed="true"]::after { content: "✓"; font-size: 11px; }
+.vm button:focus-visible { position: relative; z-index: 1; }
+.vm-badge { display: inline-block; margin: 6px 0 0 10px; vertical-align: middle; font-size: 12px; color: var(--fg-muted); border: 1px dashed var(--border-strong); border-radius: 999px; padding: 2px 10px; }
+.vm-badge b { color: var(--fg); }
+.user-wrap { position: relative; display: inline-block; }
+button.user { background: transparent; color: inherit; font: inherit; cursor: pointer; }
+button.user:hover { background: var(--bg-hover); }
+.user-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 300px; max-width: calc(100vw - 24px); z-index: 40; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0, 0, 0, .22); padding: 12px 14px; display: grid; gap: 12px; }
+.user-menu[hidden] { display: none; }
+.user-menu h2 { margin: 0; font-size: 1rem; display: flex; gap: 8px; align-items: center; }
+.user-menu .note { margin: 0; }
+.um-row { display: grid; gap: 6px; }
+.um-label { font-size: 12px; font-weight: 700; color: var(--fg-muted); text-transform: uppercase; letter-spacing: .06em; }
+.sl { min-width: 0; }
+.sl-scroll { display: grid; grid-template-columns: minmax(0, 1fr) 220px; column-gap: 20px; align-items: start; }
+.sl-scroll > .skip-sec { grid-column: 1 / -1; }
+.sl-index { grid-column: 2; grid-row: 2; position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow-y: auto; border-left: 3px solid var(--accent); background: var(--bg-surface); padding: 10px 12px; display: grid; gap: 8px; min-width: 0; }
+.sl-sections { grid-column: 1; grid-row: 2; display: grid; gap: 22px; min-width: 0; }
+.sl-index-head { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-muted); display: flex; gap: 6px; align-items: center; }
+.sl-index ol, .sl-index-compact ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sl-index a, .sl-index-compact a { display: block; padding: 4px 8px; border-left: 3px solid transparent; color: var(--fg-muted); text-decoration: none; font-size: 13px; }
+.sl-index a:hover, .sl-index-compact a:hover { color: var(--fg); background: var(--bg-hover); }
+.sl-index a[aria-current="true"], .sl-index-compact a[aria-current="true"] { color: var(--fg); font-weight: 700; border-left-color: var(--accent); background: var(--accent-soft); }
+.sl-index a[aria-current="true"]::before, .sl-index-compact a[aria-current="true"]::before { content: "▸ "; }
+.sl-index-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.sl-index .note { margin: 0; }
+.sl-sec { scroll-margin-top: 72px; min-width: 0; }
+.sl-sec-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 2px solid var(--border-strong); padding-bottom: 6px; margin-bottom: 12px; }
+.sl-sec-head h2 { margin: 0; font-size: 1.2rem; }
+.sl-sec-head .count { font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 0 6px; }
+.sl-toggle { margin-left: auto; }
+.sl-sec-body[hidden] { display: none; }
+.sl-skel { display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius); min-height: 150px; align-content: start; }
+.sl-skel i { display: block; height: 14px; border-radius: 4px; background: linear-gradient(90deg, var(--bg-subtle), var(--border), var(--bg-subtle)); background-size: 200% 100%; animation: sl-shimmer 1.2s linear infinite; }
+.sl-skel i:nth-child(2) { width: 80%; }
+.sl-skel i:nth-child(3) { width: 55%; }
+@keyframes sl-shimmer { to { background-position: -200% 0; } }
+.panel-head h3 { font-size: 1rem; margin: 0; }
+.sl-index-compact { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin: 0 0 16px; }
+.sl-index-compact ol { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+.sec-target { scroll-margin-top: 120px; }
+@media (min-width: 1101px) { .sl-index-compact { position: sticky; top: 62px; z-index: 6; } }
+@media (max-width: 1100px) {
+  .sl-scroll { grid-template-columns: minmax(0, 1fr); }
+  .sl-index, .sl-sections { grid-column: 1; }
+  .sl-index { grid-row: 2; position: static; max-height: none; margin-bottom: 16px; }
+  .sl-sections { grid-row: 3; }
+  .sl-index ol { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+}
+@media (max-width: 1500px) { .sl-sections .grid.cols-2, .sl-sections .grid.cols-2e { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .sl-skel i { animation: none; } }
+@media print {
+  .gcbar, .consolebar, .sidenav, footer.site, .skip, .vm-wrap, .sl-index, .sl-index-compact, .sl-toggle, .scrim, .drawer, .toast, .ro-banner, .user-menu { display: none !important; }
+  .shell { display: block; }
+  main { padding: 0; }
+  .sl-scroll { display: block; }
+  .sl-sec-body[hidden] { display: block !important; }
+  .sl-skel { display: none; }
+  .sl-sec, .panel, .kpi { break-inside: avoid-page; }
+  .sl-sec-head { break-after: avoid; }
+  .sl-sections { gap: 14px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 </style>
 </head>
 <body>
@@ -94,6 +167,9 @@ a.rowlink:hover { text-decoration: underline; }
   <symbol id="i-tag" viewBox="0 0 16 16"><path d="M2 2h6l6 6-6 6-6-6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="5.3" cy="5.3" r="1.2" fill="currentColor"/></symbol>
   <symbol id="i-cpu" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-cog" viewBox="0 0 10 10"><circle cx="5" cy="5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 .8v1.4M5 7.8v1.4M.8 5h1.4M7.8 5h1.4M2 2l1 1M7 7l1 1M2 8l1-1M7 3l1-1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-tabs" viewBox="0 0 16 16"><path d="M1.8 5.2h4.2V3h4.4l.8 2.2h3.2v7.8H1.8z M1.8 5.2h12.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 16 16"><rect x="2.5" y="1.8" width="11" height="3.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="6.6" width="11" height="3.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 12.5h11M2.5 14.3h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.2 1.2M11.4 11.4l1.2 1.2M3.4 12.6l1.2-1.2M11.4 4.6l1.2-1.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
 </svg>
 
 <a class="skip" href="#main">Skip to main content</a>
@@ -139,7 +215,17 @@ a.rowlink:hover { text-decoration: underline; }
       </label>
       <button class="btn btn-white btn-icon bell" type="button" aria-label="Notifications, 3 unread" data-toast="3 unread: SLA breach on F-10482, new candidate stats-beta.hc-sc.gc.ca, weekly discovery finished."><svg><use href="#i-bell"/></svg><span class="dot"></span></button>
       <button class="btn btn-white btn-icon" type="button" id="theme" aria-label="Toggle colour mode"><svg><use href="#i-moon"/></svg></button>
-      <span class="user"><span class="avatar">JL</span><span class="role-chip" id="role-chip">SUPER ADMIN</span></span>
+      <span class="user-wrap">
+        <button type="button" class="user" id="user-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="user-menu" aria-label="Profile settings"><span class="avatar">JL</span><span class="role-chip" id="role-chip">SUPER ADMIN</span><span aria-hidden="true">▾</span></button>
+        <div class="user-menu" id="user-menu" role="dialog" aria-label="Profile settings" hidden>
+          <h2>Profile <span class="wi">0.8</span></h2>
+          <div class="um-row"><span class="um-label" id="um-colour">Colour mode</span>
+            <span class="vm" role="group" aria-labelledby="um-colour"><button type="button" data-theme-set="light" aria-pressed="true"><svg aria-hidden="true"><use href="#i-sun"/></svg>Light</button><button type="button" data-theme-set="dark" aria-pressed="false"><svg aria-hidden="true"><use href="#i-moon"/></svg>Dark</button></span></div>
+          <div class="um-row"><span class="um-label" id="um-view">View mode</span>
+            <span class="vm" role="group" aria-labelledby="um-view"><button type="button" data-vm="tabbed" aria-pressed="true"><svg aria-hidden="true"><use href="#i-tabs"/></svg>Tabs</button><button type="button" data-vm="scroll" aria-pressed="false"><svg aria-hidden="true"><use href="#i-scroll"/></svg>Scroll</button></span></div>
+          <p class="note">Saved as your preference. A <span class="mono">?view=</span> link overrides it for one visit. Print always uses Scroll.</p>
+        </div>
+      </span>
     </div>
   </div>
 </div>
