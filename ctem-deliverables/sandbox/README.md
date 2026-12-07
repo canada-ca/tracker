@@ -49,10 +49,11 @@ Handwritten and filter-aware:
 - `findings`, `myQueue`: `category`, `statuses`, `severities`, `types`, `sources`, `detectors`, `reachability`, `kev` and `orderBy`.
 - `patchList`: `product` (substring), `versionRange` (comparators such as `< 8.2.20` or `>= 1.18.0, < 1.26.2`), `advisoryId`, and `scope` with `ORGANIZATION` plus `orgId`.
 - `findDomainByDomain`, `findMyDomains`, `Domain` (`reachability`, `webPhase`, `dmarcPhase`, `nextSteps`, `assets`, `components`).
+- Work item 2.25, untrusted-CA certificates: `untrustedCas` (`status`, `orderBy`, `listVersion`), `untrustedCa(caId)`, `certificates` (`untrusted`, `caId`, `issuer`, `expiresBefore`), `CertificateAsset.untrustedCa`, finding `F-10501` (type `UNTRUSTED_CERTIFICATE`) with typed evidence, and the `UntrustedCa` list entries (two active, one retired; the `matchingCertificates` counts are computed by matching the sample certificate chains, case-insensitive and exact on the `O=` value).
 - `gcSummary`, `gcScorecards`, `advisories`, `activeBanners`, `platformHealth`, `findMe`, `findMyOrganizations`, `findOrganizationBySlug`, `Organization.candidates`.
-- Stateful mutations (in memory, reset on restart): `updateFindingStatus` changes the finding, `reviewCandidates` removes reviewed candidates from `Organization.candidates`. All mutations echo `clientMutationId`.
+- Stateful mutations (in memory, reset on restart): `updateFindingStatus` changes the finding, `reviewCandidates` removes reviewed candidates from `Organization.candidates`, and `createUntrustedCa`, `updateUntrustedCa` and `retireUntrustedCa` change the list (version and list version increase). An unknown `caId` returns a `PlatformError` with code 404. `gc_viewer` gets the `PlatformError` member (code 403), as for the other mutations. All mutations echo `clientMutationId`.
 
-Seeded handwritten data includes `forms.hc-sc.gc.ca`, finding `F-10482`, `CVE-2024-4577`, `AL26-026` and PHP `8.1.12`.
+Seeded handwritten data includes `forms.hc-sc.gc.ca`, finding `F-10482`, `CVE-2024-4577`, `AL26-026`, PHP `8.1.12`, and (2.25) list entry `UCA-0001` with finding `F-10501` on `booking.hc-sc.gc.ca`. The sample CA names are invented.
 
 ## Examples
 
@@ -73,6 +74,7 @@ curl -s localhost:4000/graphql -H 'content-type: application/json' \
 | `06-find-me.graphql` | `findMe` (change `x-mock-role`) |
 | `07-platform-health.graphql` | Scanner and source health |
 | `08-update-finding-status.graphql` | Stateful `updateFindingStatus` |
+| `09-untrusted-cas.graphql` | Untrusted-CA list, matching certificates, `UNTRUSTED_CERTIFICATE` findings and `createUntrustedCa` (four operations: set `operationName` to `UntrustedCas`, `UntrustedCertificates`, `UntrustedFindings` or `CreateUntrustedCa`) |
 
 Variables for each file are in a comment at its end.
 

@@ -518,7 +518,7 @@ a.rowlink:hover { text-decoration: underline; }
     <div class="nav-group op-group">
       <div class="nav-head">Operator <span class="scope-note" id="op-scope-note">Health Canada</span></div>
       <a class="nav-link" href="#op-overview"><svg><use href="#i-home"/></svg>Overview</a>
-      <a class="nav-link" href="#op-exposures"><svg><use href="#i-target"/></svg>Exposures<span class="count">47</span></a>
+      <a class="nav-link" href="#op-exposures"><svg><use href="#i-target"/></svg>Exposures<span class="count">48</span></a>
       <a class="nav-link" href="#op-compliance"><svg><use href="#i-shield"/></svg>Compliance</a>
       <a class="nav-link" href="#op-assets" data-also="op-asset"><svg><use href="#i-box"/></svg>Assets<span class="count" title="Candidates to review">12</span></a>
       <a class="nav-link" href="#op-components"><svg><use href="#i-cpu"/></svg>Components</a>
@@ -544,6 +544,7 @@ a.rowlink:hover { text-decoration: underline; }
       <a class="nav-link" href="#admin-sources"><svg><use href="#i-db"/></svg>Data sources</a>
       <a class="nav-link" href="#admin-tags"><svg><use href="#i-tag"/></svg>Tags &amp; rules</a>
       <a class="nav-link" href="#admin-flags"><svg><use href="#i-flag"/></svg>Flags &amp; banners</a>
+      <a class="nav-link" href="#admin-untrusted-cas"><svg><use href="#i-shield"/></svg>Untrusted CAs</a>
       <a class="nav-link" href="#admin-fp"><svg><use href="#i-eye"/></svg>False positives</a>
       <a class="nav-link" href="#admin-audit"><svg><use href="#i-doc"/></svg>Audit log</a>
     </div>
@@ -621,6 +622,46 @@ a.rowlink:hover { text-decoration: underline; }
   ];
   const domainByName = Object.fromEntries(domains.map((d) => [d.name, d]));
 
+  // untrustedCas (2.25): super-admin managed list, readable by every signed-in user. All names are invented samples.
+  // rules: [{ field: issuer | subject | either, attribute: 'O', value }]. History rows: [version, when, who, change].
+  const UNTRUSTED_LIST_VERSION = 7;
+  const untrustedCas = [
+    { caId: 'UCA-0001', name: 'Example Untrusted Authority Ltd (sample)', nameFr: 'Example Untrusted Authority Ltd (exemple)', rules: [{ field: 'issuer', attribute: 'O', value: 'Example Untrusted Authority Ltd' }],
+      reason: 'Sample entry: removed from the GC-recommended CA set. Certificates it issues do not meet the TLS server certificate recommendations.', referenceUrl: 'https://example.org/guidance/uca-0001', status: 'active', version: 3, addedBy: 'J. Lavoie', addedAt: '12 Nov 2026', retiredAt: '',
+      history: [[3, '24 Nov 2026', 'J. Lavoie', 'Reason text updated'], [2, '17 Nov 2026', 'J. Lavoie', 'Rule field changed from either to issuer'], [1, '12 Nov 2026', 'J. Lavoie', 'Created']] },
+    { caId: 'UCA-0002', name: 'Sample Registry Trust Co (sample)', nameFr: 'Sample Registry Trust Co (exemple)', rules: [{ field: 'either', attribute: 'O', value: 'Sample Registry Trust Co' }],
+      reason: 'Sample entry: sub-CA evidence is checked in issuer and subject.', referenceUrl: 'https://example.org/guidance/uca-0002', status: 'active', version: 1, addedBy: 'J. Lavoie', addedAt: '1 Dec 2026', retiredAt: '',
+      history: [[1, '1 Dec 2026', 'J. Lavoie', 'Created']] },
+    { caId: 'UCA-0003', name: 'Demo Legacy Roots Inc (sample)', nameFr: 'Demo Legacy Roots Inc (exemple)', rules: [{ field: 'subject', attribute: 'O', value: 'Demo Legacy Roots Inc' }],
+      reason: 'Sample entry: retired after the CA was re-admitted to the recommended set.', referenceUrl: 'https://example.org/guidance/uca-0003', status: 'retired', version: 2, addedBy: 'J. Lavoie', addedAt: '3 Sep 2026', retiredAt: '2 Nov 2026',
+      history: [[2, '2 Nov 2026', 'J. Lavoie', 'Retired'], [1, '3 Sep 2026', 'J. Lavoie', 'Created']] },
+  ];
+  const caById = Object.fromEntries(untrustedCas.map((c) => [c.caId, c]));
+  // Distinguished-name O= values of each stored certificate: the only chain data the match uses. [fingerprint, domains, leafIssuerO, leafSubjectO].
+  const certDn = [
+    ['5E:2A:…:91', ['api.hc-sc.gc.ca'], 'Entrust, Inc.', 'Health Canada'],
+    ['A1:07:…:3C', ['www.hc-sc.gc.ca', 'news.hc-sc.gc.ca'], 'DigiCert Inc', 'Health Canada'],
+    ['77:B0:…:E4', ['intranet.hc-sc.gc.ca'], 'Government of Canada', 'Health Canada'],
+    ['3C:9D:…:A2', ['booking.hc-sc.gc.ca'], 'Example Untrusted Authority Ltd', 'Health Canada'],
+  ];
+  const normalizeDn = (v) => String(v).trim().replace(/\s+/g, ' ').toLowerCase();
+  // Pure match: which certificates a rule hits, and in which field (issuer wins, so confidence is confirmed).
+  function matchRule(rule, dn) {
+    const want = normalizeDn(rule.value);
+    if (!want) return null;
+    if (rule.field !== 'subject' && normalizeDn(dn[2]) === want) return 'issuer';
+    if (rule.field !== 'issuer' && normalizeDn(dn[3]) === want) return 'subject';
+    return null;
+  }
+  const certMatches = (rules) => certDn.flatMap((dn) => {
+    const fields = rules.map((r) => matchRule(r, dn)).filter(Boolean);
+    return fields.length ? [{ dn, field: fields.includes('issuer') ? 'issuer' : 'subject' }] : [];
+  });
+  const caMatches = (ca) => (ca.status === 'active' ? certMatches(ca.rules) : []);
+  // Sample per-department counts of certificates from untrusted CAs (Health Canada is the one derived above).
+  const untrustedByDept = { 'Health Canada': 1, 'Public Health Agency of Canada': 2, 'Transport Canada': 4, 'Fisheries and Oceans Canada': 5, 'Global Affairs Canada': 3, 'Agriculture and Agri-Food Canada': 3, 'Natural Resources Canada': 2, 'Veterans Affairs Canada': 1 };
+  const untrustedGcTotal = Object.values(untrustedByDept).reduce((a, b) => a + b, 0);
+
   // domainAssets: each derived asset lists the domains it comes from (domainsToAssets edges).
   const derived = {
     ip: { label: 'IPs', wi: '2.3', cols: ['IP', 'ASN / network', 'Reachability'], rows: [
@@ -628,10 +669,11 @@ a.rowlink:hover { text-decoration: underline; }
       ['203.0.113.17', 'AS 20940 · Akamai', 'public', [['www.hc-sc.gc.ca', 'resolves_to'], ['news.hc-sc.gc.ca', 'resolves_to']], 'dns-processor', '11 Jan', '30 Nov'],
       ['10.40.12.8', 'private (RFC 1918)', 'internal', [['intranet.hc-sc.gc.ca', 'resolves_to']], 'dns-processor', '4 Feb', '30 Nov'],
     ] },
-    certificate: { label: 'Certificates', wi: '2.4', cols: ['SHA-256', 'Issuer · expires', 'Status'], rows: [
+    certificate: { label: 'Certificates', wi: '2.4 · 2.25', cols: ['SHA-256', 'Issuer · expires', 'Status'], rows: [
       ['5E:2A:…:91', 'Entrust OV · 10 Dec 2026', 'expiring', [['api.hc-sc.gc.ca', 'presents_certificate']], 'web-processor', '12 Dec 2025', '30 Nov'],
       ['A1:07:…:3C', 'DigiCert G2 · 18 Aug 2027', 'valid', [['www.hc-sc.gc.ca', 'presents_certificate'], ['news.hc-sc.gc.ca', 'presents_certificate']], 'web-processor', '30 Nov', '30 Nov'],
       ['77:B0:…:E4', 'GC internal CA · 2 Jun 2027', 'valid', [['intranet.hc-sc.gc.ca', 'presents_certificate']], 'web-processor', '2 Jun', '30 Nov'],
+      ['3C:9D:…:A2', 'O=Example Untrusted Authority Ltd (sample) · 14 Mar 2027', 'untrusted', [['booking.hc-sc.gc.ca', 'presents_certificate']], 'web-processor', '21 Nov', '30 Nov'],
     ] },
     service: { label: 'Services', wi: '2.13', cols: ['ip:port', 'Banner', 'Product'], rows: [
       ['198.51.100.24:3389', 'Microsoft Terminal Services', 'RDP', [['jump01.hc-sc.gc.ca', 'resolves_to → assetLinks']], 'port-scanner', '24 Nov', '30 Nov'],
@@ -683,6 +725,11 @@ a.rowlink:hover { text-decoration: underline; }
       evidence: { host: 'booking.hc-sc.gc.ca', record: 'GET /api/v2/appointments/{id}', proof: 'H1 state: triaged\nvalidated by researcher; awaiting department review (day 3 of 5)' },
       factors: [['Severity', 0.75, '7.5'], ['Exploitability', 0.8, 'Validated'], ['Criticality', 1, 'Tier 1'], ['Reachability', 1, 'Public']],
       guidance: 'Review within five business days (VMG coordinated disclosure).' },
+    { id: 'F-10501', cat: 'threat', risk: 80, sev: 'high', title: 'Active certificate from an untrusted CA', asset: 'booking.hc-sc.gc.ca', sub: 'cert 3C:9D:…:A2', type: 'untrusted-certificate', src: 'Tracker', det: 'web-processor', kev: false, epss: null, status: 'Open', who: '', due: '5 d', dueBreach: false, first: '21 Nov', wi: '2.25', caId: 'UCA-0001',
+      evidence: { host: 'booking.hc-sc.gc.ca:443', record: 'Issuer O=Example Untrusted Authority Ltd (sample) on the served leaf certificate', proof: 'matched list entry UCA-0001 (list version 7)\nonly the fingerprint and the matched DN value are stored, never the full certificate\nconfidence: confirmed (issuer match)',
+        fields: [['Fingerprint', '3C:9D:…:A2'], ['Chain position', 'leaf'], ['Matched field', 'issuer'], ['Matched value', 'O=Example Untrusted Authority Ltd'], ['CA ID', 'UCA-0001'], ['List version', '7'], ['Confidence', 'confirmed (proposed rule, to confirm)']] },
+      factors: [['Severity', 0.75, '7.5 (proposed)'], ['Exploitability', 0.5, 'Trust'], ['Criticality', 1, 'Tier 1'], ['Reachability', 1, 'Public']],
+      guidance: 'Replace the certificate with one from a CA that follows the GC recommendations for TLS server certificates (DSD-G Web 1.3). The finding resolves when a later scan no longer sees the match. To confirm: whether untrusted-CA use is itself a requirement.' },
     { id: 'F-10448', cat: 'threat', risk: 77, sev: 'high', title: 'Exposed .git directory', asset: 'dev-portal.hc-sc.gc.ca', type: 'exposed-artifact', src: 'Tracker', det: 'artifact-prober', kev: false, epss: null, status: 'Open', who: '', due: '13 d', dueBreach: false, first: '29 Nov', wi: '2.14',
       evidence: { host: 'dev-portal.hc-sc.gc.ca', record: 'GET /.git/HEAD → 200', proof: 'ref: refs/heads/ma… (redacted)\nfile contents not stored' },
       factors: [['Severity', 0.75, '7.5'], ['Exploitability', 0.85, 'Public'], ['Criticality', 0.5, 'Tier 3'], ['Reachability', 1, 'Public']],
@@ -750,6 +797,7 @@ a.rowlink:hover { text-decoration: underline; }
     ['Port opened', '198.51.100.24', '3389/tcp RDP', '1 d', 'st-fail', 'i-warn', '2.13'],
     ['Regression: HSTS removed', 'grants.hc-sc.gc.ca', 'Web: Enforce → Deploy', '1 d', 'st-fail', 'i-warn', '2.5'],
     ['Component change', 'forms.hc-sc.gc.ca', 'PHP 8.1.12 detected (runs_component)', '4 d', 'st-unknown', 'i-circle', '1.9'],
+    ['Untrusted-CA certificate', 'booking.hc-sc.gc.ca', 'issuer O=Example Untrusted Authority Ltd · UCA-0001', '9 d', 'st-fail', 'i-warn', '2.25'],
   ];
 
   const months = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
@@ -825,6 +873,7 @@ a.rowlink:hover { text-decoration: underline; }
     ['leaked-credentials', 'None (awaiting PIA)', false],
   ];
   const audit = [
+    ['Added untrusted CA', 'UCA-0002 · list v7', 'by J. Lavoie', '09:31'],
     ['Granted gc_viewer', 'p.leblanc@tbs-sct.gc.ca', 'by J. Lavoie', '09:12'],
     ['Exported patch list', 'PHP < 8.2.20 · GC-wide', 'by p.leblanc', '08:55'],
     ['Updated SLA policy', 'Transport Canada', 'by org admin', '08:47'],
@@ -995,6 +1044,7 @@ a.rowlink:hover { text-decoration: underline; }
   ];
   // Admin · Audit log: [time, actor, action, resource, org].
   const auditLog = [
+    ['1 Dec 09:31', 'J. Lavoie', 'untrusted_ca.create', 'UCA-0002 · Sample Registry Trust Co (sample) · list v7 · re-match job queued', 'GC'],
     ['1 Dec 09:12', 'J. Lavoie', 'role.grant', 'gc_viewer → p.leblanc@tbs-sct.gc.ca', 'TBS'],
     ['1 Dec 08:55', 'p.leblanc', 'export.patch_list', 'PHP < 8.2.20 · GC-wide · 19 departments', 'GC'],
     ['1 Dec 08:47', 'r.chen', 'sla_policy.update', 'Medium 30 d → 45 d', 'Transport Canada'],
@@ -1237,8 +1287,13 @@ a.rowlink:hover { text-decoration: underline; }
     const d = derived[assetTab];
     return `<div class="panel"><div class="panel-head"><h2>${d.label}</h2>${wi(d.wi)}<div class="right muted mini">domainAssets(type=${assetTab}) · each row lists its source domains</div></div>
       <div class="tbl-wrap"><table><thead><tr>${d.cols.map((c) => `<th>${c}</th>`).join('')}<th>Source domains (relation)</th><th>Source</th><th>First seen</th><th>Last seen</th></tr></thead><tbody>${d.rows.map(([a, b, c, src, det, first, last]) =>
-        `<tr><td class="mono">${esc(a)}</td><td>${esc(b)}</td><td>${c === 'public' || c === 'internal' ? reachPill(c) : esc(c)}</td>
+        `<tr><td class="mono">${esc(a)}</td><td>${esc(b)}</td><td>${c === 'public' || c === 'internal' ? reachPill(c) : assetTab === 'certificate' ? certPill(c) : esc(c)}</td>
         <td class="wrap">${src.map(([dn, rel]) => `${domainLink(dn)} <span class="muted mini">${esc(rel)}</span>`).join('<br>')}</td><td class="mono muted">${esc(det)}</td><td class="muted">${first}</td><td class="muted">${last}</td></tr>`).join('')}</tbody></table></div></div>`;
+  }
+  // Certificate status pill: icon and text, never colour alone.
+  function certPill(status) {
+    if (status === 'untrusted') return pill('st-fail', 'i-warn', 'Untrusted CA');
+    return status === 'expiring' ? pill('st-warn', 'i-warn', 'Expiring') : pill('st-pass', 'i-check', 'Valid');
   }
   function domainsTable() {
     return `<div class="panel">
@@ -1311,7 +1366,7 @@ a.rowlink:hover { text-decoration: underline; }
       ['HTTPS', 'https', ok('https', 'HTTPS on 443, valid chain', 'No HTTPS endpoint'), 'https2'],
       ['HSTS', 'hsts', ok('hsts', 'max-age=31536000; includeSubDomains', 'No Strict-Transport-Security header'), 'hsts2'],
       ['TLS protocols', 'tls', ok('tls', 'TLSv1.2, TLSv1.3', 'TLSv1.0, TLSv1.1, TLSv1.2'), 'ssl5'],
-      ['Certificate', 'cert', d.ctl.cert === 'warn' ? 'Valid, expires in 9 days' : ok('cert', 'Valid, trusted chain', 'No certificate presented'), 'https3'],
+      ['Certificate', 'cert', d.ctl.cert === 'warn' ? 'Valid, expires in 9 days' : ok('cert', 'Valid, chain complete', 'No certificate presented'), 'https3'],
     ]) + `<div class="panel-body note">From the daily web scan ${esc(d.scan)}. Re-hosts the existing <span class="mono">guidance/*</span> web components.</div>`, { w: wi('1.4'), right: '<span class="muted mini">webScan</span>', flush: true });
     if (detailTab === 'email') return panel('Email and DNS', checks([
       ['SPF', 'spf', ok('spf', 'v=spf1 include:spf.protection.outlook.com include:amazonses.com -all', 'v=spf1 ?all (neutral)'), 'spf2'],
@@ -1319,7 +1374,7 @@ a.rowlink:hover { text-decoration: underline; }
       ['DMARC', 'dmarc', ok('dmarc', `v=DMARC1; ${(dmarcStats[d.name] || [, , , , 'p=none'])[4]}; rua=mailto:dmarc@cyber.gc.ca`, 'No _dmarc record'), 'dmarc2'],
     ]) + `<div class="panel-body"><dl class="kv"><dt>NS</dt><dd class="mono">ns1.hc-sc.gc.ca · ns2.hc-sc.gc.ca</dd><dt>MX</dt><dd class="mono">${d.ctl.spf === 'pass' ? 'hcsc-gc-ca.mail.protection.outlook.com' : 'none'}</dd><dt>DNSSEC</dt><dd>Not signed</dd></dl></div>`, { w: wi('1.4'), right: '<span class="muted mini">dnsScan</span>', flush: true });
     if (detailTab === 'certs') return panel('Certificates (presents_certificate)', table(['SHA-256', 'Issuer · expires', 'Status', 'First seen', 'Last seen'], linked('certificate').map((r) =>
-      `<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${r[2] === 'expiring' ? pill('st-warn', 'i-warn', 'Expiring') : pill('st-pass', 'i-check', 'Valid')}</td><td class="muted">${r[5]}</td><td class="muted">${r[6]}</td></tr>`),
+      `<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${certPill(r[2])}</td><td class="muted">${r[5]}</td><td class="muted">${r[6]}</td></tr>`),
       d.ctl.cert === 'fail' ? 'No certificate presented.' : 'Certificate seen in the web scan; not yet in the certificate inventory.'), { w: wi('2.4'), flush: true });
     if (detailTab === 'network') return panel('IPs (resolves_to)', table(['IP', 'ASN / network', 'Reachability', 'Last seen'], linked('ip').map((r) => `<tr><td class="mono">${r[0]}</td><td>${esc(r[1])}</td><td>${reachPill(r[2])}</td><td class="muted">${r[6]}</td></tr>`), 'No resolved IP recorded.'), { w: wi('2.3'), flush: true }) +
       `<div style="margin-top:16px">${panel('Ports and services', table(['ip:port', 'Banner', 'Product', 'Last seen'], derived.service.rows.filter((r) => linked('ip').some((ip) => r[0].startsWith(ip[0] + ':'))).map((r) => `<tr><td class="mono">${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="muted">${r[6]}</td></tr>`), 'No open ports recorded, or the org opted out of port scanning.'), { w: wi('2.13'), flush: true })}</div>`;
@@ -1447,6 +1502,7 @@ a.rowlink:hover { text-decoration: underline; }
       <div class="kpis">
         ${kpi('Open criticals', 142, '', '<span class="delta-good">▼ 18</span> vs. October', null, '5.1')}
         ${kpi('Open KEV exposures', 37, '', '<span class="delta-bad">▲ 4</span> vs. October', null, '3.1')}
+        ${kpi('Certificates from untrusted CAs', untrustedGcTotal, '', `Sample data · ${Object.keys(untrustedByDept).length} departments · list v${UNTRUSTED_LIST_VERSION}`, null, '2.25')}
         ${kpi('MTTR, critical', '3.4', ' d', 'Baseline 48 h', null, '5.1')}
         ${kpi('SLA compliance', 83, '%', 'Against each department policy', null, '4.2')}
       </div>
@@ -1520,7 +1576,7 @@ a.rowlink:hover { text-decoration: underline; }
     const d = depts.find((x) => x[0] === deptName) || depts[0];
     return crumbs('Exec', '<a href="#gc-departments">Departments</a>', esc(d[0])) +
       pageHead(esc(d[0]), `Same measures as the GC overview for one department, read-only. ${wi('1.6')}`, `<a class="btn btn-primary" href="#op-overview" data-drill="${esc(d[0])}">Open operator view (read-only)</a>`) +
-      `<div class="kpis">${kpi('Fully web-compliant', d[1].toFixed(1), '%', 'Target 90%', 90, '1.8')}${kpi('Fully email-compliant', d[2].toFixed(1), '%', 'Target 90%', 90, '1.6')}${kpi('Open criticals', d[12], '', 'Threat exposure', null, '5.1')}${kpi('SLA compliance', d[14], '%', 'Department policy', null, '4.2')}</div>
+      `<div class="kpis">${kpi('Fully web-compliant', d[1].toFixed(1), '%', 'Target 90%', 90, '1.8')}${kpi('Fully email-compliant', d[2].toFixed(1), '%', 'Target 90%', 90, '1.6')}${kpi('Open criticals', d[12], '', 'Threat exposure', null, '5.1')}${kpi('Untrusted-CA certificates', untrustedByDept[d[0]] || 0, '', 'Sample data', null, '2.25')}${kpi('SLA compliance', d[14], '%', 'Department policy', null, '4.2')}</div>
       <div class="grid cols-2">
         ${panel('Roadmap mix', `<div class="mini" style="margin-bottom:6px">Web</div>${stack(d[3], 'Web step mix')}<div class="mini" style="margin:12px 0 6px">Email (DMARC phases)</div>${stack(d[4], 'DMARC phase mix')}
           <div class="legend-inline">${WEB_STEPS.map((s, i) => `<span>${i + 1} ${s} / ${MAIL_STEPS[i]}: ${d[3][i]}% / ${d[4][i]}%</span>`).join('')}</div>`, { w: wi('1.8') })}
@@ -1842,6 +1898,79 @@ a.rowlink:hover { text-decoration: underline; }
     renderBanner();
   }
 
+  // ───────── Admin · Untrusted CAs (2.25) ─────────
+  const caState = { editing: 'UCA-0001' };
+  const ruleText = (r) => `${r.field}: ${r.attribute}=${esc(r.value)}`;
+  const caStatusPill = (st) => st === 'active' ? pill('st-fail', 'i-warn', 'Active') : pill('st-unknown', 'i-circle', 'Retired');
+  function viewAdminUntrustedCas() {
+    const active = untrustedCas.filter((c) => c.status === 'active');
+    const matched = [...new Set(active.flatMap((c) => caMatches(c).map((m) => m.dn[0])))];
+    const domainsHit = [...new Set(active.flatMap((c) => caMatches(c).flatMap((m) => m.dn[1])))];
+    return crumbs('Admin', 'Platform', 'Untrusted CAs') +
+      pageHead('Untrusted CAs', `The list of certificate authorities Tracker treats as untrusted. The web scanner matches the <span class="mono">O=</span> value in the issuer or subject of every certificate in the chain a domain serves. Super admins manage the list; every signed-in user can read it, so departments can see why a certificate is flagged. ${wi('2.25')}`,
+        '<button class="btn btn-primary" type="button" data-ca-new>Add untrusted CA</button>') +
+      `<div class="kpis">
+        ${kpi('Active entries', active.length, '', `${untrustedCas.length - active.length} retired`, null, '2.25')}
+        ${kpi('List version', 'v' + UNTRUSTED_LIST_VERSION, '', 'Recorded in each finding', null, '2.25')}
+        ${kpi('Certificates matching', matched.length, '', 'In the stored certificate inventory', null, '2.25')}
+        ${kpi('Domains affected', domainsHit.length, '', 'Sample data', null, '2.25')}
+      </div>` +
+      panel('List entries', `<div class="tbl-wrap"><table><thead><tr><th>CA</th><th>Evidence rules</th><th>Reason</th><th>Status</th><th class="r">Version</th><th>Added</th><th class="r">Certificates</th><th>Domains affected</th><th></th></tr></thead><tbody>${untrustedCas.map((c) => {
+        const m = caMatches(c);
+        return `<tr><td class="wrap"><span class="mono">${esc(c.caId)}</span><div>${esc(c.name)}</div><div class="muted mini">${esc(c.nameFr)}</div></td><td class="wrap mini mono">${c.rules.map(ruleText).join('<br>')}</td><td class="wrap mini">${esc(c.reason)}</td>
+          <td>${caStatusPill(c.status)}${c.retiredAt ? `<div class="muted mini">${esc(c.retiredAt)}</div>` : ''}</td><td class="r num">${c.version}</td><td class="mini">${esc(c.addedBy)}<div class="muted">${esc(c.addedAt)}</div></td><td class="r num">${m.length}</td>
+          <td class="wrap">${[...new Set(m.flatMap((x) => x.dn[1]))].map(domainLink).join('<br>') || '<span class="muted">None</span>'}</td>
+          <td><button class="btn btn-white btn-sm" type="button" data-ca-edit="${c.caId}">Edit</button></td></tr>`;
+      }).join('')}</tbody></table></div>`, { w: wi('2.25'), right: `<span class="muted mini">untrustedCas · versioned · audit-logged</span>`, flush: true }) +
+      `<div class="split" style="margin-top:16px">
+        ${panel('Add or edit an entry', `<div id="ca-form" style="display:grid;gap:12px">
+          <div class="form-row"><div class="field"><label for="ca-name">Name (English)</label><input id="ca-name"></div><div class="field"><label for="ca-name-fr">Nom (français)</label><input id="ca-name-fr"></div></div>
+          <div class="form-row"><div class="field"><label for="ca-field">Match in</label><select id="ca-field"><option value="issuer">Issuer</option><option value="subject">Subject</option><option value="either">Issuer or subject</option></select></div>
+            <div class="field"><label for="ca-value">Organization value (<span class="mono">O=</span>)</label><input id="ca-value" placeholder="Example Untrusted Authority Ltd"></div></div>
+          <div class="field"><label for="ca-reason">Reason</label><textarea id="ca-reason" rows="2"></textarea></div>
+          <div class="field"><label for="ca-url">Reference URL</label><input id="ca-url" placeholder="https://"></div>
+          <div class="form-row"><button class="btn btn-primary" type="button" data-ca-save>Save entry</button><button class="btn btn-white" type="button" data-ca-retire>Retire entry</button></div>
+          <p class="note" style="margin:0">Match is case-insensitive and whitespace-normalised, exact on the <span class="mono">O=</span> value. It covers every certificate in the chain, leaf and intermediates. Saving, editing or retiring starts the re-match job over the certificate inventory, so findings appear or resolve without waiting for the next daily scan. Each change is audit-logged.</p>
+        </div>`, { w: wi('2.25') })}
+        <div style="display:grid;gap:16px;align-content:start">
+          ${panel('Affected domains (preview)', '<div id="ca-preview"></div>', { right: '<span class="muted mini">uses the stored certificate inventory</span>' })}
+          ${panel('Version history', '<div id="ca-history"></div>', { right: '<span class="muted mini">entry version</span>' })}
+        </div>
+      </div>`;
+  }
+  function bindUntrustedCas() {
+    const val = (id) => $(`#${id}`).value;
+    const fill = (ca) => {
+      caState.editing = ca ? ca.caId : null;
+      $('#ca-name').value = ca ? ca.name : ''; $('#ca-name-fr').value = ca ? ca.nameFr : '';
+      $('#ca-field').value = ca ? ca.rules[0].field : 'issuer'; $('#ca-value').value = ca ? ca.rules[0].value : '';
+      $('#ca-reason').value = ca ? ca.reason : ''; $('#ca-url').value = ca ? ca.referenceUrl : '';
+      $('[data-ca-retire]').disabled = !ca || ca.status === 'retired';
+      const hist = ca ? ca.history : [];
+      $('#ca-history').innerHTML = hist.length ? `<ol class="timeline">${hist.map(([v, when, who, what]) => `<li><time>${esc(when)}</time><span><span class="badge">v${v}</span> ${esc(what)} · ${esc(who)}</span></li>`).join('')}</ol>` : '<p class="muted" style="margin:0">New entry. Version 1 is created on save.</p>';
+      preview();
+    };
+    const preview = () => {
+      const rule = { field: val('ca-field'), attribute: 'O', value: val('ca-value') };
+      const hits = certMatches([rule]);
+      $('#ca-preview').innerHTML = !rule.value.trim() ? '<p class="muted" style="margin:0">Enter an organization value to see which stored certificates match.</p>' :
+        hits.length ? `<ul class="list">${hits.map(({ dn, field }) => `<li><span class="grow">${dn[1].map(domainLink).join(', ')}<div class="muted mini mono">${esc(dn[0])} · matched ${field}</div></span>${field === 'issuer' ? pill('st-fail', 'i-warn', 'Confirmed') : pill('st-warn', 'i-warn', 'Probable')}</li>`).join('')}</ul><p class="note" style="margin:8px 0 0">Issuer match gives confirmed confidence; subject-only gives probable (proposed, to confirm).</p>` :
+        '<p style="margin:0">No stored certificate matches this rule. No finding would be raised.</p>';
+    };
+    $$('#ca-field, #ca-value').forEach((el) => el.addEventListener('input', preview));
+    $('#view').onclick = (ev) => {
+      const edit = ev.target.closest('[data-ca-edit]');
+      if (edit) { fill(caById[edit.dataset.caEdit]); $('#ca-form').scrollIntoView({ block: 'nearest' }); return; }
+      if (ev.target.closest('[data-ca-new]')) { fill(null); $('#ca-name').focus(); return; }
+      if (ev.target.closest('[data-ca-save]')) {
+        if (!val('ca-name').trim() || !val('ca-value').trim()) { toast('Name and organization value are required.'); return; }
+        toast(`${caState.editing ? 'Updated ' + caState.editing : 'Created entry'}. Re-match job queued; audit-logged (mockup).`); return;
+      }
+      if (ev.target.closest('[data-ca-retire]')) toast(`Retired ${caState.editing}. Its findings resolve when the re-match job finishes; audit-logged (mockup).`);
+   };
+    fill(caById[caState.editing]);
+  }
+
   // ───────── Admin · False positives ─────────
   function viewAdminFp() {
     return crumbs('Admin', 'Platform', 'False positives') +
@@ -1880,6 +2009,13 @@ a.rowlink:hover { text-decoration: underline; }
   }
 
   // ───────── Drawer ─────────
+  // Read-only "Why is this untrusted?" panel. Every signed-in user can read the untrustedCas list.
+  function untrustedCaSection(ca) {
+    return `<section><h3>Why is this untrusted? ${wi('2.25')}</h3>
+      <dl class="kv"><dt>List entry</dt><dd><span class="mono">${esc(ca.caId)}</span> · ${esc(ca.name)}</dd><dt>Rule</dt><dd class="mono">${ca.rules.map((r) => `${r.field}: ${r.attribute}=${esc(r.value)}`).join('; ')}</dd><dt>Status</dt><dd>${ca.status} · version ${ca.version}</dd><dt>Reference</dt><dd class="mono">${esc(ca.referenceUrl)}</dd></dl>
+      <p style="margin:8px 0 0">${esc(ca.reason)}</p>
+      <p class="note" style="margin:8px 0 0">Matched against every certificate in the served chain, not the client trust store. Only super admins can change the list; every change is audit-logged.</p></section>`;
+  }
   let lastFocus = null;
   function openDrawer(id) {
     const e = exposures.find((x) => x.id === id); if (!e) return;
@@ -1901,9 +2037,10 @@ a.rowlink:hover { text-decoration: underline; }
         <p class="muted" style="font-size:12px;margin:8px 0 0">Severity × exploitability (KEV, EPSS) × domain criticality × reachability. Internal domains are weighted lower, never dropped.</p>
       </section>
       <section><h3>Evidence</h3>
-        <dl class="kv"><dt>Host</dt><dd class="mono">${esc(e.evidence.host)}</dd><dt>Observed</dt><dd class="mono">${esc(e.evidence.record)}</dd><dt>Detector</dt><dd class="mono">${esc(e.det)}</dd><dt>Type</dt><dd class="mono">${esc(e.type)}</dd></dl>
+        <dl class="kv"><dt>Host</dt><dd class="mono">${esc(e.evidence.host)}</dd><dt>Observed</dt><dd class="mono">${esc(e.evidence.record)}</dd><dt>Detector</dt><dd class="mono">${esc(e.det)}</dd><dt>Type</dt><dd class="mono">${esc(e.type)}</dd>${(e.evidence.fields || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono">${esc(v)}</dd>`).join('')}</dl>
         <div class="proof" style="margin-top:8px">${esc(e.evidence.proof)}</div>
       </section>
+      ${e.caId ? untrustedCaSection(caById[e.caId]) : ''}
       <section><h3>Guidance ${wi('4.6')}</h3><p style="margin:0">${esc(e.guidance)}</p></section>
       <section><h3>Timeline</h3><ol class="timeline">
         <li><time>${esc(e.first)}</time><span>First seen by <span class="mono">${esc(e.det)}</span></span></li>
@@ -1927,7 +2064,7 @@ a.rowlink:hover { text-decoration: underline; }
     'op-dmarc': viewOpDmarc, 'op-validation': viewOpValidation, 'op-reports': viewOpReports, 'op-settings': viewOpSettings,
     'gc-policy': viewGcPolicy, 'gc-reports': viewGcReports,
     'admin-health': viewAdminHealth, 'admin-tags': viewAdminTags, 'admin-orgs': viewAdminOrgs, 'admin-users': viewAdminUsers,
-    'admin-sources': viewAdminSources, 'admin-flags': viewAdminFlags, 'admin-fp': viewAdminFp, 'admin-audit': viewAdminAudit,
+    'admin-sources': viewAdminSources, 'admin-flags': viewAdminFlags, 'admin-untrusted-cas': viewAdminUntrustedCas, 'admin-fp': viewAdminFp, 'admin-audit': viewAdminAudit,
   };
   const afterRender = {
     'op-exposures': bindExposures,
@@ -1938,6 +2075,7 @@ a.rowlink:hover { text-decoration: underline; }
     'op-reports': bindReports,
     'op-settings': () => bindTabs('settings-tabs', 'stab', (k) => { settingsTab = k; $('#settings-pane').innerHTML = settingsPane(scopeName()); }),
     'admin-flags': bindFlags,
+    'admin-untrusted-cas': bindUntrustedCas,
     'admin-audit': bindAudit,
     'gc-advisories': () => {
       if (patchPreset) { $('#cs-gc-p').value = patchPreset[0]; $('#cs-gc-v').value = patchPreset[1]; patchPreset = null; }

@@ -9,8 +9,9 @@
 #   built code-first with graphql-js in api/src and remains the source of truth.
 #
 # Sources
-#   - ctem-deliverables/CTEM_PLAN_v2.md, plan version v2, 2 December 2026
-#     (Part B1, B2, B4 and the API bullet of every work item in Part D).
+#   - ctem-deliverables/CTEM_PLAN_v2.md, plan version v2, 2 December 2026,
+#     updated 7 December 2026 (Part B1, B2, B4 and the API bullet of every
+#     work item in Part D).
 #   - ctem-deliverables/tracker-ctem-system-model.html, built by
 #     ctem-deliverables/scripts/build_uml.py (target data model, NATS events,
 #     roles and permissions table, collection catalogue).
@@ -27,6 +28,12 @@
 #     error type, for example `union CreateTagUnion = TagError | Tag`.
 #   - Enum names end in Enum or Enums as in the existing modules. Enum values
 #     are never translated.
+#
+# New in this revision (7 December 2026)
+#   - Work item 2.25, untrusted-CA certificate detection: the finding type
+#     UNTRUSTED_CERTIFICATE, the super-admin managed UntrustedCa list with its
+#     queries and mutations, the UntrustedCaMatch on CertificateAsset, typed
+#     evidence on FindingEvidence, and an `untrusted` filter on certificates.
 #
 # Legend
 #   - "Existing." The element is in the API today and does not change.
@@ -891,6 +898,10 @@ enum FindingTypeEnum {
   """
   CERTIFICATE_DISTRUSTED
   """
+  New in 2.25. The certificate chain a domain serves in its latest scan has an issuer or subject whose O= value is on the untrusted-CA list. Category threat-exposure, source tracker, detector web-processor. Proposed default severity HIGH. Proposed confidence: CONFIRMED when the value matches the issuer of any certificate in the chain, PROBABLE when it matches only a subject. Resolves when a later scan that covered the check no longer sees a match. Basis: DSD-G Web 1.3 (to confirm that untrusted-CA use is itself a requirement). Evidence: FindingEvidence.untrustedCertificate.
+  """
+  UNTRUSTED_CERTIFICATE
+  """
   A HackerOne vulnerability report. Work item 4.5.
   """
   VULNERABILITY_REPORT
@@ -1186,6 +1197,70 @@ enum ApiTokenScopeEnum {
   Read, plus change finding status, assignment and external references.
   """
   TRIAGE
+}
+
+"""
+New in 2.25. Which distinguished name of a certificate an untrusted-CA evidence rule checks.
+"""
+enum UntrustedCaFieldEnum {
+  """
+  The issuer name of the certificate.
+  """
+  ISSUER
+  """
+  The subject name of the certificate.
+  """
+  SUBJECT
+  """
+  Either the issuer or the subject name.
+  """
+  EITHER
+}
+
+"""
+New in 2.25. The state of an untrusted-CA list entry.
+"""
+enum UntrustedCaStatusEnum {
+  """
+  The entry is in force. Certificates that match it raise findings.
+  """
+  ACTIVE
+  """
+  The entry is retired. Its findings resolve when the re-match job finishes.
+  """
+  RETIRED
+}
+
+"""
+New in 2.25. Where in the served certificate chain a match was found.
+"""
+enum ChainPositionEnum {
+  """
+  The leaf (end-entity) certificate.
+  """
+  LEAF
+  """
+  An intermediate certificate in the chain.
+  """
+  INTERMEDIATE
+}
+
+"""
+New in 2.25. Fields that order untrusted-CA list entries.
+"""
+enum UntrustedCaOrderField {
+  """
+  The English name.
+  """
+  NAME
+  """
+  When the entry was added.
+  """
+  ADDED_AT
+  """
+  The status.
+  """
+  STATUS
 }
 
 """
@@ -1887,7 +1962,7 @@ type ReportError {
 }
 
 """
-New in 0.8, 1.3, 1.7 and 2.11. An error returned by user preference and super-admin platform mutations.
+New in 0.8, 1.3, 1.7, 2.11 and 2.25. An error returned by user preference and super-admin platform mutations.
 """
 type PlatformError {
   """
@@ -3663,9 +3738,13 @@ type CertificateAsset implements DomainAsset & Node {
   """
   signatureAlgorithm: String
   """
-  Whether the issuing CA is distrusted. Generalizes hasEntrustCertificate.
+  Whether the issuing CA is distrusted. Generalizes hasEntrustCertificate. Distinct from untrustedCa, which is a match against the super-admin managed list (2.25).
   """
   distrusted: Boolean
+  """
+  New in 2.25. The match of this certificate's chain against the untrusted-CA list, or null when nothing matches. Set by web-processor on every scan and by the re-match job when the list changes.
+  """
+  untrustedCa: UntrustedCaMatch
 }
 
 """
@@ -4745,6 +4824,10 @@ type FindingEvidence {
   A short, redacted proof.
   """
   proof: String
+  """
+  New in 2.25. Typed evidence of an UNTRUSTED_CERTIFICATE finding; null for other types.
+  """
+  untrustedCertificate: UntrustedCertificateEvidence
 }
 
 """
@@ -7484,6 +7567,225 @@ type SourceAgreement implements Node {
   lastIngestAt: DateTime
 }
 
+"""
+New in 2.25. One evidence rule of an untrusted-CA list entry. A certificate matches when the named distinguished-name attribute has this value. The comparison is case-insensitive, whitespace-normalised and exact on the attribute value. It runs over every certificate presented in the chain (leaf and intermediates), not over the client trust store.
+"""
+type UntrustedCaEvidenceRule {
+  """
+  Which distinguished name to check.
+  """
+  field: UntrustedCaFieldEnum!
+  """
+  The distinguished-name attribute. Always O (organization) in this revision.
+  """
+  attribute: String!
+  """
+  The attribute value to match, for example the organization name of the CA.
+  """
+  value: String!
+}
+
+"""
+New in 2.25. An entry in the list of untrusted certificate authorities. Basis: DSD-G Web 1.3 (to confirm). The list is stored in the untrustedCas collection (name proposed), is versioned and is audit-logged. Super admins manage it. Every signed-in user can read it, so departments can see why a certificate is flagged.
+"""
+type UntrustedCa implements Node {
+  """
+  The ID of an object.
+  """
+  id: ID!
+  """
+  The stable business key of the entry, for example UCA-0001.
+  """
+  caId: String!
+  """
+  The name, in the user's language.
+  """
+  name: String
+  """
+  English name.
+  """
+  nameEn: String
+  """
+  French name.
+  """
+  nameFr: String
+  """
+  The evidence rules. A certificate chain matches when any rule matches.
+  """
+  evidence: [UntrustedCaEvidenceRule!]!
+  """
+  Why the CA is on the list.
+  """
+  reason: String
+  """
+  A link to the guidance or decision the entry rests on.
+  """
+  referenceUrl: String
+  """
+  Whether the entry is in force.
+  """
+  status: UntrustedCaStatusEnum!
+  """
+  The version of this entry. Increments on every edit or retirement.
+  """
+  version: Int!
+  """
+  Who added the entry (display name).
+  """
+  addedBy: String
+  """
+  When the entry was added.
+  """
+  addedAt: DateTime
+  """
+  When the entry was retired, or null while active.
+  """
+  retiredAt: DateTime
+  """
+  Certificates in the stored inventory that currently match this entry. Permission: super_admin; other users get the count only.
+  """
+  matchingCertificates(
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): CertificateConnection
+  """
+  The number of certificates that currently match this entry.
+  """
+  matchingCertificateCount: Int
+  """
+  The number of domains that currently serve a matching certificate. Only domains in organizations the user can read are counted, unless the user is super_admin.
+  """
+  affectedDomainCount: Int
+}
+
+"""
+New in 2.25. A relay connection of untrusted-CA list entries.
+"""
+type UntrustedCaConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  A list of edges.
+  """
+  edges: [UntrustedCaEdge]
+  """
+  The total amount of entries.
+  """
+  totalCount: Int
+  """
+  The current version of the whole list. Recorded in the evidence of every finding raised from it.
+  """
+  listVersion: Int!
+}
+
+"""
+New in 2.25. An edge in an untrusted-CA connection.
+"""
+type UntrustedCaEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: UntrustedCa
+  """
+  A cursor for use in pagination.
+  """
+  cursor: String!
+}
+
+"""
+New in 2.25. Ordering options for untrusted-CA connections.
+"""
+input UntrustedCaOrder {
+  """
+  The field to order entries by.
+  """
+  field: UntrustedCaOrderField!
+  """
+  The ordering direction.
+  """
+  direction: OrderDirection!
+}
+
+"""
+New in 2.25. How a certificate's chain matched the untrusted-CA list. Only the matched distinguished-name value is kept, never the full certificate.
+"""
+type UntrustedCaMatch {
+  """
+  The business key of the list entry that matched.
+  """
+  caId: String!
+  """
+  The list entry, readable by every signed-in user.
+  """
+  ca: UntrustedCa
+  """
+  Whether the issuer or the subject matched. ISSUER wins when both match.
+  """
+  matchedField: UntrustedCaFieldEnum!
+  """
+  The matched O= value as it appears in the certificate.
+  """
+  matchedValue: String!
+  """
+  Where in the chain the match was found.
+  """
+  chainPosition: ChainPositionEnum!
+  """
+  The version of the whole list at the time of the match.
+  """
+  listVersion: Int!
+}
+
+"""
+New in 2.25. Evidence of an UNTRUSTED_CERTIFICATE finding. Tracker stores the fingerprint and the matched DN attribute values only, never the full certificate.
+"""
+type UntrustedCertificateEvidence {
+  """
+  The SHA-256 fingerprint of the matching certificate.
+  """
+  fingerprint: String!
+  """
+  Where in the chain the match was found.
+  """
+  chainPosition: ChainPositionEnum!
+  """
+  Whether the issuer or the subject matched.
+  """
+  matchedField: UntrustedCaFieldEnum!
+  """
+  The matched O= value.
+  """
+  matchedValue: String!
+  """
+  The business key of the list entry that matched.
+  """
+  caId: String!
+  """
+  The list entry, readable by every signed-in user.
+  """
+  ca: UntrustedCa
+  """
+  The version of the whole list at the time of the match.
+  """
+  listVersion: Int!
+}
+
 # -----------------------------------------------------------------------------
 # Query
 # -----------------------------------------------------------------------------
@@ -7820,6 +8122,14 @@ type Query {
     """
     issuer: String
     """
+    New in 2.25. When true, only certificates whose chain matches the untrusted-CA list. When false, only certificates with no match.
+    """
+    untrusted: Boolean
+    """
+    New in 2.25. Only certificates that matched this list entry (business key, for example UCA-0001).
+    """
+    caId: String
+    """
     Restrict to one organization.
     """
     orgId: ID
@@ -8097,6 +8407,46 @@ type Query {
   New in 2.11. Partner source agreements. Permission: super_admin.
   """
   sourceAgreements: [SourceAgreement]
+
+  """
+  New in 2.25. The untrusted-CA list. Permission: any signed-in user (read-only), so departments can see why a certificate is flagged.
+  """
+  untrustedCas(
+    """
+    Only entries with this status.
+    """
+    status: UntrustedCaStatusEnum
+    """
+    Ordering options for untrusted-CA connections.
+    """
+    orderBy: UntrustedCaOrder
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): UntrustedCaConnection
+
+  """
+  New in 2.25. One untrusted-CA list entry by its business key. Permission: any signed-in user.
+  """
+  untrustedCa(
+    """
+    The business key, for example UCA-0001.
+    """
+    caId: String!
+  ): UntrustedCa
 
   """
   New in 1.1. False-positive counts per detector for detector-owner review. Permission: super_admin.
@@ -8660,6 +9010,33 @@ type Mutation {
     """
     input: UpdateSourceAgreementInput!
   ): UpdateSourceAgreementPayload
+  """
+  New in 2.25. Adds an entry to the untrusted-CA list. Audit-logged. Starts the re-match job over the stored certificate inventory, so findings appear without waiting for the next daily scan. Permission: super_admin.
+  """
+  createUntrustedCa(
+    """
+    The mutation input.
+    """
+    input: CreateUntrustedCaInput!
+  ): CreateUntrustedCaPayload
+  """
+  New in 2.25. Edits an entry and bumps its version. Audit-logged. Starts the re-match job. Permission: super_admin.
+  """
+  updateUntrustedCa(
+    """
+    The mutation input.
+    """
+    input: UpdateUntrustedCaInput!
+  ): UpdateUntrustedCaPayload
+  """
+  New in 2.25. Retires an entry. Findings raised from it resolve when the re-match job finishes. Audit-logged. Permission: super_admin.
+  """
+  retireUntrustedCa(
+    """
+    The mutation input.
+    """
+    input: RetireUntrustedCaInput!
+  ): RetireUntrustedCaPayload
 }
 
 """
@@ -8928,6 +9305,11 @@ union PlatformStatusUnion = PlatformError | StatusResult
 New in 2.11. The agreement, or an error.
 """
 union SourceAgreementUnion = PlatformError | SourceAgreement
+
+"""
+New in 2.25. The untrusted-CA list entry, or an error.
+"""
+union UntrustedCaUnion = PlatformError | UntrustedCa
 
 # Inputs and payloads: domains, claims and scans
 
@@ -11115,6 +11497,148 @@ type UpdateSourceAgreementPayload {
   `SourceAgreementUnion`: the success type or an error.
   """
   result: SourceAgreementUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+New in 2.25. One evidence rule for an untrusted-CA entry.
+"""
+input UntrustedCaEvidenceRuleInput {
+  """
+  Which distinguished name to check.
+  """
+  field: UntrustedCaFieldEnum!
+  """
+  The distinguished-name attribute. Only O is accepted in this revision.
+  """
+  attribute: String = "O"
+  """
+  The attribute value to match. Case-insensitive, whitespace-normalised, exact.
+  """
+  value: String!
+}
+
+"""
+Input for createUntrustedCa.
+"""
+input CreateUntrustedCaInput {
+  """
+  English name.
+  """
+  nameEn: String!
+  """
+  French name.
+  """
+  nameFr: String!
+  """
+  The evidence rules. At least one is required.
+  """
+  evidence: [UntrustedCaEvidenceRuleInput!]!
+  """
+  Why the CA is on the list.
+  """
+  reason: String!
+  """
+  A link to the guidance or decision the entry rests on.
+  """
+  referenceUrl: String
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for createUntrustedCa.
+"""
+type CreateUntrustedCaPayload {
+  """
+  `UntrustedCaUnion`: the success type or an error.
+  """
+  result: UntrustedCaUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Input for updateUntrustedCa.
+"""
+input UpdateUntrustedCaInput {
+  """
+  The business key of the entry.
+  """
+  caId: String!
+  """
+  English name.
+  """
+  nameEn: String
+  """
+  French name.
+  """
+  nameFr: String
+  """
+  Replaces the evidence rules when set.
+  """
+  evidence: [UntrustedCaEvidenceRuleInput!]
+  """
+  Why the CA is on the list.
+  """
+  reason: String
+  """
+  A link to the guidance or decision the entry rests on.
+  """
+  referenceUrl: String
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for updateUntrustedCa.
+"""
+type UpdateUntrustedCaPayload {
+  """
+  `UntrustedCaUnion`: the success type or an error.
+  """
+  result: UntrustedCaUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Input for retireUntrustedCa.
+"""
+input RetireUntrustedCaInput {
+  """
+  The business key of the entry.
+  """
+  caId: String!
+  """
+  Why the entry is retired. Recorded in the audit log.
+  """
+  reason: String
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for retireUntrustedCa.
+"""
+type RetireUntrustedCaPayload {
+  """
+  `UntrustedCaUnion`: the success type or an error.
+  """
+  result: UntrustedCaUnion
   """
   Relay client mutation ID, echoed in the payload.
   """

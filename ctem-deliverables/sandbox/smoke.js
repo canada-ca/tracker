@@ -73,6 +73,7 @@ async function main() {
     '04': { product: 'PHP', range: '< 8.2.20' },
     '05': { slug: 'health-canada', input: { claimIds: ['claim-hc-sc-portal.ca'], decision: 'APPROVE', clientMutationId: 'demo-1' } },
     '08': { input: { findingIds: ['F-10482'], status: 'IN_PROGRESS', clientMutationId: 'demo-2' } },
+    '09': { status: 'ACTIVE', input: { nameEn: 'Another Sample Authority (sample)', nameFr: 'Another Sample Authority (exemple)', evidence: [{ field: 'ISSUER', value: 'Another Sample Authority' }], reason: 'Sample entry.', clientMutationId: 'demo-3' } },
   };
   for (const file of fs.readdirSync(examplesDir).sort()) {
     const query = fs.readFileSync(path.join(examplesDir, file), 'utf8');
@@ -82,6 +83,21 @@ async function main() {
       await run(`${file} Review`, query, v, {}, 'Review');
       const after = await run(`${file} Candidates (after review)`, query, v, {}, 'Candidates');
       console.log(`      candidates after review: ${after.data.findOrganizationBySlug.candidates.totalCount}`);
+    } else if (file.startsWith('09')) {
+      const active = await run(`${file} UntrustedCas (ACTIVE)`, query, v, {}, 'UntrustedCas');
+      console.log(`      active entries: ${active.data.untrustedCas.totalCount}, list version ${active.data.untrustedCas.listVersion}, matching UCA-0001: ${active.data.untrustedCas.edges.find((e) => e.node.caId === 'UCA-0001').node.matchingCertificateCount}`);
+      const all = await run(`${file} UntrustedCas (all)`, query, { ...v, status: null }, {}, 'UntrustedCas');
+      console.log(`      all entries: ${all.data.untrustedCas.totalCount}`);
+      const certs = await run(`${file} UntrustedCertificates`, query, v, {}, 'UntrustedCertificates');
+      console.log(`      untrusted certificates: ${certs.data.certificates.edges.map((e) => `${e.node.fingerprint.slice(0, 8)} -> ${e.node.untrustedCa.caId} (${e.node.untrustedCa.matchedField})`).join(', ')}`);
+      const finds = await run(`${file} UntrustedFindings`, query, v, {}, 'UntrustedFindings');
+      console.log(`      untrusted findings: ${finds.data.findings.edges.map((e) => `${e.node.id} ${e.node.evidence.untrustedCertificate.caId}`).join(', ')}`);
+      const created = await run(`${file} CreateUntrustedCa`, query, v, {}, 'CreateUntrustedCa');
+      console.log(`      created: ${created.data.createUntrustedCa.result.caId} v${created.data.createUntrustedCa.result.version}`);
+      const viewer = await run(`${file} CreateUntrustedCa as gc_viewer`, query, v, { 'x-mock-role': 'gc_viewer' }, 'CreateUntrustedCa');
+      console.log(`      gc_viewer result: ${viewer.data.createUntrustedCa.result.__typename} ${viewer.data.createUntrustedCa.result.code}`);
+      const after = await run(`${file} UntrustedCas (after create)`, query, { ...v, status: null }, {}, 'UntrustedCas');
+      console.log(`      entries after create: ${after.data.untrustedCas.totalCount}, list version ${after.data.untrustedCas.listVersion}`);
     } else {
       const body = await run(file, query, v);
       if (file.startsWith('01')) console.log(`      findings: ${body.data.findings.edges.map((e) => e.node.id).join(', ')}`);

@@ -42,6 +42,33 @@ const FINDINGS = [
   { id: 'F-10390', category: 'GC_COMPLIANCE', risk: 30, sev: 'LOW', title: 'Certificate expires in 21 days', domain: 'library.hc-sc.gc.ca', type: 'CERTIFICATE_EXPIRING', source: 'TRACKER', detector: 'cert-expiry', status: 'FALSE_POSITIVE', conf: 'CONFIRMED', proof: 'notAfter 2026-12-24' },
 ];
 
+// Finding F-10501 (work item 2.25) mirrors the console mockup. Evidence is typed in `untrustedCertificate`.
+const UNTRUSTED_CERTIFICATE_FINDING = {
+  id: 'F-10501', category: 'THREAT_EXPOSURE', risk: 80, sev: 'HIGH', title: 'Active certificate from an untrusted CA', domain: 'booking.hc-sc.gc.ca', type: 'UNTRUSTED_CERTIFICATE', source: 'TRACKER', detector: 'web-processor', status: 'OPEN', conf: 'CONFIRMED',
+  proof: 'Issuer O=Example Untrusted Authority Ltd (sample) on the served leaf certificate',
+  untrustedCertificate: { fingerprint: '3C:9D:7A:51:E0:B8:42:6F:19:AC:03:D4:8E:75:2B:C1:90:5F:E3:66:A8:14:7D:0B:92:CE:31:F8:44:AA:1B:A2', chainPosition: 'LEAF', matchedField: 'ISSUER', matchedValue: 'Example Untrusted Authority Ltd', caId: 'UCA-0001', listVersion: 7 },
+};
+FINDINGS.splice(3, 0, UNTRUSTED_CERTIFICATE_FINDING);
+
+// Super-admin managed list (work item 2.25). All names are invented samples. field is an UntrustedCaFieldEnum value.
+const UNTRUSTED_LIST_VERSION = 7;
+const UNTRUSTED_CAS = [
+  { caId: 'UCA-0001', nameEn: 'Example Untrusted Authority Ltd (sample)', nameFr: 'Example Untrusted Authority Ltd (exemple)', evidence: [{ field: 'ISSUER', attribute: 'O', value: 'Example Untrusted Authority Ltd' }],
+    reason: 'Sample entry: removed from the GC-recommended CA set.', referenceUrl: 'https://example.org/guidance/uca-0001', status: 'ACTIVE', version: 3, addedBy: 'J. Lavoie', addedAt: '2026-11-12T14:00:00.000Z', retiredAt: null },
+  { caId: 'UCA-0002', nameEn: 'Sample Registry Trust Co (sample)', nameFr: 'Sample Registry Trust Co (exemple)', evidence: [{ field: 'EITHER', attribute: 'O', value: 'Sample Registry Trust Co' }],
+    reason: 'Sample entry: sub-CA evidence is checked in issuer and subject.', referenceUrl: 'https://example.org/guidance/uca-0002', status: 'ACTIVE', version: 1, addedBy: 'J. Lavoie', addedAt: '2026-12-01T09:31:00.000Z', retiredAt: null },
+  { caId: 'UCA-0003', nameEn: 'Demo Legacy Roots Inc (sample)', nameFr: 'Demo Legacy Roots Inc (exemple)', evidence: [{ field: 'SUBJECT', attribute: 'O', value: 'Demo Legacy Roots Inc' }],
+    reason: 'Sample entry: retired after the CA was re-admitted to the recommended set.', referenceUrl: 'https://example.org/guidance/uca-0003', status: 'RETIRED', version: 2, addedBy: 'J. Lavoie', addedAt: '2026-09-03T14:00:00.000Z', retiredAt: '2026-11-02T14:00:00.000Z' },
+];
+
+// Stored certificate inventory (2.4). chain lists the O= values of every certificate the endpoint served: [position, issuer O, subject O].
+const CERTIFICATES = [
+  { fingerprint: '5E:2A:10:C4:7B:93:E8:21:0D:66:A9:F2:3B:80:5C:17:D4:E9:72:AB:36:0F:C8:91:5D:23:B7:6E:48:F0:19:91', domains: ['api.hc-sc.gc.ca'], notAfter: '2026-12-10T23:59:59.000Z', chain: [['LEAF', 'Entrust, Inc.', 'Health Canada']] },
+  { fingerprint: 'A1:07:6C:3E:92:F5:08:B4:D1:7A:2E:63:C9:80:15:EB:4F:A2:97:30:DD:5B:68:0C:F1:84:2A:E6:93:7D:B0:3C', domains: ['www.hc-sc.gc.ca', 'news.hc-sc.gc.ca'], notAfter: '2027-08-18T23:59:59.000Z', chain: [['LEAF', 'DigiCert Inc', 'Health Canada']] },
+  { fingerprint: '77:B0:5A:E1:3D:98:C2:46:0F:B3:7E:29:D5:8A:61:F4:1C:E7:30:9B:A8:52:0D:C6:7F:14:E9:83:2B:D0:6A:E4', domains: ['intranet.hc-sc.gc.ca'], notAfter: '2027-06-02T23:59:59.000Z', chain: [['LEAF', 'Government of Canada', 'Health Canada']] },
+  { fingerprint: UNTRUSTED_CERTIFICATE_FINDING.untrustedCertificate.fingerprint, domains: ['booking.hc-sc.gc.ca'], notAfter: '2027-03-14T23:59:59.000Z', chain: [['LEAF', 'Example Untrusted Authority Ltd', 'Health Canada']] },
+];
+
 const COMPONENTS = [
   { domain: 'forms.hc-sc.gc.ca', vendor: 'PHP Group', product: 'PHP', version: '8.1.12' },
   { domain: 'library.hc-sc.gc.ca', vendor: 'PHP Group', product: 'PHP', version: '8.2.7' },
@@ -79,4 +106,4 @@ const SCANNERS = [
   { scanner: 'subdomain-takeover', failureCount24h: 0, queueDepth: 5, deadLetterCount: 0 },
 ];
 
-module.exports = { WEB_PHASES, MAIL_PHASES, ORGS, DOMAINS, FINDINGS, COMPONENTS, ADVISORIES, CANDIDATES, SCANNERS };
+module.exports = { WEB_PHASES, MAIL_PHASES, ORGS, DOMAINS, FINDINGS, COMPONENTS, ADVISORIES, CANDIDATES, SCANNERS, UNTRUSTED_LIST_VERSION, UNTRUSTED_CAS, CERTIFICATES };

@@ -1,0 +1,67 @@
+# Work item 2.25. Four operations: set operationName to pick one.
+
+# The untrusted-CA list. Readable by every signed-in user.
+query UntrustedCas($status: UntrustedCaStatusEnum) {
+  untrustedCas(status: $status, first: 10) {
+    totalCount
+    listVersion
+    edges {
+      node {
+        caId
+        name
+        status
+        version
+        evidence { field attribute value }
+        reason
+        matchingCertificateCount
+        affectedDomainCount
+      }
+    }
+  }
+}
+
+# Certificates whose chain matches the list, with the match.
+query UntrustedCertificates {
+  certificates(untrusted: true, first: 10) {
+    totalCount
+    edges {
+      node {
+        fingerprint
+        issuer
+        domains { edges { node { domain } } }
+        untrustedCa { caId matchedField matchedValue chainPosition listVersion ca { name referenceUrl } }
+      }
+    }
+  }
+}
+
+# Findings of the new type, with typed evidence.
+query UntrustedFindings {
+  findings(filters: { types: [UNTRUSTED_CERTIFICATE] }, first: 10) {
+    edges {
+      node {
+        id
+        severity
+        confidence
+        status
+        domain { domain }
+        evidence {
+          untrustedCertificate { fingerprint chainPosition matchedField matchedValue caId listVersion }
+        }
+      }
+    }
+  }
+}
+
+# Super admin only. Audit-logged; starts the re-match job. gc_viewer gets the PlatformError member.
+mutation CreateUntrustedCa($input: CreateUntrustedCaInput!) {
+  createUntrustedCa(input: $input) {
+    clientMutationId
+    result {
+      __typename
+      ... on UntrustedCa { caId nameEn status version evidence { field attribute value } }
+      ... on PlatformError { code description }
+    }
+  }
+}
+# Variables: { "status": "ACTIVE", "input": { "nameEn": "Another Sample Authority (sample)", "nameFr": "Another Sample Authority (exemple)", "evidence": [{ "field": "ISSUER", "value": "Another Sample Authority" }], "reason": "Sample entry.", "clientMutationId": "demo-3" } }

@@ -104,6 +104,58 @@ function orgObject(o) {
   };
 }
 
+// ───────── untrusted-CA list (work item 2.25) ─────────
+const caState = new Map(D.UNTRUSTED_CAS.map((c) => [c.caId, { ...c, evidence: c.evidence.map((r) => ({ ...r })) }]));
+let listVersion = D.UNTRUSTED_LIST_VERSION;
+const normalizeDn = (v) => String(v).trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * Matches one stored certificate chain against the active list entries. Case-insensitive, whitespace-normalised,
+ * exact on the O= value, over every certificate in the chain. An issuer match wins over a subject-only match.
+ */
+function matchUntrustedCa(cert) {
+  const hits = [];
+  for (const ca of caState.values()) {
+    if (ca.status !== 'ACTIVE') continue;
+    for (const [position, issuerO, subjectO] of cert.chain) {
+      for (const rule of ca.evidence) {
+        const want = normalizeDn(rule.value);
+        if (rule.field !== 'SUBJECT' && normalizeDn(issuerO) === want) hits.push({ ca, field: 'ISSUER', value: issuerO, position });
+        else if (rule.field !== 'ISSUER' && normalizeDn(subjectO) === want) hits.push({ ca, field: 'SUBJECT', value: subjectO, position });
+      }
+    }
+  }
+  return hits.find((h) => h.field === 'ISSUER') || hits[0] || null;
+}
+
+function untrustedCaObject(ca) {
+  const matching = () => D.CERTIFICATES.filter((c) => { const m = matchUntrustedCa(c); return m && m.ca.caId === ca.caId; });
+  return {
+    __typename: 'UntrustedCa', id: `untrusted-ca-${ca.caId}`, caId: ca.caId, name: ca.nameEn, nameEn: ca.nameEn, nameFr: ca.nameFr,
+    evidence: ca.evidence.map((r) => ({ __typename: 'UntrustedCaEvidenceRule', ...r })), reason: ca.reason, referenceUrl: ca.referenceUrl,
+    status: ca.status, version: ca.version, addedBy: ca.addedBy, addedAt: ca.addedAt, retiredAt: ca.retiredAt,
+    matchingCertificates: (args) => connection(matching().map(certificateObject), args),
+    matchingCertificateCount: () => matching().length,
+    affectedDomainCount: () => new Set(matching().flatMap((c) => c.domains)).size,
+  };
+}
+
+function untrustedMatchObject(cert) {
+  const m = matchUntrustedCa(cert);
+  return m && {
+    __typename: 'UntrustedCaMatch', caId: m.ca.caId, ca: untrustedCaObject(m.ca), matchedField: m.field, matchedValue: m.value, chainPosition: m.position, listVersion,
+  };
+}
+
+function certificateObject(c) {
+  return {
+    __typename: 'CertificateAsset', id: `certificate-${c.fingerprint.slice(0, 8)}`, assetType: 'CERTIFICATE', key: c.fingerprint, fingerprint: c.fingerprint,
+    issuer: `O=${c.chain[0][1]}`, subject: `O=${c.chain[0][2]}`, notAfter: c.notAfter, sans: c.domains,
+    domains: (args) => connection(c.domains.map(domainObject), args),
+    untrustedCa: () => untrustedMatchObject(c),
+  };
+}
+
 function claimObject(c, org) {
   return {
     __typename: 'Claim', id: claimId(c.domain), organization: orgObject(org), domain: domainObject(c.domain),
@@ -116,7 +168,7 @@ function findingObject(f) {
   return {
     __typename: 'Finding', id: f.id, findingKey: `${f.domain}:${f.type.toLowerCase()}`, category: f.category, source: f.source, detector: f.detector,
     type: f.type, title: f.title, severity: f.sev, confidence: f.conf, status: f.status, riskScore: f.risk,
-    domain: domainObject(d || f.domain), evidence: { host: f.domain, proof: f.proof }, cve: f.cve || null,
+    domain: domainObject(d || f.domain), evidence: { host: f.domain, proof: f.proof, untrustedCertificate: f.untrustedCertificate ? { __typename: 'UntrustedCertificateEvidence', ...f.untrustedCertificate, ca: untrustedCaObject(caState.get(f.untrustedCertificate.caId)) } : null }, cve: f.cve || null,
     enrichment: { kev: Boolean(f.kev), epss: f.epss ?? 0.02 },
   };
 }
@@ -193,6 +245,22 @@ const FIELD_MOCKS = {
   'Query.findOrganizationBySlug': (_s, a) => { const o = D.ORGS.find((x) => x.slug === a.orgSlug); return o ? orgObject(o) : null; },
   'Query.findings': (_s, a) => connection(sortFindings([...findingState.values()].filter((f) => matchesFindingFilter(f, a.filters)), a.orderBy).map(findingObject), a),
   'Query.myQueue': (_s, a) => connection(sortFindings([...findingState.values()].filter((f) => ['OPEN', 'IN_PROGRESS'].includes(f.status) && matchesFindingFilter(f, a.filters)), a.orderBy).map(findingObject), a),
+  'Query.untrustedCas': (_s, a) => {
+    const rows = [...caState.values()].filter((c) => !a.status || c.status === a.status);
+    const { field = 'ADDED_AT', direction = 'DESC' } = a.orderBy || {};
+    const key = { NAME: (c) => c.nameEn, ADDED_AT: (c) => c.addedAt, STATUS: (c) => c.status }[field];
+    const sign = direction === 'ASC' ? 1 : -1;
+    rows.sort((x, y) => (key(x) > key(y) ? sign : key(x) < key(y) ? -sign : 0));
+    return { ...connection(rows.map(untrustedCaObject), a), listVersion };
+  },
+  'Query.untrustedCa': (_s, a) => { const ca = caState.get(a.caId); return ca ? untrustedCaObject(ca) : null; },
+  'Query.certificates': (_s, a) => connection(D.CERTIFICATES.filter((c) => {
+    const match = matchUntrustedCa(c);
+    return (a.untrusted == null || Boolean(match) === a.untrusted)
+      && (!a.caId || (match && match.ca.caId === a.caId))
+      && (!a.issuer || c.chain[0][1].toLowerCase().includes(a.issuer.toLowerCase()))
+      && (!a.expiresBefore || c.notAfter < a.expiresBefore);
+  }).map(certificateObject), a),
   'Query.components': (_s, a) => connection(D.COMPONENTS.map(componentObject), a),
   'Query.patchList': (_s, a) => {
     const advisory = a.advisoryId ? D.ADVISORIES.find((x) => x.advisoryId === a.advisoryId) : null;
@@ -235,6 +303,29 @@ const MUTATION_MOCKS = {
     const updated = input.findingIds.map((id) => { const f = findingState.get(id); if (f) f.status = input.status; return f; }).filter(Boolean);
     return { result: { __typename: 'FindingBulkResult', status: `UPDATED_${updated.length}`, findings: updated.map(findingObject) } };
   },
+  createUntrustedCa: (input) => {
+    const caId = `UCA-${String(caState.size + 1).padStart(4, '0')}`;
+    const ca = {
+      caId, nameEn: input.nameEn, nameFr: input.nameFr, evidence: input.evidence.map((r) => ({ field: r.field, attribute: r.attribute || 'O', value: r.value })),
+      reason: input.reason, referenceUrl: input.referenceUrl || null, status: 'ACTIVE', version: 1, addedBy: 'Mock Tester', addedAt: new Date(BASE_TIME).toISOString(), retiredAt: null,
+    };
+    caState.set(caId, ca); listVersion += 1;
+    return { result: untrustedCaObject(ca) };
+  },
+  updateUntrustedCa: (input) => {
+    const ca = caState.get(input.caId);
+    if (!ca) return { result: { __typename: 'PlatformError', code: 404, description: `No untrusted CA ${input.caId}` } };
+    for (const key of ['nameEn', 'nameFr', 'reason', 'referenceUrl']) if (input[key] != null) ca[key] = input[key];
+    if (input.evidence) ca.evidence = input.evidence.map((r) => ({ field: r.field, attribute: r.attribute || 'O', value: r.value }));
+    ca.version += 1; listVersion += 1;
+    return { result: untrustedCaObject(ca) };
+  },
+  retireUntrustedCa: (input) => {
+    const ca = caState.get(input.caId);
+    if (!ca) return { result: { __typename: 'PlatformError', code: 404, description: `No untrusted CA ${input.caId}` } };
+    Object.assign(ca, { status: 'RETIRED', retiredAt: new Date(BASE_TIME).toISOString(), version: ca.version + 1 }); listVersion += 1;
+    return { result: untrustedCaObject(ca) };
+  },
   reviewCandidates: (input) => {
     input.claimIds.forEach((id) => reviewedClaims.add(id));
     const rows = input.claimIds.map((id) => D.CANDIDATES.find((c) => claimId(c.domain) === id)).filter(Boolean);
@@ -249,6 +340,8 @@ const TYPE_MOCKS = {
   Domain: (i) => domainObject(pick(D.DOMAINS, i)),
   Finding: (i) => findingObject(pick([...findingState.values()], i)),
   ComponentAsset: (i) => componentObject(pick(D.COMPONENTS, i)),
+  CertificateAsset: (i) => certificateObject(pick(D.CERTIFICATES, i)),
+  UntrustedCa: (i) => untrustedCaObject(pick([...caState.values()], i)),
   Advisory: (i) => { const x = pick(D.ADVISORIES, i); return { id: `advisory-${x.advisoryId}`, ...x }; },
   SharedUser: (i) => ({ id: `user-${1001 + (i % 5)}`, displayName: pick(['A. Singh', 'M. Tremblay', 'J. Roy', 'K. Nguyen', 'P. Leblanc'], i), userName: `${pick(['a.singh', 'm.tremblay', 'j.roy', 'k.nguyen', 'p.leblanc'], i)}@hc-sc.gc.ca` }),
   Claim: (i) => claimObject(pick(D.CANDIDATES, i), D.ORGS[0]),

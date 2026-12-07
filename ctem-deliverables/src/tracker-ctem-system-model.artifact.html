@@ -109,7 +109,7 @@ td.mono { white-space: normal; min-width: 12ch; }
   <div class="eyebrow">Tracker · CTEM roadmap · UML</div>
   <h1>Tracker CTEM system model</h1>
   <p class="lede">How data moves through Tracker today, and what the CTEM roadmap adds: components, NATS subjects, ArangoDB collections, interactions, lifecycles and permissions. Each new element is tagged with the work item from the plan that delivers it.</p>
-  <div class="meta"><span><b>Version</b> v2, 2 December 2026</span><span><b>Sources</b> CTEM_PLAN_v2.md and the tracker repository (code read on 1 December 2026)</span><span><b>Notation</b> UML class, sequence and state diagrams, plus flowcharts for components</span></div>
+  <div class="meta"><span><b>Version</b> v2, 2 December 2026 (updated 7 December 2026: untrusted-CA certificates, 2.25)</span><span><b>Sources</b> CTEM_PLAN_v2.md and the tracker repository (code read on 1 December 2026)</span><span><b>Notation</b> UML class, sequence and state diagrams, plus flowcharts for components</span></div>
   <div class="legend">
     <span><i class="lg-box" aria-hidden="true"></i>Added by the roadmap</span>
     <span><i class="lg-box susp" aria-hidden="true"></i>Suspended in production today</span>
@@ -141,7 +141,7 @@ td.mono { white-space: normal; min-width: 12ch; }
   <h2>Summary</h2>
   <div class="glance">
     <div><b>23 + 9</b><span>document and edge collections today, 6 of them legacy guidance-tag collections</span></div>
-    <div><b>21</b><span>new collections or collection groups in the target model</span></div>
+    <div><b>22</b><span>new collections or collection groups in the target model</span></div>
     <div><b>13</b><span>existing collections changed, migrated or retired</span></div>
     <div><b>1 stream</b><span>NATS JetStream SCANS, 10 subjects, 7 days retention</span></div>
     <div><b>8 + 12</b><span>long-running consumers and scheduled jobs today (2 jobs suspended)</span></div>
@@ -303,8 +303,16 @@ td.mono { white-space: normal; min-width: 12ch; }
     ADV[&quot;advisory ingest 3.3&quot;]
     LCF[&quot;leaked-credential feed 2.9&quot;]
   end
+  UCL[(&quot;untrustedCas&lt;br/&gt;super-admin list 2.25&quot;)]
+  RMJ[&quot;cert re-match job 2.25&lt;br/&gt;on list change&quot;]
+  UCL --&gt;|&quot;read by web-processor, cached, short TTL&quot;| TS
+  API --&gt;|&quot;super admin: create, update, retire&quot;| UCL
+  UCL --&gt;|&quot;list version changed&quot;| RMJ
+  RMJ --&gt;|&quot;reads stored certificates&quot;| DA
+  RMJ --&gt;|&quot;scans.findings.untrusted-certificate, coverage&quot;| FP
+  RMJ -.-&gt;|&quot;optional changes.cert_trust_change&quot;| BUS
   WPF[&quot;web-processor fingerprints 1.9&quot;] --&gt;|&quot;component, runs_component&quot;| DA[(&quot;domainAssets&lt;br/&gt;domainsToAssets, assetLinks&quot;)]
-  TS --&gt;|&quot;ip, certificate, cloud_endpoint&quot;| DA
+  TS --&gt;|&quot;ip, certificate (with untrustedCa match 2.25), cloud_endpoint&quot;| DA
   PSC --&gt;|&quot;service&quot;| DA
   LKS --&gt;|&quot;lookalike_domain&quot;| DA
   DA --&gt;|&quot;linked from&quot;| DOM
@@ -335,7 +343,7 @@ td.mono { white-space: normal; min-width: 12ch; }
   WHD --&gt;|&quot;POST&quot;| SIEM[&quot;Department SIEM&quot;]
   classDef future stroke:#E65225,stroke-width:2px,stroke-dasharray:6 4
   classDef optional stroke-dasharray:3 3,opacity:0.65
-  class DCJ,CTM,LKS,PSC,APR,CLD,H1P,ADV,LCF,EN,MIR,CAT,BUS,WHD,ITC,NTF,H1S,CHG,SLA,EXP,RPT,SC,FND,DA,WPF,AT future
+  class DCJ,CTM,LKS,PSC,APR,CLD,H1P,ADV,LCF,UCL,RMJ,EN,MIR,CAT,BUS,WHD,ITC,NTF,H1S,CHG,SLA,EXP,RPT,SC,FND,DA,WPF,AT future
   class ING optional</pre></div><figcaption>Weekly per-org discovery and the CT monitor feed candidates onto domains. Derived assets hang off domains. All detectors converge on findings-processor, enrichment sits between it and storage, and a single event stream feeds every outbound integration. Exec reads come only from orgScorecards and chartSummaries. The partner connector is drawn faint because it exists only if an extract is agreed.</figcaption></figure>
 </section>
 
@@ -356,6 +364,7 @@ td.mono { white-space: normal; min-width: 12ch; }
   <h3>4.2 Subjects and events added by the roadmap</h3>
   <p>The plan names <code>scans.findings.*</code>, <code>findings.events.*</code>, <code>findings.events.false_positive</code> and <code>changes.*</code>. The other event names below are proposed, to agree during Phase 1.</p>
   <div class="tbl"><table><thead><tr><th>Subject</th><th>Publishers</th><th>Subscribers</th><th>Work item</th></tr></thead><tbody><tr><td class="mono">scans.findings.&lt;type&gt;</td><td>dns and web processors (gc-compliance), takeover, lookalike, ports, artifacts, cloud, HackerOne, advisories, leaked credentials; CCCS and SSC only if an extract is agreed</td><td>findings-processor</td><td><span class="wi">1.1</span> <span class="wi">2.x</span> <span class="wi">3.3</span> <span class="wi">4.5</span></td></tr>
+<tr><td class="mono">scans.findings.untrusted-certificate, plus the run&#x27;s coverage message</td><td>web-processor (every scan), cert re-match job (list change)</td><td>findings-processor</td><td><span class="wi">2.25</span> <span class="wi">1.1</span></td></tr>
 <tr><td class="mono">scans.discovery, one per org</td><td>weekly discovery CronJob, API requestDiscovery(orgId)</td><td>domain-discovery</td><td><span class="wi">2.1</span></td></tr>
 <tr><td class="mono">scans.add_domain_to_easm</td><td>removed with the EASM integration</td><td>none</td><td><span class="wi">0.11</span></td></tr>
 <tr><td class="mono">findings.events.created / reopened / resolved</td><td>findings-processor</td><td>webhook-dispatcher, Notify, ITSM, H1 push</td><td><span class="wi">1.1</span></td></tr>
@@ -363,6 +372,7 @@ td.mono { white-space: normal; min-width: 12ch; }
 <tr><td class="mono">findings.events.assigned / sla_breach</td><td>API, SLA job</td><td>Notify, webhooks</td><td><span class="wi">4.2</span></td></tr>
 <tr><td class="mono">findings.events.accepted / acceptance_expired</td><td>API, expiry job</td><td>Notify, webhooks</td><td><span class="wi">4.3</span></td></tr>
 <tr><td class="mono">changes.new_asset / ip_change / port_change / cert_rotated / component_change / phase_change / regression</td><td>processors, detect-decay</td><td>changeEvents writer, Notify digest, webhooks</td><td><span class="wi">2.5</span></td></tr>
+<tr><td class="mono">changes.cert_trust_change (optional)</td><td>cert re-match job</td><td>changeEvents writer, Notify digest</td><td><span class="wi">2.25</span> <span class="wi">2.5</span></td></tr>
 <tr><td class="mono">scans.requests_priority with scanType</td><td>API requestScan, recordValidation(fixed)</td><td>dns-scanner priority lane</td><td><span class="wi">0.5</span> <span class="wi">4.1</span></td></tr></tbody></table></div>
 </section>
 
@@ -589,8 +599,8 @@ td.mono { white-space: normal; min-width: 12ch; }
 
 <section id="model-target">
   <h2>6 · Target data model</h2>
-  <h3>6.1 Domains, derived assets and findings, the keystone (1.1, 1.2, 1.8, 1.9)</h3>
-  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="domains stays the anchor and keeps its edges. domainAssets is one collection with a type field (recommended; one collection per type is the alternative, decided in 1.1); the subclasses show the fields each type adds. Derived assets have no claims. Claims carry the department&#x27;s view of each domain: confirmation, scope, owner type, criticality and owner. Reachability lives on the domain because it describes the name.">classDiagram
+  <h3>6.1 Domains, derived assets and findings, the keystone (1.1, 1.2, 1.8, 1.9, 2.25)</h3>
+  <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="domains stays the anchor and keeps its edges. untrustedCas (2.25) is the super-admin list that certificate matches and untrusted-certificate evidence point to by caId. domainAssets is one collection with a type field (recommended; one collection per type is the alternative, decided in 1.1); the subclasses show the fields each type adds. Derived assets have no claims. Claims carry the department&#x27;s view of each domain: confirmation, scope, owner type, criticality and owner. Reachability lives on the domain because it describes the name.">classDiagram
   direction TB
   class organizations {
     &lt;&lt;document&gt;&gt;
@@ -661,6 +671,43 @@ td.mono { white-space: normal; min-width: 12ch; }
     +String issuer
     +Date notAfter
     +List sans
+    +UntrustedCaMatch untrustedCa
+  }
+  class UntrustedCaMatch {
+    &lt;&lt;embedded&gt;&gt;
+    +String caId
+    +String matchedField
+    +String matchedValue
+    +String chainPosition
+    +Int listVersion
+  }
+  class untrustedCas {
+    &lt;&lt;document&gt;&gt;
+    +String caId
+    +Object name
+    +List evidence
+    +String reason
+    +String referenceUrl
+    +String status
+    +Int version
+    +String addedBy
+    +Date addedAt
+    +Date retiredAt
+  }
+  class UntrustedCaRule {
+    &lt;&lt;embedded&gt;&gt;
+    +String field
+    +String attribute
+    +String value
+  }
+  class UntrustedCertificateEvidence {
+    &lt;&lt;embedded&gt;&gt;
+    +String fingerprint
+    +String chainPosition
+    +String matchedField
+    +String matchedValue
+    +String caId
+    +Int listVersion
   }
   class ServiceAsset {
     +String ipPort
@@ -782,6 +829,9 @@ td.mono { white-space: normal; min-width: 12ch; }
   domainAssets ..&gt; DomainAssetType
   domainAssets &lt;|-- IpAsset
   domainAssets &lt;|-- CertificateAsset
+  CertificateAsset *-- UntrustedCaMatch
+  UntrustedCaMatch ..&gt; untrustedCas : caId
+  untrustedCas *-- UntrustedCaRule : evidence
   domainAssets &lt;|-- ServiceAsset
   domainAssets &lt;|-- ComponentAsset
   domainAssets &lt;|-- CloudEndpointAsset
@@ -792,10 +842,12 @@ td.mono { white-space: normal; min-width: 12ch; }
   Finding ..&gt; Category
   Finding *-- Compliance
   Finding *-- Evidence
+  Evidence ..&gt; UntrustedCertificateEvidence : type untrusted-certificate
+  UntrustedCertificateEvidence ..&gt; untrustedCas : caId
   Finding *-- Enrichment
   Finding *-- Acceptance
   Finding *-- Validation
-  Finding *-- ExternalRefs</pre></div><figcaption>domains stays the anchor and keeps its edges. domainAssets is one collection with a type field (recommended; one collection per type is the alternative, decided in 1.1); the subclasses show the fields each type adds. Derived assets have no claims. Claims carry the department's view of each domain: confirmation, scope, owner type, criticality and owner. Reachability lives on the domain because it describes the name.</figcaption></figure>
+  Finding *-- ExternalRefs</pre></div><figcaption>domains stays the anchor and keeps its edges. untrustedCas (2.25) is the super-admin list that certificate matches and untrusted-certificate evidence point to by caId. domainAssets is one collection with a type field (recommended; one collection per type is the alternative, decided in 1.1); the subclasses show the fields each type adds. Derived assets have no claims. Claims carry the department's view of each domain: confirmation, scope, owner type, criticality and owner. Reachability lives on the domain because it describes the name.</figcaption></figure>
   <h3>6.2 Workflow, governance and context</h3>
   <figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="Triage (comments, SLA policy), risk authority on the affiliation, the shared tag catalogue with categories and rules (1.10), advisories, the CVE catalogue that enrichment reads, change events and saved views. There is no sector taxonomy. advisoryFindings is a proposed name.">classDiagram
   direction LR
@@ -1008,8 +1060,8 @@ td.mono { white-space: normal; min-width: 12ch; }
   <h2>7 · Collection catalogue</h2>
   <p>Every collection, today and target, with the work item that touches it and who writes and reads it. Use the filters to narrow the list.</p>
   <div class="filters" role="group" aria-label="Filter collections">
-    <button type="button" data-filter="all" aria-pressed="true">All (42)</button>
-    <button type="button" data-filter="new" aria-pressed="false">New (21)</button>
+    <button type="button" data-filter="all" aria-pressed="true">All (43)</button>
+    <button type="button" data-filter="new" aria-pressed="false">New (22)</button>
     <button type="button" data-filter="changed" aria-pressed="false">Changed (12)</button>
     <button type="button" data-filter="migrated" aria-pressed="false">Migrated (0)</button>
     <button type="button" data-filter="retired" aria-pressed="false">Retired (1)</button>
@@ -1036,7 +1088,7 @@ td.mono { white-space: normal; min-width: 12ch; }
 <tr data-state="changed"><td class="mono">favourites</td><td>edge</td><td><span class="pill s-changed">changed</span></td><td><span class="wi">B6</span></td><td>API</td><td>API</td><td class="note">Becomes the watch list.</td></tr>
 <tr data-state="retired"><td class="mono">additionalFindings</td><td>doc</td><td><span class="pill s-retired">retired</span></td><td><span class="wi">0.2</span> <span class="wi">0.11</span> <span class="wi">1.1</span></td><td>findings-processor (EASM import deleted in 0.11)</td><td>API</td><td class="note">EASM-shaped documents archived and deleted; the rest moves into findings in 1.1.</td></tr>
 <tr data-state="kept"><td class="mono">dkim/dmarc/spf/https/ssl/aggregate GuidanceTags</td><td>doc</td><td><span class="pill s-kept">kept</span></td><td><span class="dim">—</span></td><td>none found</td><td>API loaders</td><td class="note">Six legacy collections; only dkimGuidanceTags is clearly read. Cleanup is not in the plan.</td></tr>
-<tr data-state="new"><td class="mono">domainAssets</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span> <span class="wi">1.9</span> <span class="wi">2.3</span> <span class="wi">2.4</span> <span class="wi">2.7</span> <span class="wi">2.10</span> <span class="wi">2.12</span> <span class="wi">2.13</span></td><td>dns/web processors, port-scanner, detectors</td><td>API, summaries, enrichment, 5.5 graph job</td><td class="note">One collection with a type: ip, certificate, service, component, cloud_endpoint, lookalike_domain, repository. Natural keys, so shared assets are stored once. No claims; org, scope and reachability come from linked domains.</td></tr>
+<tr data-state="new"><td class="mono">domainAssets</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span> <span class="wi">1.9</span> <span class="wi">2.3</span> <span class="wi">2.4</span> <span class="wi">2.7</span> <span class="wi">2.10</span> <span class="wi">2.12</span> <span class="wi">2.13</span> <span class="wi">2.25</span></td><td>dns/web processors, port-scanner, detectors</td><td>API, summaries, enrichment, 5.5 graph job</td><td class="note">One collection with a type: ip, certificate, service, component, cloud_endpoint, lookalike_domain, repository. Certificates gain an untrustedCa match (2.25). Natural keys, so shared assets are stored once. No claims; org, scope and reachability come from linked domains.</td></tr>
 <tr data-state="new"><td class="mono">domainsToAssets</td><td>edge</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span> <span class="wi">1.9</span></td><td>dns/web processors, detectors</td><td>API, summaries, 5.5 graph job</td><td class="note">relation (resolves_to, presents_certificate, runs_component, cname_to, impersonated_by, referenced_by), source, firstSeen, lastSeen.</td></tr>
 <tr data-state="new"><td class="mono">assetLinks</td><td>edge</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span> <span class="wi">2.13</span></td><td>port-scanner, dns-processor</td><td>API, 5.5 graph job</td><td class="note">Derived asset to derived asset, for example ip to service.</td></tr>
 <tr data-state="new"><td class="mono">findings</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">1.1</span></td><td>findings-processor, finding-enrichment, API</td><td>API, summaries, SLA and expiry jobs</td><td class="note">One model for every source. category is gc-compliance (negative guidance tags) or threat-exposure; rollups always count them separately.</td></tr>
@@ -1050,6 +1102,7 @@ td.mono { white-space: normal; min-width: 12ch; }
 <tr data-state="new"><td class="mono">sourceAgreements</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">2.11</span></td><td>API (super admin)</td><td>API, connectors</td><td class="note">Partner, agreement ref, classification of the released data, data scope, review date. CCCS and SSC only.</td></tr>
 <tr data-state="new"><td class="mono">scanPolicies</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">2.13</span></td><td>API (org admin)</td><td>port-scanner, artifact-prober</td><td class="note">Opt-out and port list.</td></tr>
 <tr data-state="new"><td class="mono">cveCatalog</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">3.1</span></td><td>nightly mirrors</td><td>finding-enrichment</td><td class="note">NVD, KEV, EPSS, end-of-life.</td></tr>
+<tr data-state="new"><td class="mono">untrustedCas</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">2.25</span></td><td>API (super admin)</td><td>web-processor, cert re-match job, API</td><td class="note">Versioned list of untrusted CAs, audit-logged and readable by every signed-in user. Each entry has bilingual name, evidence rules (field issuer, subject or either; attribute O; value), reason, referenceUrl, status, version, addedBy, addedAt, retiredAt. Collection name proposed.</td></tr>
 <tr data-state="new"><td class="mono">advisories · advisoryFindings</td><td>doc · edge</td><td><span class="pill s-new">new</span></td><td><span class="wi">3.3</span></td><td>advisory ingest</td><td>API</td><td class="note">Matched against the component inventory (1.9). Edge name proposed.</td></tr>
 <tr data-state="new"><td class="mono">findingComments</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">4.2</span></td><td>API</td><td>API</td><td class="note"></td></tr>
 <tr data-state="new"><td class="mono">slaPolicies</td><td>doc</td><td><span class="pill s-new">new</span></td><td><span class="wi">4.2</span></td><td>API (org admin)</td><td>API, SLA job, summaries</td><td class="note">Seeded from VMG; GC baseline stored alongside.</td></tr>
@@ -1398,6 +1451,43 @@ td.mono { white-space: normal; min-width: 12ch; }
   API--&gt;&gt;OP: domains with org, owner, criticality, reachability, last seen
   OP-&gt;&gt;API: export CSV
   API-&gt;&gt;DB: auditLogs for GC-wide exports</pre></div><figcaption>Components are inventory, not findings. A patch list works before any CVE or advisory mapping exists.</figcaption></figure></section>
+<section class="sub" id="seq_untrusted_ca"><h3>9.14 Untrusted-CA certificate detection and list change <span class="when">2.25, 2.4, 1.1</span></h3><figure class="diagram"><div class="scroll"><pre class="mermaid" role="img" aria-label="9.14 Untrusted-CA certificate detection and list change">sequenceDiagram
+  autonumber
+  participant WS as web-scanner tls_scanner
+  participant N as NATS SCANS
+  participant WP as web-processor
+  participant DB as ArangoDB
+  participant FP as findings-processor
+  actor SA as Super admin
+  participant API as API
+  participant RJ as cert re-match job
+  Note over WS,WP: Scan path, every daily scan
+  WS-&gt;&gt;N: scans.web_scanner_results with the served certificate chain
+  N-&gt;&gt;WP: pull
+  WP-&gt;&gt;DB: read untrustedCas, status active (cached, short TTL, list version kept)
+  WP-&gt;&gt;WP: match O= in issuer or subject of every certificate in the chain, leaf and intermediates
+  WP-&gt;&gt;DB: upsert domainAssets type=certificate with untrustedCa match, plus presents_certificate edge
+  alt chain has a match
+    WP-&gt;&gt;N: scans.findings.untrusted-certificate, plus the checks the run covered
+    Note over WP,N: Evidence is host, port, fingerprint, chain position, matched field and value, caId, list version. The full certificate is never stored.
+  else no match, and the run covered the check
+    WP-&gt;&gt;N: coverage message, no finding event
+  end
+  N-&gt;&gt;FP: pull
+  FP-&gt;&gt;DB: upsert finding, confirmed if issuer matched, probable if subject only (proposed)
+  Note over FP,DB: A later scan that covers the check and sees no match closes the finding. Replacing the certificate resolves it.
+  Note over SA,RJ: List change path
+  SA-&gt;&gt;API: create, update or retire an untrustedCas entry
+  API-&gt;&gt;DB: write new entry version and auditLogs record
+  API-&gt;&gt;RJ: list version changed
+  RJ-&gt;&gt;DB: read active untrustedCas and the stored certificate inventory
+  RJ-&gt;&gt;RJ: re-match every stored certificate
+  RJ-&gt;&gt;N: scans.findings.untrusted-certificate for new matches, coverage for removed ones
+  N-&gt;&gt;FP: pull
+  FP-&gt;&gt;DB: open new findings, resolve findings whose match is gone
+  opt change event enabled
+    RJ-&gt;&gt;N: changes.cert_trust_change
+  end</pre></div><figcaption>The scan path matches the served chain against the untrustedCas list. A list change re-matches the stored certificate inventory, so findings appear or resolve without waiting for the next daily scan.</figcaption></figure></section>
 </section>
 
 <section id="states">
@@ -1483,6 +1573,8 @@ td.mono { white-space: normal; min-width: 12ch; }
 <tr><td>Exec view and GC briefing packs</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">1.6</span> <span class="wi">5.3</span></td></tr>
 <tr><td>RCP evidence pack for own org</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">5.3</span></td></tr>
 <tr><td>Grant gc_viewer, manage tag categories and rules, merge tags, flags, banners</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes, audit-logged</td><td><span class="wi">1.3</span> <span class="wi">1.7</span> <span class="wi">1.10</span></td></tr>
+<tr><td>Manage the untrusted-CA list (create, edit, retire; audit-logged)</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes, audit-logged</td><td><span class="wi">2.25</span></td></tr>
+<tr><td>Read the untrusted-CA list and see why a certificate is flagged</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">2.25</span></td></tr>
 <tr><td>Admin area: platform health, sources, false-positive review</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-no"><span aria-hidden="true">✕</span> no</td><td class="p-yes"><span aria-hidden="true">✓</span> yes</td><td><span class="wi">0.9</span> <span class="wi">1.1</span> <span class="wi">2.11</span></td></tr></tbody></table></div>
 </section>
 
@@ -1515,12 +1607,14 @@ td.mono { white-space: normal; min-width: 12ch; }
     W21[&quot;2.1 Weekly discovery, candidates&quot;]
     W22[&quot;2.2 CT monitor&quot;]
     W23[&quot;2.3 IP, ASN assets&quot;]
+    W24[&quot;2.4 Certificate inventory&quot;]
     W26[&quot;2.6 DNS extras&quot;]
     W27[&quot;2.7 Lookalikes&quot;]
     W28[&quot;2.8 Ports, services to CVE&quot;]
     W210[&quot;2.10 Cloud, mgmt&quot;]
     W211[&quot;2.11 CCCS, SSC extract, optional&quot;]
     W213[&quot;2.13 Port scanning&quot;]
+    W225[&quot;2.25 Untrusted-CA certificates&quot;]
   end
   subgraph P3[&quot;Phase 3&quot;]
     W31[&quot;3.1 Enrichment&quot;]
@@ -1548,6 +1642,10 @@ td.mono { white-space: normal; min-width: 12ch; }
   W11 --&gt; W19
   W11 --&gt; W21
   W11 --&gt; W23
+  W11 --&gt; W24
+  W11 --&gt; W225
+  W24 --&gt; W225
+  W225 --&gt; W32
   W11 --&gt; W31
   W11 --&gt; W42
   W12 --&gt; W15
@@ -1598,6 +1696,7 @@ td.mono { white-space: normal; min-width: 12ch; }
 <tr><td><strong>Privacy gates</strong></td><td>Leaked credentials (2.9), HackerOne researcher data (4.5) and employee-created repositories (2.12) need privacy sign-off before data is stored.</td><td>PIA and legal opinion</td></tr>
 <tr><td><strong>Partner data</strong></td><td>CCCS and SSC data is Protected B. Tracker is unclassified, so it ingests only an agreed unclassified extract, and no other work item depends on it.</td><td>2.11 open item</td></tr>
 <tr><td><strong>Active checks</strong></td><td>port-scanner and artifact-prober reverse the passive-only rule and need an agreed authority, notification and opt-out.</td><td>2.13, 2.14 open item</td></tr>
+<tr><td><strong>Untrusted-CA list rules</strong></td><td>Who maintains the list and its source, exact O= match against contains, issuer against subject, default severity and confidence (high; confirmed on issuer, probable on subject), whether sub-CA-only evidence counts, and whether departments are notified when a new entry matches their active certificate. The matching runs on chain data, not the client trust store.</td><td>2.25 open item</td></tr>
 <tr><td><strong>Unknown writer</strong></td><td>scanSummaries is in the schema and read by summaries, but no writer was found.</td><td>Confirm before 1.5</td></tr></tbody></table></div>
 </section>
 

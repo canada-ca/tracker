@@ -92,6 +92,7 @@ Every gap in Part A and every screen in Part C points to the work item that deli
 | 10 | **EASM wound down** | Defender EASM is used only for discovery today. It is removed (0.11) once weekly discovery is live, and no later item uses it: no EASM findings source, component data or CVE matching | 0.2, 0.11, 2.11 |
 | 11 | **Requirement-based tag IDs** | Guidance tag IDs come from the requirement they test: the prefix names the Appendix G or H page (`dns`, `web`, `email`, `sys`, `ra`, `prn`, `atr`) and the number follows clause order. Existing `https`, `ssl`, `dmarc`, `spf` and `dkim` IDs stay | B7, 1.1, 2.1, 2.6, 2.7, 2.8, 2.10 |
 | 12 | **More Appendix G checks** | Fourteen more requirements that can be checked passively: security headers, security.txt, certificate keys, deprecated GC technology, dangling A/PTR records, the 24-hour purge rule, stale SRV records, DNSSEC algorithms, zone transfers, unused registrations, bilingual alias domains, high-availability protection, exposed printers and remote-access portals | 0.12–0.15, 2.15–2.24 |
+| 13 | **Untrusted-CA certificates** | A list of untrusted certificate authorities, kept by super admins, is matched against every certificate in the chain a domain serves. A match raises a `threat-exposure` finding that resolves when the chain no longer matches | 2.4, 2.25, 3.2, 4.6 |
 
 # Mandate and authority
 
@@ -178,7 +179,8 @@ Tracker is an unclassified system. It holds public DNS, web and certificate data
 | Subdomain enumeration | 🟡 Improve | Findomain runs on request per domain (`scans.discovery {domain, orgId}`), for super admins only ("beta"); the frontend button is orphaned. Move to a weekly run per organization | 2.1 |
 | WHOIS / RDAP                                                                                                                               | 🟡 Improve | `dns-scanner/ns_registrar.py` exists but `ENABLE_RDAP_LOOKUP=false` everywhere; no registrant/expiry fields; no UI                                             | 0.4           |
 | DNS extras: CAA, MTA-STS, TLS-RPT, BIMI, DANE, full DNSSEC validation                                                                      | 🟡 Improve | DNSSEC is minimal, though it's a DSD-G DNS requirement. MTA-STS and DANE are CCCS recommendations. CAA, TLS-RPT and BIMI have no GC requirement                | 2.6           |
-| Certificate inventory as assets (expiry calendar, issuer/CA mix, Entrust-style distrust events)                                            | 🟡 Improve | Collected per scan only; `hasEntrustCertificate` is a one-off flag                                                                                             | 2.4           |
+| Certificate inventory as assets (expiry calendar, issuer/CA mix, Entrust-style distrust events)                                            | 🟡 Improve | Collected per scan only; `hasEntrustCertificate` is a one-off flag                                                                                             | 2.4, 2.25 |
+| Certificates from untrusted CAs (list-based chain check) | ❌ Missing | Only `hasEntrustCertificate` flags one CA; no list or chain check | 2.25 |
 | Web component inventory (product and version per web asset) and patch lists | 🟡 Improve | PHP only (`web-processor/php_detection.py`, `php-*` domain tags). EASM web components sit inside `additionalFindings` (suspended), so there's no quick answer to "which of our sites run nginx 1.18?" | 1.9 |
 | CPE → CVE matching | 🟡 Improve | Exists only in the suspended EASM import (`import-easm-additional-findings/clients/kusto_client.py`) | 1.9, 2.8 |
 | Scan history / change timeline per asset                                                                                                   | 🟡 Improve | Scans are stored, but the UI fetches only the latest (`limit: 1`)                                                                                              | 2.5           |
@@ -325,6 +327,7 @@ Most Missing items depend on this model. It is built in work item 1.1 and extend
     - Findings from other detectors (takeover, lookalike, DNS hygiene, exposed printers and so on) are also `gc-compliance` when they break an Appendix G or H requirement. They carry that requirement's tag ID (B7).
     - Positive and neutral tags stay on the scan results, as evidence of a pass or as information. They don't become findings.
     - Every other source produces `threat-exposure` findings.
+    - A certificate from an untrusted CA (2.25) stays `threat-exposure` until a GC requirement is confirmed.
 
   - Fields: `domain` (always set), `domainAsset` (when the finding is on a derived asset), `category`, `source`, `type`, `severity`, `confidence` (suspected, probable, confirmed), `evidence {host, url, port, proof}`, `riskScore`, `status` lifecycle, `assignee`, `dueDate`, `slaClass`, `acceptance {reason, approver, approverAuthority, expiry}`, `validation {source, result, evidence, at}`, `firstSeen` / `lastSeen` / `resolvedAt`, `externalRefs` (H1 report ID, ITSM ticket, CCCS referral).
 
@@ -419,6 +422,7 @@ Two layouts:
 └────────────┴─────────────────────────────────────────────────────────────┘
 ```
 
+- **Admin.** The Admin area includes Untrusted CAs (2.25), with the other super-admin screens.
 - **Scope switcher.** Lists the user's orgs and "All my orgs". Exec roles also get "Government of Canada".
 - **Scope in the URL** (`/o/:orgSlug/...`, `/gc/...`) so links can be shared.
 - **Exec and operator are separate route trees.** Users with both roles move between them through the sidebar.
@@ -523,7 +527,7 @@ Every finding that breaks a GC requirement carries a guidance tag whose ID comes
 
 | Screen                       | Content                                                                                                                                                                                                                                        | Available on existing data                                                                    | Full version needs                                            |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **GC Overview** | Two headline KPIs against targets: % of domains fully web-compliant and % fully email-compliant. Compliance roadmap mix (how many domains sit at each web step and DMARC phase). Threat exposure shown separately: open criticals, KEV, MTTR, SLA %. Domains monitored, split public and internal; new domains (30 days). Compliance trend. Top 10 departments by gap to full compliance, and by open criticals. Active advisories with affected-department counts | Web and email compliance and trends from the existing `web` and `mail` summaries (`LANDING_PAGE_SUMMARIES`, `GET_HISTORICAL_CHART_SUMMARIES`); DMARC phase mix — 1.6 | Web roadmap mix — 1.8; public/internal — 1.2; exposure, MTTR, SLA — 5.1; advisories — 3.3; new domains — 2.5 |
+| **GC Overview** | Two headline KPIs against targets: % of domains fully web-compliant and % fully email-compliant. Compliance roadmap mix (how many domains sit at each web step and DMARC phase). Threat exposure shown separately: open criticals, KEV, MTTR, SLA %, untrusted-CA certificate count (2.25). Domains monitored, split public and internal; new domains (30 days). Compliance trend. Top 10 departments by gap to full compliance, and by open criticals. Active advisories with affected-department counts | Web and email compliance and trends from the existing `web` and `mail` summaries (`LANDING_PAGE_SUMMARIES`, `GET_HISTORICAL_CHART_SUMMARIES`); DMARC phase mix — 1.6 | Web roadmap mix — 1.8; public/internal — 1.2; exposure, MTTR, SLA — 5.1; advisories — 3.3; new domains — 2.5 |
 | **Department scorecards** | Sortable ranking: % fully web-compliant, % fully email-compliant, roadmap step mix, per-control pass rates as the breakdown, exposure score, criticals, MTTR, SLA %, trend sparkline; department × control heatmap; filter by PSD/PGS scope, reachability and tag | Compliance columns via the server-side aggregate — 1.5 | Roadmap mix — 1.8; tag filter — 1.10; exposure / MTTR / SLA columns — 5.1, 5.2 |
 | **Department detail** | Same KPIs for one department, its roadmap mix and trends, its 10 domains furthest from full compliance and its 10 worst by risk, and a link to its operator view (read-only) | `ORG_DETAILS_PAGE`, `GET_HISTORICAL_ORG_SUMMARIES` — 1.6 | Roadmap 1.8; worst domains by risk — 3.2 |
 | **Policy compliance**        | DSD Appendix G common configurations (web sites, email, DNS, system management) and the CCCS guidance they cite: % compliant per requirement, gap to target, most common failing guidance tags. CCCS-only recommendations are shown separately | `ORG_NEGATIVE_FINDINGS`, `chartSummaries` — 1.6                                               | Real policy verdict — 3.4                                     |
@@ -544,9 +548,9 @@ Every finding that breaks a GC requirement carries a guidance tag whose ID comes
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | **Overview** | My queue, SLA breaches this week, new exposures since last visit, full web and email compliance with this department's next roadmap steps, recent changes, scan health, watched domains | Compliance tiles from the existing `web` and `mail` summaries and DMARC phases — 1.4 | Roadmap next steps — 1.8; queue — 1.1; SLA — 4.2; changes — 2.5; scan health — 0.9 |
 | **Exposures**            | Ranked table with a category facet (GC compliance or threat exposure): risk, severity, type, domain and derived asset, source (scanner, HackerOne, feed, and CCCS or SSC if an extract is agreed), KEV/EPSS badges, status, assignee, due date, first and last seen. Saved views. Bulk assign / status / request acceptance / ticket / rescan. Drawer with evidence, guidance, timeline, comments, tickets, H1 report, validation evidence | —                                                                                                     | Lifecycle 1.1 · risk 3.2 · KEV/EPSS 3.1 · workflow 4.2 · acceptance 4.3 · tickets 4.4 · H1 4.5 · guidance 4.6 · saved views 5.4 |
-| **Assets** | Domain inventory table: per-control status, roadmap step, risk, public/internal, asset state, tags grouped by category, criticality, owner, last scan; bulk edit. Derived-asset sub-views (IPs, certificates, services, components, cloud endpoints, lookalikes, repositories), each listing the domains it comes from. Candidates sub-view | Domains via `PAGINATED_ORG_DOMAINS`, `UPDATE_DOMAINS_BY_FILTERS` — 1.4 | Criticality/owner/reachability 1.2 · tags 1.10 · components 1.9 · candidates 2.1/2.2 · IP 2.3 · certs 2.4 · lookalikes 2.7 · cloud 2.10 |
+| **Assets** | Domain inventory table: per-control status, roadmap step, risk, public/internal, asset state, tags grouped by category, criticality, owner, last scan; bulk edit. Derived-asset sub-views (IPs, certificates, services, components, cloud endpoints, lookalikes, repositories), each listing the domains it comes from. Candidates sub-view | Domains via `PAGINATED_ORG_DOMAINS`, `UPDATE_DOMAINS_BY_FILTERS` — 1.4 | Criticality/owner/reachability 1.2 · tags 1.10 · components 1.9 · candidates 2.1/2.2 · IP 2.3 · certs 2.4, 2.25 · lookalikes 2.7 · cloud 2.10 |
 | **Components / patch list** | Search by product and version range ("nginx < 1.25.4", "PHP 8.1.x"); matching domains with owner, criticality, public/internal and last seen; CSV export; linked from each advisory | PHP detection results (`phpResult`, `php-*` tags) — 1.9 | Fingerprint library 1.9 · advisory match 3.3 · CVE match 2.8 |
-| **Asset detail**         | Header: risk, criticality, owner, asset state, public/internal, rescan, watch. Tabs: Overview · Compliance roadmap · Exposures · Web/TLS · Email/DNS · Components · Certificates · Network · Registration (WHOIS) · DMARC · History                                                                                                                                                       | Web/TLS, Email/DNS and DMARC tabs re-host existing `guidance/*` components — 1.4                      | Roadmap 1.8 · Exposures 1.1 · Components 1.9 · Registration 0.4 · Certificates 2.4 · Network 2.3/2.8 · History 2.5 · DNS extras 2.6                        |
+| **Asset detail**         | Header: risk, criticality, owner, asset state, public/internal, rescan, watch. Tabs: Overview · Compliance roadmap · Exposures · Web/TLS · Email/DNS · Components · Certificates · Network · Registration (WHOIS) · DMARC · History                                                                                                                                                       | Web/TLS, Email/DNS and DMARC tabs re-host existing `guidance/*` components — 1.4                      | Roadmap 1.8 · Exposures 1.1 · Components 1.9 · Registration 0.4 · Certificates 2.4, 2.25 · Network 2.3/2.8 · History 2.5 · DNS extras 2.6                        |
 | **Compliance** | Headline: % of domains fully web-compliant and fully email-compliant. Compliance roadmap: domains at each web step (1.8) and each DMARC phase, and for each domain its next step with the guidance tags that block it. Control-by-control breakdown (HTTPS, HSTS, TLS protocols, ciphers, curves, certificates and keys, security headers, security.txt, deprecated technology, SPF, DKIM, DMARC, DNSSEC, DNS hygiene), each labelled with its tag IDs (B7); recommended practices shown separately: pass/fail counts, failing domains, guidance, trend | `HistoricalSummariesGraph`, `AggregatedGuidanceSummary`, `DmarcPhaseStepper` — 1.4 (`TieredSummaries` retired) | Web roadmap 1.8 · policy verdict 3.4 |
 | **Email / DMARC**        | Domain summary table and per-domain report                                                                                                                                                                                                                                                                                             | `DmarcByDomainPage.js`, `DmarcReportPage.js` (split into hook + presentational parts) — 1.4           | —                                                                                                                               |
 | **Changes**              | Feed of new assets, ports, certificate and technology changes, regressions, new CVEs; filterable and subscribable                                                                                                                                                                                                                      | —                                                                                                     | 2.5                                                                                                                             |
@@ -623,6 +627,7 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
 | 2.22 | High-availability service protection (DoS mitigation, approved CDN)        | DSD-G Web 3.1.2–3.1.3                 |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 2.23 | Internet-exposed printers and multi-function devices                       | DSD-G Print 4.1.8                     |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 2.24 | Remote-access portal inventory and patch status                            | DSD-G RA 1.1, 2.1, 3.3                |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 2.25 | Untrusted-CA certificate detection                                         | DSD-G Web 1.3; to confirm             |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 3.1  | Enrichment service (NVD, KEV, EPSS)                                        | VMG                                   |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 3.2  | Risk score and ranked queue                                                | VMG                                   |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 3.3  | CCCS advisories as data                                                    | CSEMP                                 |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
@@ -1065,7 +1070,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 ### 2.4 Certificate inventory
 
 - **Basis:** DSD-G Web 1.3 (certificates follow the GC recommendations for TLS server certificates) and ITSP.40.111 algorithms.
-- **Pipeline:** `web-processor` upserts `domainAssets(type=certificate)` (fingerprint key) and `presents_certificate` edges, and emits findings for expiring, weak or distrusted certificates. This generalizes `hasEntrustCertificate`.
+- **Pipeline:** `web-processor` upserts `domainAssets(type=certificate)` (fingerprint key) and `presents_certificate` edges, and emits findings for expiring, weak or distrusted certificates. This generalizes `hasEntrustCertificate`. The untrusted-CA check lives in 2.25.
 - **API:** `CertificateAsset` with issuer, validity, SANs and linked domains; `certificates(expiresBefore, issuer)`.
 - **FE Operator:** Certificates tab, plus a certificate inventory view with an expiry calendar and issuer mix.
 - **FE Exec:** a "certificates expiring in 30 days" KPI and a CA distrust-event impact count.
@@ -1328,6 +1333,42 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 
 ## Phase 3 — Prioritization
 
+### 2.25 Untrusted-CA certificate detection
+
+- **Basis:** DSD-G Web 1.3 (certificates follow the GC recommendations for TLS server certificates). It is to confirm that use of an untrusted CA is itself a requirement.
+- **Tag:** none (B7). A finding with no GC requirement behind it has no guidance tag and stays `threat-exposure`. If TBS confirms that an untrusted CA breaks DSD-G Web 1.3, the item moves to `gc-compliance` and takes the next free `ssl` ID. That ID is `ssl28` after `ssl27`; confirm it against the guidance collection. Do not assign `ssl28` now.
+- **Rule:**
+
+  - Finding type `untrusted-certificate`, source `tracker`, detector `web-processor`, category `threat-exposure`.
+  - An active certificate is the chain the endpoint serves in the latest scan.
+  - An evidence rule matches when the named DN attribute (`O`) of the issuer or subject equals the rule value. Comparison is case-insensitive and whitespace-normalised, and the match is exact on the `O=` value.
+  - Matching runs over every certificate in the served chain. It doesn't use the client trust store.
+  - Default severity: `high` (proposed, to confirm).
+  - Confidence: `confirmed` when the match is in the issuer of any certificate in the chain. `probable` when the match is only in a subject (proposed, to confirm).
+  - The finding auto-resolves when a scan that covered the check no longer sees a match (1.1 coverage message).
+
+- **Pipeline:**
+
+  - `web-scanner/tls_scanner` already collects the chain. Reuse that chain data, including the per-entry fields from 0.14. Don't add a second chain collection.
+  - `web-processor` loads the `untrustedCas` list, cached with a short TTL. It records the list version in the finding evidence.
+  - It upserts the certificate asset (2.4) with an `untrustedCa` match, then publishes `scans.findings.untrusted-certificate` and a coverage message.
+  - A list change (add, edit or retire) starts a re-match job over the stored certificate inventory. Findings appear or resolve without waiting for the next daily scan.
+  - Optional: publish a `changes.cert_trust_change` event (2.5).
+
+- **Data:**
+
+  - New collection `untrustedCas`. Super admins manage it. It is versioned and audit-logged. Every signed-in user can read it.
+  - Fields: `caId`, bilingual `name`, `evidence[]`, `reason`, `referenceUrl`, `status` (`active` or `retired`), `version`, `addedBy`, `addedAt`, `retiredAt`.
+  - Each `evidence` rule is `{field: issuer|subject|either, attribute: O, value}`.
+  - `CertificateAsset.untrustedCa` holds the match: `caId`, `matchedField`, `matchedValue`, `listVersion`.
+  - Finding evidence: `{host, port, fingerprint, chainPosition (leaf|intermediate), matchedField, matchedValue, caId, listVersion}`.
+  - Tracker stores only the fingerprint and the matched DN attribute values, never more of the certificate.
+
+- **API:** `untrustedCas` query. `createUntrustedCa`, `updateUntrustedCa` and `retireUntrustedCa` mutations for super admins. An `untrusted` filter on `certificates`.
+- **FE Operator:** an "Untrusted CA" pill on the Certificates tab. The finding shows in Exposures with its evidence. A read-only "Why is this untrusted?" panel shows the matched rule and the list entry.
+- **FE Exec:** count of certificates from untrusted CAs, per department.
+- **FE Admin:** an Untrusted CAs screen with the list, add and edit rule, retire, version history, and a preview of affected domains.
+
 ### 3.1 Enrichment service: NVD, KEV, EPSS
 
 - **Basis:** VMG, which recommends using "CISA KEV… EPSS… and CCCS alerts" to prioritize.
@@ -1346,6 +1387,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
   - The model is versioned and documented in EN and FR.
   - Scores recompute when the criticality of an asset changes.
   - `gc-compliance` findings are scored too, so operators have one queue. Rollups and exec views still report the two categories separately.
+  - `untrusted-certificate` findings (2.25) score like other threat exposures.
   - Reachability (1.2) feeds the reachability factor: findings on `internal` domains are weighted lower, never dropped.
   - Reachability includes a passive CDN/WAF detection factor (from CNAMEs and response headers). The department-declared compensating-control field from 1.2 overrides it. Detection may only lower the weight of a finding, never suppress it, because passive detection can miss controls.
 
@@ -1460,7 +1502,8 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 ### 4.6 CTEM remediation guidance content
 
 - **Basis:** PSD 4.3.1 ("providing guidance"). Each entry cites the DSD-G clause or CCCS publication it rests on.
-- **Data / Pipeline:** new bilingual guidance entries in `guidance/` for each finding type (takeover, lookalike, exposed management interface, cloud storage endpoint, CVE, leaked credential, expiring certificate), loaded by `services/guidance/guidance.py`.
+- **Data / Pipeline:** new bilingual guidance entries in `guidance/` for each finding type (takeover, lookalike, exposed management interface, cloud storage endpoint, CVE, leaked credential, expiring certificate, untrusted certificate), loaded by `services/guidance/guidance.py`.
+- **Untrusted certificate entry:** it tells the department to replace the certificate with one from a CA that follows the GC recommendations for TLS server certificates (DSD-G Web 1.3).
 - **API:** `Finding.guidance` resolves through the existing `guidance-tag` machinery.
 - **FE Operator:** a guidance section in the drawer; `/guidance` gains CTEM topics.
 
@@ -1580,6 +1623,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **GC-approved CDN list (2.22):** where the list is published and who maintains it.
 - **Primary email domains (2.21):** confirm each department's primary email domain, and whether the alias rule applies.
 - **Deprecated-technology fingerprints (0.15):** who maintains the header-to-version mappings as the TBS list changes.
+- **Untrusted-CA list (2.25):** who maintains the list and its source, the exact matching rule (exact O= value vs contains; subject vs issuer), default severity and confidence, whether intermediate-only evidence counts, whether untrusted-CA use breaks a GC requirement (moves the finding to gc-compliance with an `ssl` tag), and whether departments are notified when a newly added CA matches an active certificate.
 
 ## Verification
 
