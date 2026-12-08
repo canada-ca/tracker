@@ -77,3 +77,6 @@ steps:
 substitutions:
   # Throwaway password for the build-local test database. Not a real credential.
   _TEST_DB_PASS: cloudbuild-throwaway
+
+options:
+  logging: CLOUD_LOGGING_ONLY
