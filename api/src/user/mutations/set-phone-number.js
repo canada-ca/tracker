@@ -78,12 +78,16 @@ export const setPhoneNumber = new mutationWithClientMutationId({
           UPSERT { _key: ${user._key} }
             INSERT {
               tfaCode: ${tfaCode},
+              tfaCodeId: null,
+              tfaCodePurpose: "phoneVerify",
               phoneDetails: ${phoneDetails},
               phoneValidated: false,
               tfaSendMethod: ${tfaSendMethod}
             }
             UPDATE {
               tfaCode: ${tfaCode},
+              tfaCodeId: null,
+              tfaCodePurpose: "phoneVerify",
               phoneDetails: ${phoneDetails},
               phoneValidated: false,
               tfaSendMethod: ${tfaSendMethod}

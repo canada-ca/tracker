@@ -55,6 +55,7 @@ describe('user send password reset email', () => {
         tfaValidated: false,
         emailValidated: false,
         tfaCode: 123456,
+        tfaCodePurpose: 'phoneVerify',
       })
     })
     afterEach(async () => {
@@ -412,7 +413,11 @@ describe('user send password reset email', () => {
               userKey: 123,
               query,
               collections: collectionNames,
-              transaction,
+              transaction: jest.fn().mockReturnValue({
+                step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(false) }),
+                commit: jest.fn(),
+                abort: jest.fn(),
+              }),
               auth: {
                 userRequired: jest.fn().mockReturnValue({
                   _key: 123,
@@ -530,7 +535,7 @@ describe('user send password reset email', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValue({}),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(true) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction commit error')),
                   abort: jest.fn(),
                 }),
@@ -660,7 +665,11 @@ describe('user send password reset email', () => {
               userKey: 123,
               query,
               collections: collectionNames,
-              transaction,
+              transaction: jest.fn().mockReturnValue({
+                step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(false) }),
+                commit: jest.fn(),
+                abort: jest.fn(),
+              }),
               auth: {
                 userRequired: jest.fn().mockReturnValue({
                   _key: 123,
@@ -778,7 +787,7 @@ describe('user send password reset email', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValue({}),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(true) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction commit error')),
                   abort: jest.fn(),
                 }),
@@ -805,6 +814,74 @@ describe('user send password reset email', () => {
           })
         })
       })
+    })
+  })
+
+  describe('given repeated phone verification guesses', () => {
+    beforeAll(async () => {
+      i18n = setupI18n({
+        locale: 'en',
+        localeData: { en: { plurals: {} }, fr: { plurals: {} } },
+        locales: ['en', 'fr'],
+        messages: { en: englishMessages.messages, fr: frenchMessages.messages },
+      })
+      ;({ query, drop, truncate, collections, transaction } = await ensure({
+        variables: {
+          dbname: dbNameFromFile(__filename),
+          username: 'root',
+          rootPassword: rootPass,
+          password: rootPass,
+          url,
+        },
+        schema: dbschema,
+      }))
+    })
+    afterEach(async () => {
+      await truncate()
+    })
+    afterAll(async () => {
+      await drop()
+    })
+    it('consumes the code on a wrong guess, so the correct code in a later alias fails', async () => {
+      user = await collections.users.save({
+        userName: 'test.account@istio.actually.exists',
+        phoneValidated: false,
+        tfaCode: 123456,
+        tfaCodePurpose: 'phoneVerify',
+      })
+      const verifyField = (alias, code) => `
+        ${alias}: verifyPhoneNumber(input: { twoFactorCode: ${code} }) {
+          result {
+            ... on VerifyPhoneNumberError {
+              code
+              description
+            }
+          }
+        }
+      `
+
+      const response = await graphql({
+        schema,
+        source: `mutation { ${verifyField('first', 654321)} ${verifyField('second', 123456)} }`,
+        rootValue: null,
+        contextValue: {
+          i18n,
+          userKey: user._key,
+          query,
+          collections: collectionNames,
+          transaction,
+          auth: {
+            userRequired: userRequired({ userKey: user._key, loadUserByKey: loadUserByKey({ query }) }),
+          },
+          loaders: { loadUserByKey: loadUserByKey({ query }) },
+        },
+      })
+
+      const incorrect = { code: 400, description: 'Two factor code is incorrect. Please try again.' }
+      expect(response.data).toEqual({ first: { result: incorrect }, second: { result: incorrect } })
+      const stored = await (await query`FOR u IN users FILTER u._key == ${user._key} RETURN u`).next()
+      expect(stored.phoneValidated).toEqual(false)
+      expect(stored.tfaCode).toEqual(null)
     })
   })
 })
