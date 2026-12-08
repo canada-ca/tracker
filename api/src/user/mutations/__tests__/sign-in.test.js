@@ -29,7 +29,7 @@ const {
 const mockNotify = jest.fn()
 
 describe('authenticate user account', () => {
-  let query, drop, truncate, schema, i18n, transaction
+  let query, drop, truncate, schema, i18n, transaction, collections
   const consoleOutput = []
   const mockedInfo = (output) => consoleOutput.push(output)
   const mockedWarn = (output) => consoleOutput.push(output)
@@ -625,7 +625,7 @@ describe('authenticate user account', () => {
         })
       })
       describe('after one unsuccessful sign in, user enters correct details', () => {
-        it('resets the failed login attempt counter', async () => {
+        it('keeps the failed login attempt counter, and ties the token to the stored code', async () => {
           let cursor = await query`
               FOR user IN users
                 FILTER user.userName == "test.account@istio.actually.exists"
@@ -638,7 +638,7 @@ describe('authenticate user account', () => {
                 UPDATE ${user._key} WITH { phoneValidated: false, failedLoginAttempts: 5 } IN users
             `
 
-          await graphql({
+          const response = await graphql({
             schema,
             source: `
               mutation {
@@ -691,7 +691,12 @@ describe('authenticate user account', () => {
             `
           user = await cursor.next()
 
-          expect(user.failedLoginAttempts).toEqual(0)
+          expect(user.failedLoginAttempts).toEqual(5)
+          expect(user.tfaCodePurpose).toEqual('signIn')
+          expect(jwt.decode(response.data.signIn.result.authenticateToken).parameters).toEqual({
+            userKey: user._key,
+            tfaCodeId: user.tfaCodeId,
+          })
         })
       })
     })
@@ -1113,7 +1118,7 @@ describe('authenticate user account', () => {
         })
       })
       describe('after one unsuccessful sign in, user enters correct details', () => {
-        it('resets the failed login attempt counter', async () => {
+        it('keeps the failed login attempt counter, and ties the token to the stored code', async () => {
           let cursor = await query`
               FOR user IN users
                 FILTER user.userName == "test.account@istio.actually.exists"
@@ -1126,7 +1131,7 @@ describe('authenticate user account', () => {
                 UPDATE ${user._key} WITH { phoneValidated: false, failedLoginAttempts: 5 } IN users
             `
 
-          await graphql({
+          const response = await graphql({
             schema,
             source: `
               mutation {
@@ -1182,7 +1187,12 @@ describe('authenticate user account', () => {
             `
           user = await cursor.next()
 
-          expect(user.failedLoginAttempts).toEqual(0)
+          expect(user.failedLoginAttempts).toEqual(5)
+          expect(user.tfaCodePurpose).toEqual('signIn')
+          expect(jwt.decode(response.data.signIn.result.authenticateToken).parameters).toEqual({
+            userKey: user._key,
+            tfaCodeId: user.tfaCodeId,
+          })
         })
       })
     })
@@ -1305,7 +1315,10 @@ describe('authenticate user account', () => {
               i18n,
               query,
               collections: collectionNames,
-              transaction: jest.fn().mockReturnValue({ step: jest.fn(), commit: jest.fn() }),
+              transaction: jest.fn().mockReturnValue({
+                step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
+                commit: jest.fn(),
+              }),
               uuidv4,
               auth: {
                 bcrypt: {
@@ -1345,7 +1358,11 @@ describe('authenticate user account', () => {
           expect(response).toEqual(error)
           expect(consoleOutput).toEqual([`User attempted to authenticate: 123 with invalid credentials.`])
         })
-        it('increases the failed attempt counter', async () => {
+        it('counts the attempt in the database and commits it', async () => {
+          const mockedTrx = {
+            step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
+            commit: jest.fn(),
+          }
           const user = {
             userName: 'userName@email.ca',
             password: 'password',
@@ -1384,7 +1401,7 @@ describe('authenticate user account', () => {
               i18n,
               query: jest.fn(),
               collections: collectionNames,
-              transaction: jest.fn().mockReturnValue({ step: jest.fn(), commit: jest.fn() }),
+              transaction: jest.fn().mockReturnValue(mockedTrx),
               uuidv4,
               auth: {
                 bcrypt: {
@@ -1406,7 +1423,9 @@ describe('authenticate user account', () => {
             },
           })
 
-          expect(user.failedLoginAttempts).toEqual(1)
+          expect(mockedTrx.step).toHaveBeenCalledTimes(1)
+          expect(mockedTrx.commit).toHaveBeenCalledTimes(1)
+          expect(user.failedLoginAttempts).toEqual(0)
         })
       })
       describe('user has reached maximum amount of login attempts', () => {
@@ -1442,7 +1461,10 @@ describe('authenticate user account', () => {
               i18n,
               query,
               collections: collectionNames,
-              transaction: jest.fn().mockReturnValue({ step: jest.fn(), commit: jest.fn() }),
+              transaction: jest.fn().mockReturnValue({
+                step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
+                commit: jest.fn(),
+              }),
               uuidv4,
               auth: {
                 bcrypt: {
@@ -1485,7 +1507,7 @@ describe('authenticate user account', () => {
         })
       })
       describe('transaction step error occurs', () => {
-        describe('when resetting failed login attempts', () => {
+        describe('when reading the counted sign-in attempt', () => {
           it('throws an error', async () => {
             const response = await graphql({
               schema,
@@ -1519,7 +1541,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockRejectedValue(new Error('Transaction Step Error')),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockRejectedValue(new Error('Cursor Error')) }),
                   commit: jest.fn(),
                   abort: jest.fn(),
                 }),
@@ -1553,7 +1575,7 @@ describe('authenticate user account', () => {
 
             expect(response.errors).toEqual(error)
             expect(consoleOutput).toEqual([
-              `Trx step error occurred when resetting failed login attempts for user: 123: Error: Transaction Step Error`,
+              `Cursor error occurred when incrementing failed login attempts for user: 123: Error: Cursor Error`,
             ])
           })
         })
@@ -1591,7 +1613,10 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValueOnce().mockRejectedValue(new Error('Transaction Step Error')),
+                  step: jest
+                    .fn()
+                    .mockReturnValueOnce({ next: jest.fn().mockReturnValue(123) })
+                    .mockRejectedValue(new Error('Transaction Step Error')),
                   commit: jest.fn(),
                   abort: jest.fn(),
                 }),
@@ -1663,7 +1688,10 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValueOnce().mockRejectedValue(new Error('Transaction Step Error')),
+                  step: jest
+                    .fn()
+                    .mockReturnValueOnce({ next: jest.fn().mockReturnValue(123) })
+                    .mockRejectedValue(new Error('Transaction Step Error')),
                   commit: jest.fn(),
                   abort: jest.fn(),
                 }),
@@ -1810,7 +1838,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn(),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction Commit Error')),
                   abort: jest.fn(),
                 }),
@@ -1883,7 +1911,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn(),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction Commit Error')),
                   abort: jest.fn(),
                 }),
@@ -1956,7 +1984,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn(),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction Commit Error')),
                   abort: jest.fn(),
                 }),
@@ -2113,7 +2141,10 @@ describe('authenticate user account', () => {
               i18n,
               query,
               collections: collectionNames,
-              transaction: jest.fn().mockReturnValue({ step: jest.fn(), commit: jest.fn() }),
+              transaction: jest.fn().mockReturnValue({
+                step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
+                commit: jest.fn(),
+              }),
               uuidv4,
               auth: {
                 bcrypt: {
@@ -2153,7 +2184,11 @@ describe('authenticate user account', () => {
           expect(response).toEqual(error)
           expect(consoleOutput).toEqual([`User attempted to authenticate: 123 with invalid credentials.`])
         })
-        it('increases the failed attempt counter', async () => {
+        it('counts the attempt in the database and commits it', async () => {
+          const mockedTrx = {
+            step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
+            commit: jest.fn(),
+          }
           const user = {
             userName: 'userName@email.ca',
             password: 'password',
@@ -2192,7 +2227,7 @@ describe('authenticate user account', () => {
               i18n,
               query: jest.fn(),
               collections: collectionNames,
-              transaction: jest.fn().mockReturnValue({ step: jest.fn(), commit: jest.fn() }),
+              transaction: jest.fn().mockReturnValue(mockedTrx),
               uuidv4,
               auth: {
                 bcrypt: {
@@ -2214,7 +2249,9 @@ describe('authenticate user account', () => {
             },
           })
 
-          expect(user.failedLoginAttempts).toEqual(1)
+          expect(mockedTrx.step).toHaveBeenCalledTimes(1)
+          expect(mockedTrx.commit).toHaveBeenCalledTimes(1)
+          expect(user.failedLoginAttempts).toEqual(0)
         })
       })
       describe('user has reached maximum amount of login attempts', () => {
@@ -2250,7 +2287,10 @@ describe('authenticate user account', () => {
               i18n,
               query,
               collections: collectionNames,
-              transaction: jest.fn().mockReturnValue({ step: jest.fn(), commit: jest.fn() }),
+              transaction: jest.fn().mockReturnValue({
+                step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
+                commit: jest.fn(),
+              }),
               uuidv4,
               auth: {
                 bcrypt: {
@@ -2294,7 +2334,7 @@ describe('authenticate user account', () => {
         })
       })
       describe('transaction step error occurs', () => {
-        describe('when resetting failed login attempts', () => {
+        describe('when reading the counted sign-in attempt', () => {
           it('throws an error', async () => {
             const response = await graphql({
               schema,
@@ -2328,7 +2368,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockRejectedValue(new Error('Transaction Step Error')),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockRejectedValue(new Error('Cursor Error')) }),
                   commit: jest.fn(),
                   abort: jest.fn(),
                 }),
@@ -2362,7 +2402,7 @@ describe('authenticate user account', () => {
 
             expect(response.errors).toEqual(error)
             expect(consoleOutput).toEqual([
-              `Trx step error occurred when resetting failed login attempts for user: 123: Error: Transaction Step Error`,
+              `Cursor error occurred when incrementing failed login attempts for user: 123: Error: Cursor Error`,
             ])
           })
         })
@@ -2400,7 +2440,10 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValueOnce().mockRejectedValue(new Error('Transaction Step Error')),
+                  step: jest
+                    .fn()
+                    .mockReturnValueOnce({ next: jest.fn().mockReturnValue(123) })
+                    .mockRejectedValue(new Error('Transaction Step Error')),
                   commit: jest.fn(),
                   abort: jest.fn(),
                 }),
@@ -2472,7 +2515,10 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn().mockReturnValueOnce().mockRejectedValue(new Error('Transaction Step Error')),
+                  step: jest
+                    .fn()
+                    .mockReturnValueOnce({ next: jest.fn().mockReturnValue(123) })
+                    .mockRejectedValue(new Error('Transaction Step Error')),
                   commit: jest.fn(),
                   abort: jest.fn(),
                 }),
@@ -2619,7 +2665,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn(),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction Commit Error')),
                   abort: jest.fn(),
                 }),
@@ -2692,7 +2738,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn(),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction Commit Error')),
                   abort: jest.fn(),
                 }),
@@ -2765,7 +2811,7 @@ describe('authenticate user account', () => {
                 query,
                 collections: collectionNames,
                 transaction: jest.fn().mockReturnValue({
-                  step: jest.fn(),
+                  step: jest.fn().mockReturnValue({ next: jest.fn().mockReturnValue(123) }),
                   commit: jest.fn().mockRejectedValue(new Error('Transaction Commit Error')),
                   abort: jest.fn(),
                 }),
@@ -2804,6 +2850,83 @@ describe('authenticate user account', () => {
           })
         })
       })
+    })
+  })
+
+  describe('given parallel sign in attempts holding a stale failed login count', () => {
+    beforeAll(async () => {
+      i18n = setupI18n({
+        locale: 'en',
+        localeData: { en: { plurals: {} }, fr: { plurals: {} } },
+        locales: ['en', 'fr'],
+        messages: { en: englishMessages.messages, fr: frenchMessages.messages },
+      })
+      ;({ query, drop, truncate, collections, transaction } = await ensure({
+        variables: {
+          dbname: dbNameFromFile(__filename),
+          username: 'root',
+          rootPassword: rootPass,
+          password: rootPass,
+          url,
+        },
+        schema: dbschema,
+      }))
+    })
+    afterEach(async () => {
+      await truncate()
+    })
+    afterAll(async () => {
+      await drop()
+    })
+    it('returns the lockout error without comparing the password once the stored count reaches the limit', async () => {
+      const savedUser = await collections.users.save({
+        userName: 'test.account@istio.actually.exists',
+        password: 'hash',
+        tfaSendMethod: 'email',
+        failedLoginAttempts: 10,
+      })
+      const compareSync = jest.fn().mockReturnValue(false)
+
+      const response = await graphql({
+        schema,
+        source: `
+          mutation {
+            signIn(input: { userName: "test.account@istio.actually.exists", password: "wrongpassword" }) {
+              result {
+                ... on SignInError {
+                  code
+                  description
+                }
+              }
+            }
+          }
+        `,
+        rootValue: null,
+        contextValue: {
+          i18n,
+          query,
+          collections: collectionNames,
+          transaction,
+          uuidv4,
+          auth: { bcrypt: { compareSync }, tokenize },
+          validators: { cleanseInput },
+          loaders: {
+            // The copy this request loaded before a parallel request committed the 10th failure
+            loadUserByUserName: {
+              load: jest.fn().mockReturnValue({ ...savedUser, password: 'hash', failedLoginAttempts: 9 }),
+            },
+          },
+          notify: { sendAuthEmail: jest.fn() },
+        },
+      })
+
+      expect(response.data.signIn.result).toEqual({
+        code: 401,
+        description: 'Too many failed login attempts, please reset your password, and try again.',
+      })
+      expect(compareSync).not.toHaveBeenCalled()
+      const stored = await (await query`FOR u IN users FILTER u._key == ${savedUser._key} RETURN u`).next()
+      expect(stored.failedLoginAttempts).toEqual(10)
     })
   })
 })
