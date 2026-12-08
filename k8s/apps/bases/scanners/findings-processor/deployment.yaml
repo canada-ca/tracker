@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: findings-processor
-          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/findings-processor:master-ee0dfd8-1796131322 # {"$imagepolicy": "flux-system:findings-processor"}
+          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/findings-processor:master-5d45058-1796750981 # {"$imagepolicy": "flux-system:findings-processor"}
           env:
             - name: LOG_LEVEL
               value: info
