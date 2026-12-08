@@ -273,7 +273,6 @@ export const signIn = new mutationWithClientMutationId({
           }
         }
       } else {
-        // The failed attempt was already counted before the password comparison
         try {
           await trx.commit()
         } catch (err) {

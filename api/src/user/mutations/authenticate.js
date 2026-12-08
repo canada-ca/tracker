@@ -143,7 +143,6 @@ export const authenticate = new mutationWithClientMutationId({
       throw new Error(i18n._(t`Unable to authenticate. Please try again.`))
     }
 
-    // Replace with userRequired()
     if (typeof attempt === 'undefined') {
       console.warn(`User: ${userKey} attempted to authenticate, no account is associated with this id.`)
       await trx.abort()
