@@ -5732,8 +5732,12 @@ msgstr "Tracker automatically adds DKIM selectors using DMARC reports. Selectors
 #~ msgstr "Tracker does not automatically add selectors, so it is likely that they are not in the system yet. More information can be found in Getting Started with Tracker - Managing Your Domains."
 
 #: src/app/App.js:223
-msgid "Tracker flags web services that may run a .NET Framework version affected by CVE-2026-142748. On your organization's domain list, you can filter and export them."
-msgstr "Tracker flags web services that may run a .NET Framework version affected by CVE-2026-142748. On your organization's domain list, you can filter and export them."
+#~ msgid "Tracker flags web services that may run a .NET Framework version affected by CVE-2026-142748. On your organization's domain list, you can filter and export them."
+#~ msgstr "Tracker flags web services that may run a .NET Framework version affected by CVE-2026-142748. On your organization's domain list, you can filter and export them."
+
+#: src/app/App.js:223
+msgid "Tracker flags web services that run a .NET Framework. On your organization's domain list, you can filter and export them."
+msgstr "Tracker flags web services that run a .NET Framework. On your organization's domain list, you can filter and export them."
 
 #: src/app/ContactUsPage.js:58
 msgid "Tracker GitHub"

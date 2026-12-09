@@ -214,15 +214,15 @@ export function App({ initialLoading, isLoginRequired }) {
         </Box>
       </NotificationBanner>
 
-      <NotificationBanner status="error" bannerId="dotnet-cve-2026-142748" hideable>
+      <NotificationBanner status="error" bannerId="asp-dotnet-framework-026">
         <Box>
           <AlertTitle>
             <Trans>View/Manage Your .NET Framework Services</Trans>
           </AlertTitle>
           <AlertDescription>
             <Trans>
-              Tracker flags web services that may run a .NET Framework version affected by CVE-2026-142748. On your
-              organization's domain list, you can filter and export them.
+              Tracker flags web services that run a .NET Framework. On your organization's domain list, you can filter
+              and export them.
             </Trans>
           </AlertDescription>
         </Box>

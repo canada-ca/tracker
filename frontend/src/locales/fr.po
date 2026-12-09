@@ -5594,8 +5594,8 @@ msgstr "Tracker ajoute automatiquement des sélecteurs DKIM à l'aide des rappor
 #~ msgstr "Suivi n'ajoute pas automatiquement les sélecteurs, il est donc probable qu'ils ne soient pas encore dans le système. Pour plus d'informations, consultez la section Premiers pas avec Suivi - Gérer vos domaines."
 
 #: src/app/App.js:223
-msgid "Tracker flags web services that may run a .NET Framework version affected by CVE-2026-142748. On your organization's domain list, you can filter and export them."
-msgstr "Suivi signale les services Web susceptibles d'utiliser une version du .NET Framework touchée par la vulnérabilité CVE-2026-142748. Dans la liste des domaines de votre organisation, vous pouvez les filtrer et les exporter."
+msgid "Tracker flags web services that run a .NET Framework. On your organization's domain list, you can filter and export them."
+msgstr "Suivi répertorie les services Web qui s'exécutent sous .NET Framework. Dans la liste des domaines de votre organisation, vous pouvez les filtrer et les exporter."
 
 #: src/app/ContactUsPage.js:58
 msgid "Tracker GitHub"
