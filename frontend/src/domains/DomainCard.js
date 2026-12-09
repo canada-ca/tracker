@@ -41,6 +41,7 @@ function DomainCard({
   cvdEnrollment,
   poweredByPHP,
   phpResult,
+  dotnetResult,
   isSuperAdmin,
   ...rest
 }) {
@@ -118,6 +119,13 @@ function DomainCard({
   const phpVulnerableText = t`Shows ${phpVersion}, affected by ${phpAdvisories} (${phpCves}).`
   const phpUnknownVersionText = t`PHP is in use (${phpEvidence}), but its version is not shown in full, so it cannot be checked against the advisories Tracker tracks.`
   const phpNotAffectedText = t`Shows ${phpVersion}, which is not affected by the advisories Tracker tracks.`
+
+  const dotnetBuilds = dotnetResult?.builds?.join(', ')
+  const dotnetEvidence = dotnetResult?.evidence?.join('; ')
+  const dotnetCves = dotnetResult?.cves?.join(', ')
+  const dotnetConfirmedText = t`Shows .NET Framework ${dotnetBuilds}, which is older than the fix for ${dotnetCves}.`
+  const dotnetSuspectedText = t`.NET Framework may be in use (${dotnetEvidence}), but no build is shown that can be checked against the fix for ${dotnetCves}.`
+  const dotnetPatchedText = t`Shows .NET Framework ${dotnetBuilds}, which includes the fix for CVE-2026-142748.`
 
   const assetStateLabels = {
     APPROVED: t`Approved`,
@@ -232,6 +240,33 @@ function DomainCard({
                   </Tooltip>
                 </Tag>
               )}
+              {dotnetResult?.status === 'CONFIRMED' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip label={dotnetConfirmedText} fontSize="md" placement="top">
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>.NET Framework: confirmed</Trans>
+                    </TagLabel>
+                  </Tooltip>
+                </Tag>
+              )}
+              {dotnetResult?.status === 'SUSPECTED' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip label={dotnetSuspectedText} fontSize="md" placement="top">
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>.NET Framework: suspected</Trans>
+                    </TagLabel>
+                  </Tooltip>
+                </Tag>
+              )}
+              {dotnetResult?.status === 'PATCHED' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip label={dotnetPatchedText} fontSize="md" placement="top">
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>.NET Framework: patched</Trans>
+                    </TagLabel>
+                  </Tooltip>
+                </Tag>
+              )}
             </Flex>
           </Box>
 
@@ -338,6 +373,7 @@ DomainCard.propTypes = {
   cvdEnrollment: object,
   poweredByPHP: bool,
   phpResult: object,
+  dotnetResult: object,
   isSuperAdmin: bool,
 }
 

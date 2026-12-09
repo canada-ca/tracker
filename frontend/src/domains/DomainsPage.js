@@ -137,6 +137,9 @@ export default function DomainsPage() {
           { value: 'PHP_NOT_AFFECTED', text: t`PHP: not affected` },
         ]
       : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
+    { value: 'DOTNET_CONFIRMED', text: t`.NET Framework: confirmed` },
+    { value: 'DOTNET_SUSPECTED', text: t`.NET Framework: suspected` },
+    { value: 'DOTNET_PATCHED', text: t`.NET Framework: patched` },
   ]
 
   const StatusExportButton = withSuperAdmin(() => {
@@ -215,6 +218,7 @@ export default function DomainsPage() {
             cvdEnrollment,
             poweredByPHP,
             phpResult,
+            dotnetResult,
           },
           index,
         ) => (
@@ -235,6 +239,7 @@ export default function DomainsPage() {
               cvdEnrollment={cvdEnrollment}
               poweredByPHP={poweredByPHP}
               phpResult={phpResult}
+              dotnetResult={dotnetResult}
               isSuperAdmin={isSuperAdmin}
               mb="3"
             />

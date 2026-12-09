@@ -517,5 +517,38 @@ describe('<DomainsPage />', () => {
       const card = (await findByText('php.gc.ca')).closest('li')
       expect(within(card).getByText('PHP: vulnerable')).toBeInTheDocument()
     })
+
+    it('shows .NET Framework tags to users who are not super admins', async () => {
+      const dotnetMock = {
+        ...unfilteredMock,
+        result: {
+          data: {
+            findMyDomains: {
+              ...unfilteredMock.result.data.findMyDomains,
+              edges: [
+                {
+                  ...unfilteredMock.result.data.findMyDomains.edges[0],
+                  node: {
+                    ...unfilteredMock.result.data.findMyDomains.edges[0].node,
+                    dotnetResult: {
+                      status: 'SUSPECTED',
+                      builds: [],
+                      advisories: [],
+                      cves: ['CVE-2026-142748'],
+                      evidence: ['ASP.NET_SessionId cookie'],
+                      __typename: 'DotnetResult',
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      }
+      const { findByText } = renderPage([dotnetMock, ...mocks, superAdminMock(false), superAdminMock(false)])
+
+      const card = (await findByText(/tbs-sct.gc.ca/i)).closest('li')
+      expect(within(card).getByText('.NET Framework: suspected')).toBeInTheDocument()
+    })
   })
 })
