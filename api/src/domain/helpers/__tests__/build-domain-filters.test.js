@@ -116,6 +116,27 @@ describe('buildDomainFilters – tags filter (mapped fields)', () => {
     )
     expect(query).toContain('FILTER v.archived !=')
   })
+
+  it('matches confirmed or suspected dotnet status with IN for ==', () => {
+    const { query, bindVars } = parse(
+      buildDomainFilters({
+        filters: [{ filterCategory: 'tags', comparison: '==', filterValue: 'dotnet-confirmed-or-suspected' }],
+      }),
+    )
+    expect(query).toContain('FILTER (v.dotnetResult.status IN')
+    expect(query).toContain(') == true')
+    expect(Object.values(bindVars)).toContainEqual(['confirmed', 'suspected'])
+  })
+
+  it('negates the combined dotnet filter with != comparison', () => {
+    const { query } = parse(
+      buildDomainFilters({
+        filters: [{ filterCategory: 'tags', comparison: '!=', filterValue: 'dotnet-confirmed-or-suspected' }],
+      }),
+    )
+    expect(query).toContain('FILTER (v.dotnetResult.status IN')
+    expect(query).toContain(') != true')
+  })
 })
 
 describe('buildDomainFilters – tags filter (unmapped / free-form)', () => {

@@ -34,6 +34,9 @@ const TAG_FIELD_MAP = {
   'dotnet-patched': { field: 'v.dotnetResult.status', value: 'patched' },
 }
 
+// Statuses matched by the combined 'dotnet-confirmed-or-suspected' tag
+const DOTNET_CONFIRMED_OR_SUSPECTED_STATUSES = ['confirmed', 'suspected']
+
 function buildComparison(comparison) {
   return comparison === '==' ? aql`==` : aql`!=`
 }
@@ -68,6 +71,10 @@ function buildStatusFilter(accumulated, field, comparison, filterValue) {
 }
 
 function buildTagFilter(accumulated, comparison, filterValue) {
+  if (filterValue === 'dotnet-confirmed-or-suspected') {
+    return aql`${accumulated} FILTER (v.dotnetResult.status IN ${DOTNET_CONFIRMED_OR_SUSPECTED_STATUSES}) ${comparison} true`
+  }
+
   const mapped = TAG_FIELD_MAP[filterValue]
 
   if (!mapped) {

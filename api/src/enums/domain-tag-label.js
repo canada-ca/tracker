@@ -66,6 +66,11 @@ export const DomainTagLabel = new GraphQLEnumType({
       value: 'dotnet-patched',
       description: 'Label for tagging domains that show a .NET Framework build with the CVE-2026-142748 fix.',
     },
+    DOTNET_CONFIRMED_OR_SUSPECTED: {
+      value: 'dotnet-confirmed-or-suspected',
+      description:
+        'Label for tagging domains that are either confirmed or suspected to use a .NET Framework build without the CVE-2026-142748 fix.',
+    },
   },
   description: 'An enum used to assign and test user-generated domain tags',
 })

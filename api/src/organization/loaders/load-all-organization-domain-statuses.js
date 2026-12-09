@@ -117,6 +117,11 @@ export const loadAllOrganizationDomainStatuses =
             ${domainFilters}
             FILTER d.dotnetResult.status ${comparison} "suspected"
           `
+          } else if (filterValue === 'dotnet-confirmed-or-suspected') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER (d.dotnetResult.status IN ["confirmed", "suspected"]) ${comparison} true
+          `
           } else if (filterValue === 'dotnet-patched') {
             domainFilters = aql`
             ${domainFilters}
