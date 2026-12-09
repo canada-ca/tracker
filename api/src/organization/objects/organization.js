@@ -239,14 +239,13 @@ export const organizationType = new GraphQLObjectType({
           'poweredByPHP',
           'phpStatus',
           'phpVersion',
-          'dotnetStatus',
-          'dotnetBuilds',
+          'poweredByDotnet',
         ]
         let csvOutput = headers.join(',')
         domains.forEach((domainDoc) => {
           const csvLine = headers
             .map((header) => {
-              if (['ipAddresses', 'tags', 'dotnetBuilds'].includes(header)) {
+              if (['ipAddresses', 'tags'].includes(header)) {
                 return `"${domainDoc[header]?.join('|') || []}"`
               } else if (
                 ['https', 'hsts', 'certificates', 'protocols', 'ciphers', 'curves', 'spf', 'dkim', 'dmarc'].includes(

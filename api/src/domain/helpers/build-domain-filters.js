@@ -26,16 +26,11 @@ const TAG_FIELD_MAP = {
   'cvd-enrolled': { field: 'v.cvdEnrollment.status', value: 'enrolled' },
   'cvd-deny': { field: 'v.cvdEnrollment.status', value: 'deny' },
   'powered-by-php': { field: 'v.poweredByPHP', value: true },
+  'powered-by-dotnet': { field: 'v.poweredByDotnet', value: true },
   'php-vulnerable': { field: 'v.phpResult.status', value: 'vulnerable' },
   'php-unknown-version': { field: 'v.phpResult.status', value: 'unknown_version' },
   'php-not-affected': { field: 'v.phpResult.status', value: 'not_affected' },
-  'dotnet-confirmed': { field: 'v.dotnetResult.status', value: 'confirmed' },
-  'dotnet-suspected': { field: 'v.dotnetResult.status', value: 'suspected' },
-  'dotnet-patched': { field: 'v.dotnetResult.status', value: 'patched' },
 }
-
-// Statuses matched by the combined 'dotnet-confirmed-or-suspected' tag
-const DOTNET_CONFIRMED_OR_SUSPECTED_STATUSES = ['confirmed', 'suspected']
 
 function buildComparison(comparison) {
   return comparison === '==' ? aql`==` : aql`!=`
@@ -71,10 +66,6 @@ function buildStatusFilter(accumulated, field, comparison, filterValue) {
 }
 
 function buildTagFilter(accumulated, comparison, filterValue) {
-  if (filterValue === 'dotnet-confirmed-or-suspected') {
-    return aql`${accumulated} FILTER (v.dotnetResult.status IN ${DOTNET_CONFIRMED_OR_SUSPECTED_STATUSES}) ${comparison} true`
-  }
-
   const mapped = TAG_FIELD_MAP[filterValue]
 
   if (!mapped) {
@@ -99,10 +90,10 @@ function buildTagFilter(accumulated, comparison, filterValue) {
       return aql`${accumulated} FILTER v.hasEntrustCertificate ${comparison} ${mapped.value}`
     case 'v.poweredByPHP':
       return aql`${accumulated} FILTER v.poweredByPHP ${comparison} ${mapped.value}`
+    case 'v.poweredByDotnet':
+      return aql`${accumulated} FILTER v.poweredByDotnet ${comparison} ${mapped.value}`
     case 'v.phpResult.status':
       return aql`${accumulated} FILTER v.phpResult.status ${comparison} ${mapped.value}`
-    case 'v.dotnetResult.status':
-      return aql`${accumulated} FILTER v.dotnetResult.status ${comparison} ${mapped.value}`
     case 'v.cvdEnrollment.status':
       return aql`${accumulated} FILTER v.cvdEnrollment.status ${comparison} ${mapped.value}`
     default:

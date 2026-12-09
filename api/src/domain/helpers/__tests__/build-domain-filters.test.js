@@ -94,9 +94,7 @@ describe('buildDomainFilters – tags filter (mapped fields)', () => {
     ['php-vulnerable', 'v.phpResult.status', 'vulnerable'],
     ['php-unknown-version', 'v.phpResult.status', 'unknown_version'],
     ['php-not-affected', 'v.phpResult.status', 'not_affected'],
-    ['dotnet-confirmed', 'v.dotnetResult.status', 'confirmed'],
-    ['dotnet-suspected', 'v.dotnetResult.status', 'suspected'],
-    ['dotnet-patched', 'v.dotnetResult.status', 'patched'],
+    ['powered-by-dotnet', 'v.poweredByDotnet', true],
   ]
 
   test.each(TAG_CASES)('tag value "%s" filters on field %s', (filterValue, aqlField) => {
@@ -117,25 +115,16 @@ describe('buildDomainFilters – tags filter (mapped fields)', () => {
     expect(query).toContain('FILTER v.archived !=')
   })
 
-  it('matches confirmed or suspected dotnet status with IN for ==', () => {
-    const { query, bindVars } = parse(
-      buildDomainFilters({
-        filters: [{ filterCategory: 'tags', comparison: '==', filterValue: 'dotnet-confirmed-or-suspected' }],
-      }),
-    )
-    expect(query).toContain('FILTER (v.dotnetResult.status IN')
-    expect(query).toContain(') == true')
-    expect(Object.values(bindVars)).toContainEqual(['confirmed', 'suspected'])
-  })
-
-  it('negates the combined dotnet filter with != comparison', () => {
+  test.each([
+    ['==', 'FILTER v.poweredByDotnet =='],
+    ['!=', 'FILTER v.poweredByDotnet !='],
+  ])('applies the %s comparison for the powered-by-dotnet tag', (comparison, expected) => {
     const { query } = parse(
       buildDomainFilters({
-        filters: [{ filterCategory: 'tags', comparison: '!=', filterValue: 'dotnet-confirmed-or-suspected' }],
+        filters: [{ filterCategory: 'tags', comparison, filterValue: 'powered-by-dotnet' }],
       }),
     )
-    expect(query).toContain('FILTER (v.dotnetResult.status IN')
-    expect(query).toContain(') != true')
+    expect(query).toContain(expected)
   })
 })
 

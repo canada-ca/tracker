@@ -19,7 +19,6 @@ import { additionalFindingOrder } from '../../additional-findings/inputs'
 import { tagType } from '../../tags/objects'
 import { cvdEnrollment } from '../../additional-findings/objects'
 import { phpResultType } from './php-result'
-import { dotnetResultType } from './dotnet-result'
 
 export const domainType = new GraphQLObjectType({
   name: 'Domain',
@@ -421,6 +420,11 @@ export const domainType = new GraphQLObjectType({
       description: 'Domain returns a response header that includes PHP.',
       resolve: ({ poweredByPHP }) => poweredByPHP,
     },
+    poweredByDotnet: {
+      type: GraphQLBoolean,
+      description: 'Domain returns a response header that includes .NET Framework.',
+      resolve: ({ poweredByDotnet }) => poweredByDotnet,
+    },
     phpResult: {
       type: phpResultType,
       description:
@@ -430,17 +434,6 @@ export const domainType = new GraphQLObjectType({
         const permitted = await authDS.domainPermissionByDomainId.load(_id)
         if (!permitted) return null
         return phpResult
-      },
-    },
-    dotnetResult: {
-      type: dotnetResultType,
-      description:
-        ".NET Framework seen in the domain's own responses in the latest web scan, checked against CVE-2026-142748. Null when no .NET Framework was seen.",
-      resolve: async ({ _id, dotnetResult }, __, { auth: { userRequired }, dataSources: { auth: authDS } }) => {
-        await userRequired()
-        const permitted = await authDS.domainPermissionByDomainId.load(_id)
-        if (!permitted) return null
-        return dotnetResult
       },
     },
   }),

@@ -46,30 +46,6 @@ const notAffectedResult = {
   evidence: ['X-Powered-By: PHP/8.4.27'],
 }
 
-const dotnetConfirmedResult = {
-  status: 'CONFIRMED',
-  builds: ['4.8.4797.0'],
-  advisories: [],
-  cves: ['CVE-2026-142748'],
-  evidence: ['x-build header: 4.8.4797.0'],
-}
-
-const dotnetSuspectedResult = {
-  status: 'SUSPECTED',
-  builds: [],
-  advisories: [],
-  cves: ['CVE-2026-142748'],
-  evidence: ['ASP.NET_SessionId cookie'],
-}
-
-const dotnetPatchedResult = {
-  status: 'PATCHED',
-  builds: ['4.8.9366.0'],
-  advisories: [],
-  cves: [],
-  evidence: ['x-build header: 4.8.9366.0'],
-}
-
 describe('<DomainCard />', () => {
   it('successfully renders card with domain name', async () => {
     const { getByText } = render(
@@ -151,7 +127,7 @@ describe('<DomainCard />', () => {
     })
   })
 
-  it('shows every user one .NET Framework tag for the .NET Framework status', async () => {
+  it('shows the .NET tag only to users with permission on a domain powered by .NET', async () => {
     const { getAllByRole } = render(
       <MockedProvider>
         <UserVarProvider userVar={makeVar({ jwt: null, tfaSendMethod: null, userName: null })}>
@@ -159,31 +135,27 @@ describe('<DomainCard />', () => {
             <ChakraProvider theme={theme}>
               <I18nProvider i18n={i18n}>
                 <List>
-                  <DomainCard
-                    url="confirmed.gc.ca"
-                    status={status}
-                    isSuperAdmin={false}
-                    dotnetResult={dotnetConfirmedResult}
-                  />
-                  <DomainCard
-                    url="suspected.gc.ca"
-                    status={status}
-                    isSuperAdmin={false}
-                    dotnetResult={dotnetSuspectedResult}
-                  />
-                  <DomainCard
-                    url="patched.gc.ca"
-                    status={status}
-                    isSuperAdmin={false}
-                    dotnetResult={dotnetPatchedResult}
-                  />
+                  <DomainCard url="powered.gc.ca" status={status} userHasPermission={true} poweredByDotnet={true} />
                   <DomainCard
                     url="super-admin.gc.ca"
                     status={status}
+                    userHasPermission={true}
                     isSuperAdmin={true}
-                    dotnetResult={dotnetSuspectedResult}
+                    poweredByDotnet={true}
                   />
-                  <DomainCard url="no-dotnet.gc.ca" status={status} isSuperAdmin={false} dotnetResult={null} />
+                  <DomainCard
+                    url="no-permission.gc.ca"
+                    status={status}
+                    userHasPermission={false}
+                    poweredByDotnet={true}
+                  />
+                  <DomainCard
+                    url="not-powered.gc.ca"
+                    status={status}
+                    userHasPermission={true}
+                    poweredByDotnet={false}
+                  />
+                  <DomainCard url="unknown.gc.ca" status={status} userHasPermission={true} poweredByDotnet={null} />
                 </List>
               </I18nProvider>
             </ChakraProvider>
@@ -196,16 +168,16 @@ describe('<DomainCard />', () => {
       getAllByRole('listitem').map((card) => [
         within(card).getByText(/\.gc\.ca$/).textContent,
         within(card)
-          .queryAllByText(/^\.NET Framework/)
+          .queryAllByText('.NET')
           .map((tag) => tag.textContent),
       ]),
     )
     expect(dotnetTagsByDomain).toEqual({
-      'confirmed.gc.ca': ['.NET Framework: confirmed'],
-      'suspected.gc.ca': ['.NET Framework: suspected'],
-      'patched.gc.ca': ['.NET Framework: patched'],
-      'super-admin.gc.ca': ['.NET Framework: suspected'],
-      'no-dotnet.gc.ca': [],
+      'powered.gc.ca': ['.NET'],
+      'super-admin.gc.ca': ['.NET'],
+      'no-permission.gc.ca': [],
+      'not-powered.gc.ca': [],
+      'unknown.gc.ca': [],
     })
   })
 })

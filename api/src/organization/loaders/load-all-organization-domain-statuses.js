@@ -107,25 +107,10 @@ export const loadAllOrganizationDomainStatuses =
             ${domainFilters}
             FILTER d.phpResult.status ${comparison} "not_affected"
           `
-          } else if (filterValue === 'dotnet-confirmed') {
+          } else if (filterValue === 'powered-by-dotnet') {
             domainFilters = aql`
             ${domainFilters}
-            FILTER d.dotnetResult.status ${comparison} "confirmed"
-          `
-          } else if (filterValue === 'dotnet-suspected') {
-            domainFilters = aql`
-            ${domainFilters}
-            FILTER d.dotnetResult.status ${comparison} "suspected"
-          `
-          } else if (filterValue === 'dotnet-confirmed-or-suspected') {
-            domainFilters = aql`
-            ${domainFilters}
-            FILTER (d.dotnetResult.status IN ["confirmed", "suspected"]) ${comparison} true
-          `
-          } else if (filterValue === 'dotnet-patched') {
-            domainFilters = aql`
-            ${domainFilters}
-            FILTER d.dotnetResult.status ${comparison} "patched"
+            FILTER d.poweredByDotnet ${comparison} true
           `
           } else if (filterValue === 'archived') {
             archivedFilter = aql`FILTER d.archived ${comparison} true`
@@ -181,8 +166,7 @@ export const loadAllOrganizationDomainStatuses =
               "poweredByPHP": d.poweredByPHP,
               "phpStatus": d.phpResult.status,
               "phpVersion": d.phpResult.version,
-              "dotnetStatus": d.dotnetResult.status,
-              "dotnetBuilds": d.dotnetResult.builds,
+              "poweredByDotnet": d.poweredByDotnet,
             }
           `
       ).all()

@@ -137,10 +137,7 @@ export function OrganizationDomains({
           { value: 'PHP_NOT_AFFECTED', text: t`PHP: not affected` },
         ]
       : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
-    { value: 'DOTNET_CONFIRMED', text: t`.NET Framework: confirmed` },
-    { value: 'DOTNET_SUSPECTED', text: t`.NET Framework: suspected` },
-    { value: 'DOTNET_PATCHED', text: t`.NET Framework: patched` },
-    { value: 'DOTNET_CONFIRMED_OR_SUSPECTED', text: t`.NET Framework: confirmed or suspected` },
+    { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
   ]
 
   const assetStateOptions = [
@@ -203,7 +200,7 @@ export function OrganizationDomains({
             cvdEnrollment,
             poweredByPHP,
             phpResult,
-            dotnetResult,
+            poweredByDotnet,
           },
           index,
         ) => (
@@ -226,7 +223,7 @@ export function OrganizationDomains({
               cvdEnrollment={cvdEnrollment}
               poweredByPHP={poweredByPHP}
               phpResult={phpResult}
-              dotnetResult={dotnetResult}
+              poweredByDotnet={poweredByDotnet}
               isSuperAdmin={isSuperAdmin}
               mb="3"
             />
@@ -332,14 +329,12 @@ export function OrganizationDomains({
           <Button
             variant="primary"
             onClick={() => {
-              setFilters([
-                { filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'DOTNET_CONFIRMED_OR_SUSPECTED' },
-              ])
+              setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_DOTNET' }])
               resetToFirstPage()
             }}
             mb="2"
           >
-            <Trans>Filter By .NET Framework</Trans>
+            <Trans>Filter By .NET</Trans>
           </Button>
           <Flex align="center" mb="2">
             <Text mr="2" fontWeight="bold" fontSize="lg">

@@ -819,16 +819,10 @@ export const PAGINATED_ORG_DOMAINS = gql`
               status
             }
             poweredByPHP
+            poweredByDotnet
             phpResult {
               status
               version
-              advisories
-              cves
-              evidence
-            }
-            dotnetResult {
-              status
-              builds
               advisories
               cves
               evidence
@@ -906,16 +900,10 @@ export const PAGINATED_DOMAINS = gql`
             status
           }
           poweredByPHP
+          poweredByDotnet
           phpResult {
             status
             version
-            advisories
-            cves
-            evidence
-          }
-          dotnetResult {
-            status
-            builds
             advisories
             cves
             evidence

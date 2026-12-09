@@ -10,7 +10,6 @@ import { dmarcSummaryType } from '../../../dmarc-summaries'
 import { webConnection } from '../../../web-scan'
 import { domainType } from '../../index'
 import { phpResultType } from '../php-result'
-import { dotnetResultType } from '../dotnet-result'
 import { Domain, Selectors, Slug } from '../../../scalars'
 import englishMessages from '../../../locale/en/messages'
 import frenchMessages from '../../../locale/fr/messages'
@@ -112,11 +111,11 @@ describe('given the domain object', () => {
       expect(demoType).toHaveProperty('phpResult')
       expect(demoType.phpResult.type).toMatchObject(phpResultType)
     })
-    it('has a dotnetResult field', () => {
+    it('has a poweredByDotnet field', () => {
       const demoType = domainType.getFields()
 
-      expect(demoType).toHaveProperty('dotnetResult')
-      expect(demoType.dotnetResult.type).toMatchObject(dotnetResultType)
+      expect(demoType).toHaveProperty('poweredByDotnet')
+      expect(demoType.poweredByDotnet.type).toMatchObject(GraphQLBoolean)
     })
   })
   describe('testing the field resolvers', () => {
