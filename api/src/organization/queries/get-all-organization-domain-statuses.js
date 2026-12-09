@@ -57,12 +57,14 @@ export const getAllOrganizationDomainStatuses = {
       'poweredByPHP',
       'phpStatus',
       'phpVersion',
+      'dotnetStatus',
+      'dotnetBuilds',
     ]
     let csvOutput = headers.join(',')
     domainStatuses.forEach((domainStatus) => {
       const csvLine = headers
         .map((header) => {
-          if (['orgNames', 'orgAcronyms', 'orgExternalIDs', 'ipAddresses'].includes(header)) {
+          if (['orgNames', 'orgAcronyms', 'orgExternalIDs', 'ipAddresses', 'dotnetBuilds'].includes(header)) {
             return `"${domainStatus[header]?.join('|') || []}"`
           }
           if (header === 'phase') {

@@ -452,6 +452,21 @@ export class DomainDataSource {
                 ${domainFilters}
                 FILTER v.phpResult.status ${comparison} "not_affected"
               `
+          } else if (filterValue === 'dotnet-confirmed') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.dotnetResult.status ${comparison} "confirmed"
+              `
+          } else if (filterValue === 'dotnet-suspected') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.dotnetResult.status ${comparison} "suspected"
+              `
+          } else if (filterValue === 'dotnet-patched') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.dotnetResult.status ${comparison} "patched"
+              `
           } else {
             domainFilters = aql`
                 ${domainFilters}

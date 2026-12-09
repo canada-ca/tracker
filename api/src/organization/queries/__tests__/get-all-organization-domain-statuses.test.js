@@ -121,6 +121,13 @@ describe('given getAllOrganizationDomainStatuses', () => {
         cves: ['CVE-2026-109618', 'CVE-2026-109619'],
         evidence: ['X-Powered-By: PHP/8.1.2-1ubuntu2.19'],
       },
+      dotnetResult: {
+        status: 'confirmed',
+        builds: ['4.8.4797.0', '2.0.50727.8989'],
+        advisories: [],
+        cves: ['CVE-2026-142748'],
+        evidence: ['x-build header: 4.8.4797.0', 'x-build header: 2.0.50727.8989'],
+      },
     })
     domainTwo = await collections.domains.save({
       domain: 'domain.two',
@@ -282,9 +289,9 @@ describe('given getAllOrganizationDomainStatuses', () => {
 
         const expectedResponse = {
           data: {
-            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion
-"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19"
-"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null"`,
+            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,dotnetStatus,dotnetBuilds
+"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","confirmed","4.8.4797.0|2.0.50727.8989"
+"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","null",""`,
           },
         }
 
@@ -404,9 +411,9 @@ describe('given getAllOrganizationDomainStatuses', () => {
         })
         const expectedResponse = {
           data: {
-            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion
-"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19"
-"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null"`,
+            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,dotnetStatus,dotnetBuilds
+"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","confirmed","4.8.4797.0|2.0.50727.8989"
+"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","null",""`,
           },
         }
         expect(response).toEqual(expectedResponse)

@@ -105,6 +105,21 @@ export const loadOrganizationDomainStatuses =
             ${domainFilters}
             FILTER v.phpResult.status ${comparison} "not_affected"
           `
+          } else if (filterValue === 'dotnet-confirmed') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.dotnetResult.status ${comparison} "confirmed"
+          `
+          } else if (filterValue === 'dotnet-suspected') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.dotnetResult.status ${comparison} "suspected"
+          `
+          } else if (filterValue === 'dotnet-patched') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.dotnetResult.status ${comparison} "patched"
+          `
           } else if (filterValue === 'cvd-enrolled') {
             domainFilters = aql`
             ${domainFilters}
@@ -169,6 +184,8 @@ export const loadOrganizationDomainStatuses =
               poweredByPHP: v.poweredByPHP,
               phpStatus: v.phpResult.status,
               phpVersion: v.phpResult.version,
+              dotnetStatus: v.dotnetResult.status,
+              dotnetBuilds: v.dotnetResult.builds,
             }
           `
       ).all()

@@ -53,6 +53,19 @@ export const DomainTagLabel = new GraphQLEnumType({
       value: 'php-not-affected',
       description: 'Label for tagging domains that show a PHP version not affected by any open advisory.',
     },
+    DOTNET_CONFIRMED: {
+      value: 'dotnet-confirmed',
+      description: 'Label for tagging domains that show a .NET Framework build older than the CVE-2026-142748 fix.',
+    },
+    DOTNET_SUSPECTED: {
+      value: 'dotnet-suspected',
+      description:
+        'Label for tagging domains that use .NET Framework without showing a build that can be checked against the CVE-2026-142748 fix.',
+    },
+    DOTNET_PATCHED: {
+      value: 'dotnet-patched',
+      description: 'Label for tagging domains that show a .NET Framework build with the CVE-2026-142748 fix.',
+    },
   },
   description: 'An enum used to assign and test user-generated domain tags',
 })

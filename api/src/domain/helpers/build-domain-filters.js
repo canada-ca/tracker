@@ -29,6 +29,9 @@ const TAG_FIELD_MAP = {
   'php-vulnerable': { field: 'v.phpResult.status', value: 'vulnerable' },
   'php-unknown-version': { field: 'v.phpResult.status', value: 'unknown_version' },
   'php-not-affected': { field: 'v.phpResult.status', value: 'not_affected' },
+  'dotnet-confirmed': { field: 'v.dotnetResult.status', value: 'confirmed' },
+  'dotnet-suspected': { field: 'v.dotnetResult.status', value: 'suspected' },
+  'dotnet-patched': { field: 'v.dotnetResult.status', value: 'patched' },
 }
 
 function buildComparison(comparison) {
@@ -91,6 +94,8 @@ function buildTagFilter(accumulated, comparison, filterValue) {
       return aql`${accumulated} FILTER v.poweredByPHP ${comparison} ${mapped.value}`
     case 'v.phpResult.status':
       return aql`${accumulated} FILTER v.phpResult.status ${comparison} ${mapped.value}`
+    case 'v.dotnetResult.status':
+      return aql`${accumulated} FILTER v.dotnetResult.status ${comparison} ${mapped.value}`
     case 'v.cvdEnrollment.status':
       return aql`${accumulated} FILTER v.cvdEnrollment.status ${comparison} ${mapped.value}`
     default:
