@@ -35,6 +35,16 @@ GATUS_CONFIG_PATH = os.getenv("GATUS_CONFIG_PATH", "/config/config.yaml")
 CSV_REQUIRED_HEADERS = ("Task Name", "Task URL EN", "Institution")
 CSV_DEFAULT_GROUP = "Unknown"
 
+TRACKER_URL = os.getenv("FRONTEND_HOST")
+UI_TITLE = "Tracker | Suivi"
+UI_DESCRIPTION = "Uptime status of the high availability services monitored by Tracker."
+UI_DASHBOARD_HEADING = "Tracker Uptime | Disponibilité de Suivi"
+UI_DASHBOARD_SUBHEADING = "Monitoring the availability of Government of Canada web services"
+UI_LOGO_URL = f"{TRACKER_URL}/android-chrome-512x512.png"
+UI_FAVICON_URL = f"{TRACKER_URL}/favicon.ico"
+UI_FAVICON_16_URL = f"{TRACKER_URL}/favicon-16x16.png"
+UI_FAVICON_32_URL = f"{TRACKER_URL}/favicon-32x32.png"
+
 
 def build_alerting():
     return {
@@ -80,12 +90,32 @@ def build_endpoint(name, url, group=None):
     }
 
 
+def build_ui():
+    """Build the Gatus ui section using Tracker branding and frontend assets."""
+    return {
+        "title": UI_TITLE,
+        "description": UI_DESCRIPTION,
+        "header": UI_TITLE,
+        "dashboard-heading": UI_DASHBOARD_HEADING,
+        "dashboard-subheading": UI_DASHBOARD_SUBHEADING,
+        "logo": UI_LOGO_URL,
+        "link": TRACKER_URL,
+        "favicon": {
+            "default": UI_FAVICON_URL,
+            "size16x16": UI_FAVICON_16_URL,
+            "size32x32": UI_FAVICON_32_URL,
+        },
+        "default-sort-by": "group",
+    }
+
+
 def build_config(endpoints):
     return {
         "web": {"port": 8080, "path-prefix": "/uptime"},
         "ui": {"default-sort-by": "group"},
         "storage": {"type": "memory"},
         "metrics": False,
+        "ui": build_ui(),
         "endpoints": endpoints,
         "alerting": build_alerting(),
     }
