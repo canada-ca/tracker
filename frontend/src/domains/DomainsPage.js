@@ -138,6 +138,7 @@ export default function DomainsPage() {
         ]
       : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
     { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
+    { value: 'INTERNET_SERVING', text: t`Internet-Serving` },
   ]
 
   const StatusExportButton = withSuperAdmin(() => {
@@ -217,6 +218,7 @@ export default function DomainsPage() {
             poweredByPHP,
             phpResult,
             poweredByDotnet,
+            isInternetServing,
           },
           index,
         ) => (
@@ -238,6 +240,7 @@ export default function DomainsPage() {
               poweredByPHP={poweredByPHP}
               phpResult={phpResult}
               poweredByDotnet={poweredByDotnet}
+              isInternetServing={isInternetServing}
               isSuperAdmin={isSuperAdmin}
               mb="3"
             />
@@ -288,6 +291,10 @@ export default function DomainsPage() {
         />
         <InfoBox title={t`WILDCARD ENTRY`} info={t`Tag used to show domains resolve to a wildcard entry.`} />
         <InfoBox title={t`SCAN PENDING`} info={t`Tag used to show domains that have a pending web scan.`} />
+        <InfoBox
+          title={t`Internet-Serving`}
+          info={t`Answered an HTTP request on port 80 or 443, with any status code, in the imported internet-facing scan. This is not a live Tracker check.`}
+        />
       </InfoPanel>
 
       <ErrorBoundary FallbackComponent={ErrorFallbackMessage}>

@@ -42,6 +42,7 @@ function DomainCard({
   poweredByPHP,
   phpResult,
   poweredByDotnet,
+  isInternetServing,
   isSuperAdmin,
   ...rest
 }) {
@@ -144,6 +145,17 @@ function DomainCard({
           <Text fontSize="lg" fontWeight="bold">
             {url}
           </Text>
+          {isInternetServing && (
+            <Tooltip
+              label={t`Answered an HTTP request on port 80 or 443, with any status code, in the imported internet-facing scan. This is not a live Tracker check.`}
+              fontSize="md"
+              placement="top"
+            >
+              <Badge ml="1" colorScheme="orange" variant="subtle" alignSelf="center">
+                <Trans>Internet-Serving</Trans>
+              </Badge>
+            </Tooltip>
+          )}
           {assetState && (
             <Badge ml="1" colorScheme="green" variant="solid" alignSelf="center" className="asset-state">
               {assetStateLabels[assetState]}
@@ -347,6 +359,7 @@ DomainCard.propTypes = {
   poweredByPHP: bool,
   phpResult: object,
   poweredByDotnet: bool,
+  isInternetServing: bool,
   isSuperAdmin: bool,
 }
 

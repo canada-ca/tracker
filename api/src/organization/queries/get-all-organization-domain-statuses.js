@@ -58,6 +58,7 @@ export const getAllOrganizationDomainStatuses = {
       'phpStatus',
       'phpVersion',
       'poweredByDotnet',
+      'isInternetFacing',
     ]
     let csvOutput = headers.join(',')
     domainStatuses.forEach((domainStatus) => {

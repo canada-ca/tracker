@@ -112,6 +112,11 @@ export const loadAllOrganizationDomainStatuses =
             ${domainFilters}
             FILTER d.poweredByDotnet ${comparison} true
           `
+          } else if (filterValue === 'internet-serving') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.internetFacingImport ${comparison} "Internet-serving"
+          `
           } else if (filterValue === 'archived') {
             archivedFilter = aql`FILTER d.archived ${comparison} true`
           }
@@ -167,6 +172,7 @@ export const loadAllOrganizationDomainStatuses =
               "phpStatus": d.phpResult.status,
               "phpVersion": d.phpResult.version,
               "poweredByDotnet": d.poweredByDotnet,
+              "isInternetFacing": d.internetFacingImport,
             }
           `
       ).all()
