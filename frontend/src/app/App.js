@@ -214,7 +214,7 @@ export function App({ initialLoading, isLoginRequired }) {
         </Box>
       </NotificationBanner>
 
-      <NotificationBanner status="error" bannerId="asp-dotnet-framework-026">
+      <NotificationBanner status="error" bannerId="asp-dotnet-framework-026" hideable>
         <Box>
           <AlertTitle>
             <Trans>View/Manage Your .NET Framework Services</Trans>
