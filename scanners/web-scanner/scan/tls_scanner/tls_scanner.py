@@ -199,6 +199,8 @@ class TLSResult:
     scan_status: str | None = None
     accepted_cipher_suites: list[str] | None = None
     accepted_elliptic_curves: list[str] | None = None
+    supports_post_quantum_key_exchange: bool | None = None
+    accepted_post_quantum_groups: list[str] | None = None
     certificate_chain_info: CertificateChainInfo | None = None
     is_vulnerable_to_ccs_injection: bool | None = None
     is_vulnerable_to_heartbleed: bool | None = None
@@ -227,7 +229,9 @@ class TLSResult:
         designated_scans.add(ScanCommand.TLS_1_1_CIPHER_SUITES)
         designated_scans.add(ScanCommand.TLS_1_2_CIPHER_SUITES)
         designated_scans.add(ScanCommand.TLS_1_3_CIPHER_SUITES)
-        designated_scans.add(ScanCommand.ELLIPTIC_CURVES)
+
+        # Test supported elliptic curve and post-quantum key exchange groups
+        designated_scans.add(ScanCommand.SUPPORTED_GROUPS)
 
         # Scan for common vulnerabilities, certificate info, elliptic curves, etc
         designated_scans.add(ScanCommand.CERTIFICATE_INFO)
@@ -305,6 +309,12 @@ class TLSResult:
         self.scan_status = getattr(scan_results, "scan_status", None)
         self.accepted_cipher_suites = self.get_accepted_cipher_suites(scan_results)
         self.accepted_elliptic_curves = self.get_accepted_curves(scan_results)
+        self.supports_post_quantum_key_exchange = (
+            self.get_supports_post_quantum_key_exchange(scan_results)
+        )
+        self.accepted_post_quantum_groups = self.get_accepted_post_quantum_groups(
+            scan_results
+        )
         self.certificate_chain_info = self.get_certificate_chain_info(scan_results)
         # self.is_vulnerable_to_ccs_injection = self.get_is_vulnerable_to_ccs_injection(scan_results)
         self.is_vulnerable_to_heartbleed = self.get_is_vulnerable_to_heartbleed(
@@ -375,26 +385,35 @@ class TLSResult:
 
     @staticmethod
     def get_accepted_curves(scan_result: ServerScanResult) -> list[str] | None:
-        # sslyze returns ANSI curve names occasionally
-        # In at least these two cases we can simply convert to
-        # using the equivalent SECG name, so that this aligns
-        # with CCCS guidance:
-        # https://datatracker.ietf.org/doc/html/rfc4492#appendix-A
-        def convert_to_secg(curve: str):
-            match curve:
-                case "prime192v1":
-                    return "secp192r1"
-                case "prime256v1":
-                    return "secp256r1"
-                case _:
-                    return curve
-
         try:
             accepted_curves = [
-                convert_to_secg(curve.name)
-                for curve in scan_result.scan_result.elliptic_curves.result.supported_curves
+                curve.value
+                for curve in scan_result.scan_result.supported_groups.result.supported_elliptic_curve_groups
             ]
             return accepted_curves
+        except AttributeError:
+            return []
+        except TypeError:
+            return []
+
+    @staticmethod
+    def get_supports_post_quantum_key_exchange(
+        scan_result: ServerScanResult,
+    ) -> bool | None:
+        try:
+            return (
+                scan_result.scan_result.supported_groups.result.supports_post_quantum_key_exchange
+            )
+        except AttributeError:
+            return None
+
+    @staticmethod
+    def get_accepted_post_quantum_groups(scan_result: ServerScanResult) -> list[str]:
+        try:
+            return [
+                group.value
+                for group in scan_result.scan_result.supported_groups.result.supported_post_quantum_groups
+            ]
         except AttributeError:
             return []
         except TypeError:

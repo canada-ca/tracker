@@ -123,6 +123,7 @@ describe('given getAllOrganizationDomainStatuses', () => {
       },
       poweredByDotnet: true,
       internetFacingImport: 'Internet-serving',
+      pqcReadiness: 'partial',
     })
     domainTwo = await collections.domains.save({
       domain: 'domain.two',
@@ -288,11 +289,65 @@ describe('given getAllOrganizationDomainStatuses', () => {
             getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,poweredByDotnet,isInternetFacing
 "domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","true","Internet-serving"
 "domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","false","null"`,
+            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,poweredByDotnet,pqcReadiness
+"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","true","partial"
+"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","false","null"`,
           },
         }
 
         expect(response).toEqual(expectedResponse)
         expect(consoleOutput).toEqual([`User ${user._key} successfully retrieved all domain statuses.`])
+      })
+
+      it('filters domain status results by PQC readiness', async () => {
+        const response = await graphql({
+          schema,
+          source: `
+            query {
+              getAllOrganizationDomainStatuses(
+                filters: [{ filterCategory: TAGS, comparison: EQUAL, filterValue: "PQC_PARTIAL" }]
+              )
+            }
+          `,
+          rootValue: null,
+          contextValue: {
+            i18n,
+            userKey: user._key,
+            auth: {
+              checkSuperAdmin: checkSuperAdmin({
+                i18n,
+                userKey: user._key,
+                query,
+              }),
+              userRequired: userRequired({
+                i18n,
+                userKey: user._key,
+                loadUserByKey: loadUserByKey({
+                  query,
+                  userKey: user._key,
+                  i18n,
+                }),
+              }),
+              verifiedRequired: verifiedRequired({}),
+              superAdminRequired: superAdminRequired({ i18n }),
+              loginRequiredBool,
+            },
+            dataSources: {
+              organization: {
+                allDomainStatuses: loadAllOrganizationDomainStatuses({
+                  query,
+                  userKey: user._key,
+                  i18n,
+                  language: 'en',
+                }),
+              },
+            },
+          },
+        })
+
+        const rows = response.data.getAllOrganizationDomainStatuses.split('\n').slice(1)
+        expect(rows).toHaveLength(1)
+        expect(rows[0]).toMatch(/^"domain.one",.*,"partial"$/)
       })
     })
   })
@@ -407,6 +462,9 @@ describe('given getAllOrganizationDomainStatuses', () => {
         })
         const expectedResponse = {
           data: {
+            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,poweredByDotnet,pqcReadiness
+"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","true","partial"
+"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","false","null"`,
             getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,poweredByDotnet,isInternetFacing
 "domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","true","Internet-serving"
 "domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","false","null"`,

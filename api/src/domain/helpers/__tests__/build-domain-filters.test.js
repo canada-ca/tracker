@@ -96,6 +96,9 @@ describe('buildDomainFilters – tags filter (mapped fields)', () => {
     ['php-not-affected', 'v.phpResult.status', 'not_affected'],
     ['powered-by-dotnet', 'v.poweredByDotnet', true],
     ['internet-serving', 'v.internetFacingImport', 'Internet-serving'],
+    ['pqc-ready', 'v.pqcReadiness', 'ready'],
+    ['pqc-partial', 'v.pqcReadiness', 'partial'],
+    ['pqc-not-ready', 'v.pqcReadiness', 'not_ready'],
   ]
 
   test.each(TAG_CASES)('tag value "%s" filters on field %s', (filterValue, aqlField) => {

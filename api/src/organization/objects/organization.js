@@ -241,6 +241,7 @@ export const organizationType = new GraphQLObjectType({
           'phpVersion',
           'poweredByDotnet',
           'isInternetFacing',
+          'pqcReadiness',
         ]
         let csvOutput = headers.join(',')
         domains.forEach((domainDoc) => {

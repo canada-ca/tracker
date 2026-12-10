@@ -43,6 +43,7 @@ function DomainCard({
   phpResult,
   poweredByDotnet,
   isInternetServing,
+  pqcReadiness,
   isSuperAdmin,
   ...rest
 }) {
@@ -225,6 +226,32 @@ function DomainCard({
                   </TagLabel>
                 </Tag>
               )}
+              {userHasPermission && pqcReadiness === 'READY' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip
+                    label={t`Every scanned IP address supports post-quantum key exchange.`}
+                    fontSize="md"
+                    placement="top"
+                  >
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>PQC: ready</Trans>
+                    </TagLabel>
+                  </Tooltip>
+                </Tag>
+              )}
+              {userHasPermission && pqcReadiness === 'PARTIAL' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip
+                    label={t`Some, but not all, scanned IP addresses support post-quantum key exchange.`}
+                    fontSize="md"
+                    placement="top"
+                  >
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>PQC: partial</Trans>
+                    </TagLabel>
+                  </Tooltip>
+                </Tag>
+              )}
               {isSuperAdmin && phpResult?.status === 'VULNERABLE' && (
                 <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
                   <Tooltip label={phpVulnerableText} fontSize="md" placement="top">
@@ -360,6 +387,7 @@ DomainCard.propTypes = {
   phpResult: object,
   poweredByDotnet: bool,
   isInternetServing: bool,
+  pqcReadiness: string,
   isSuperAdmin: bool,
 }
 

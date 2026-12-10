@@ -117,6 +117,21 @@ export const loadAllOrganizationDomainStatuses =
             ${domainFilters}
             FILTER d.internetFacingImport ${comparison} "Internet-serving"
           `
+          } else if (filterValue === 'pqc-ready') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.pqcReadiness ${comparison} "ready"
+          `
+          } else if (filterValue === 'pqc-partial') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.pqcReadiness ${comparison} "partial"
+          `
+          } else if (filterValue === 'pqc-not-ready') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.pqcReadiness ${comparison} "not_ready"
+          `
           } else if (filterValue === 'archived') {
             archivedFilter = aql`FILTER d.archived ${comparison} true`
           }
@@ -173,6 +188,7 @@ export const loadAllOrganizationDomainStatuses =
               "phpVersion": d.phpResult.version,
               "poweredByDotnet": d.poweredByDotnet,
               "isInternetFacing": d.internetFacingImport,
+              "pqcReadiness": d.pqcReadiness,
             }
           `
       ).all()

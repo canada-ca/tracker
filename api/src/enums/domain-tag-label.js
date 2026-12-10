@@ -44,6 +44,19 @@ export const DomainTagLabel = new GraphQLEnumType({
       value: 'powered-by-dotnet',
       description: 'Label for tagging domains that return a response header including .NET Framework.',
     },
+    PQC_READY: {
+      value: 'pqc-ready',
+      description: 'Label for tagging domains where every scanned IP address supports post-quantum key exchange.',
+    },
+    PQC_PARTIAL: {
+      value: 'pqc-partial',
+      description:
+        'Label for tagging domains where some, but not all, scanned IP addresses support post-quantum key exchange.',
+    },
+    PQC_NOT_READY: {
+      value: 'pqc-not-ready',
+      description: 'Label for tagging domains where no scanned IP address supports post-quantum key exchange.',
+    },
     PHP_VULNERABLE: {
       value: 'php-vulnerable',
       description: 'Label for tagging domains that show a PHP version affected by an open advisory.',

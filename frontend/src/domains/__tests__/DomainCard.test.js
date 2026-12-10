@@ -180,4 +180,47 @@ describe('<DomainCard />', () => {
       'unknown.gc.ca': [],
     })
   })
+
+  it('shows a PQC tag for ready and partial domains only', async () => {
+    const { getAllByRole } = render(
+      <MockedProvider>
+        <UserVarProvider userVar={makeVar({ jwt: null, tfaSendMethod: null, userName: null })}>
+          <MemoryRouter initialEntries={['/']}>
+            <ChakraProvider theme={theme}>
+              <I18nProvider i18n={i18n}>
+                <List>
+                  <DomainCard url="ready.gc.ca" status={status} userHasPermission={true} pqcReadiness="READY" />
+                  <DomainCard url="partial.gc.ca" status={status} userHasPermission={true} pqcReadiness="PARTIAL" />
+                  <DomainCard url="not-ready.gc.ca" status={status} userHasPermission={true} pqcReadiness="NOT_READY" />
+                  <DomainCard url="unknown.gc.ca" status={status} userHasPermission={true} pqcReadiness={null} />
+                  <DomainCard
+                    url="no-permission.gc.ca"
+                    status={status}
+                    userHasPermission={false}
+                    pqcReadiness="READY"
+                  />
+                </List>
+              </I18nProvider>
+            </ChakraProvider>
+          </MemoryRouter>
+        </UserVarProvider>
+      </MockedProvider>,
+    )
+
+    const pqcTagsByDomain = Object.fromEntries(
+      getAllByRole('listitem').map((card) => [
+        within(card).getByText(/\.gc\.ca$/).textContent,
+        within(card)
+          .queryAllByText(/^PQC:/)
+          .map((tag) => tag.textContent),
+      ]),
+    )
+    expect(pqcTagsByDomain).toEqual({
+      'ready.gc.ca': ['PQC: ready'],
+      'partial.gc.ca': ['PQC: partial'],
+      'not-ready.gc.ca': [],
+      'unknown.gc.ca': [],
+      'no-permission.gc.ca': [],
+    })
+  })
 })

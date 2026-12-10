@@ -499,6 +499,8 @@ export const DOMAIN_GUIDANCE_PAGE = gql`
                     name
                     strength
                   }
+                  supportsPostQuantumKeyExchange
+                  acceptedPostQuantumGroups
                   positiveTags {
                     ...RequiredGuidanceTagFields
                   }
@@ -610,21 +612,6 @@ export const DOMAIN_GUIDANCE_PAGE = gql`
                       raw
                       fields
                       error
-                    }
-                  }
-                }
-                experimental {
-                  pqc {
-                    supportsPqKeyExchange
-                    supportedPqGroups
-                    tls1_3Supported
-                    scanStatus
-                    status
-                    error
-                    durationSeconds
-                    buildRefs {
-                      nasslCommit
-                      sslyzeCommit
                     }
                   }
                 }
@@ -821,6 +808,7 @@ export const PAGINATED_ORG_DOMAINS = gql`
             }
             poweredByPHP
             poweredByDotnet
+            pqcReadiness
             isInternetServing
             phpResult {
               status
@@ -904,6 +892,7 @@ export const PAGINATED_DOMAINS = gql`
           poweredByPHP
           poweredByDotnet
           isInternetServing
+          pqcReadiness
           phpResult {
             status
             version
