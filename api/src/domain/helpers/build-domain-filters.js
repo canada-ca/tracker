@@ -30,6 +30,7 @@ const TAG_FIELD_MAP = {
   'php-vulnerable': { field: 'v.phpResult.status', value: 'vulnerable' },
   'php-unknown-version': { field: 'v.phpResult.status', value: 'unknown_version' },
   'php-not-affected': { field: 'v.phpResult.status', value: 'not_affected' },
+  'internet-serving': { field: 'v.internetFacingImport', value: 'Internet-serving' },
   'pqc-ready': { field: 'v.pqcReadiness', value: 'ready' },
   'pqc-partial': { field: 'v.pqcReadiness', value: 'partial' },
   'pqc-not-ready': { field: 'v.pqcReadiness', value: 'not_ready' },
@@ -101,6 +102,8 @@ function buildTagFilter(accumulated, comparison, filterValue) {
       return aql`${accumulated} FILTER v.pqcReadiness ${comparison} ${mapped.value}`
     case 'v.cvdEnrollment.status':
       return aql`${accumulated} FILTER v.cvdEnrollment.status ${comparison} ${mapped.value}`
+    case 'v.internetFacingImport':
+      return aql`${accumulated} FILTER v.internetFacingImport ${comparison} ${mapped.value}`
     default:
       return accumulated
   }

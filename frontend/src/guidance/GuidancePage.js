@@ -19,6 +19,7 @@ import {
   TabPanels,
   Tabs,
   Text,
+  Tooltip,
   useDisclosure,
   useToast,
 } from '@chakra-ui/react'
@@ -87,6 +88,7 @@ function GuidancePage() {
     webScanPending,
     wildcardSibling,
     wildcardEntry,
+    isInternetServing,
   } = data?.findDomainByDomain || {}
 
   useDocumentTitle(`${domain}`)
@@ -347,8 +349,20 @@ function GuidancePage() {
         <Heading textAlign={{ base: 'center', md: 'left' }} mr="auto">
           {domainName.toUpperCase()}
         </Heading>
+        {isInternetServing && (
+          <Tooltip
+            label={t`Answered an HTTP request on port 80 or 443, with any status code, in the imported internet-facing scan. This is not a live Tracker check.`}
+            fontSize="md"
+            placement="top"
+          >
+            <Badge ml="2" colorScheme="orange" variant="subtle" alignSelf="center" fontSize="md">
+              <Trans>Internet-Serving</Trans>
+            </Badge>
+          </Tooltip>
+        )}
+
         {webScanPending && (
-          <Badge color="info" alignSelf="center" fontSize="md">
+          <Badge ml="2" color="info" alignSelf="center" fontSize="md">
             <Trans>Scan Pending</Trans>
           </Badge>
         )}

@@ -240,6 +240,7 @@ export const organizationType = new GraphQLObjectType({
           'phpStatus',
           'phpVersion',
           'poweredByDotnet',
+          'isInternetFacing',
           'pqcReadiness',
         ]
         let csvOutput = headers.join(',')

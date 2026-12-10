@@ -42,6 +42,7 @@ function DomainCard({
   poweredByPHP,
   phpResult,
   poweredByDotnet,
+  isInternetServing,
   pqcReadiness,
   isSuperAdmin,
   ...rest
@@ -142,11 +143,22 @@ function DomainCard({
         flexDirection={{ base: 'column', md: 'row' }}
       >
         <Flex>
-          <Text fontSize="lg" fontWeight="bold">
+          <Text fontSize="lg" fontWeight="bold" alignSelf="baseline" minW={{ md: '2xs' }}>
             {url}
           </Text>
+          {isInternetServing && (
+            <Tooltip
+              label={t`Answered an HTTP request on port 80 or 443, with any status code, in the imported internet-facing scan. This is not a live Tracker check.`}
+              fontSize="md"
+              placement="top"
+            >
+              <Badge ml="3" colorScheme="orange" variant="subtle" alignSelf="baseline">
+                <Trans>Internet-Serving</Trans>
+              </Badge>
+            </Tooltip>
+          )}
           {assetState && (
-            <Badge ml="1" colorScheme="green" variant="solid" alignSelf="center" className="asset-state">
+            <Badge ml="1" colorScheme="green" variant="solid" alignSelf="baseline" className="asset-state">
               {assetStateLabels[assetState]}
             </Badge>
           )}
@@ -374,6 +386,7 @@ DomainCard.propTypes = {
   poweredByPHP: bool,
   phpResult: object,
   poweredByDotnet: bool,
+  isInternetServing: bool,
   pqcReadiness: string,
   isSuperAdmin: bool,
 }

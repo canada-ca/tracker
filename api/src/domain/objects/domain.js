@@ -442,6 +442,11 @@ export const domainType = new GraphQLObjectType({
         return phpResult
       },
     },
+    isInternetServing: {
+      type: GraphQLBoolean,
+      description: 'Whether the imported internet-facing list marks the domain as internet-serving.',
+      resolve: ({ internetFacingImport }) => internetFacingImport === 'Internet-serving',
+    },
   }),
   interfaces: [nodeInterface],
   description: 'Domain object containing information for a given domain.',

@@ -138,6 +138,7 @@ export function OrganizationDomains({
         ]
       : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
     { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
+    { value: 'INTERNET_SERVING', text: t`Internet-Serving` },
     { value: 'PQC_READY', text: t`PQC: ready` },
     { value: 'PQC_PARTIAL', text: t`PQC: partial` },
     { value: 'PQC_NOT_READY', text: t`PQC: not ready` },
@@ -205,6 +206,7 @@ export function OrganizationDomains({
             phpResult,
             poweredByDotnet,
             pqcReadiness,
+            isInternetServing,
           },
           index,
         ) => (
@@ -228,6 +230,7 @@ export function OrganizationDomains({
               poweredByPHP={poweredByPHP}
               phpResult={phpResult}
               poweredByDotnet={poweredByDotnet}
+              isInternetServing={isInternetServing}
               pqcReadiness={pqcReadiness}
               isSuperAdmin={isSuperAdmin}
               mb="3"
@@ -306,6 +309,10 @@ export function OrganizationDomains({
         <InfoBox
           title={t`Requires Investigation`}
           info={t`An asset that requires further investigation to determine its relationship to the organization.`}
+        />
+        <InfoBox
+          title={t`Internet-Serving`}
+          info={t`Answered an HTTP request on port 80 or 443, with any status code, in the imported internet-facing scan. This is not a live Tracker check.`}
         />
       </InfoPanel>
 

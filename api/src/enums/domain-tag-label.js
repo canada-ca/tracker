@@ -70,6 +70,10 @@ export const DomainTagLabel = new GraphQLEnumType({
       value: 'php-not-affected',
       description: 'Label for tagging domains that show a PHP version not affected by any open advisory.',
     },
+    INTERNET_SERVING: {
+      value: 'internet-serving',
+      description: 'Label for tagging domains marked as internet-serving in the imported internet-facing list.',
+    },
   },
   description: 'An enum used to assign and test user-generated domain tags',
 })

@@ -326,6 +326,7 @@ export const DOMAIN_GUIDANCE_PAGE = gql`
       wildcardSibling
       wildcardEntry
       webScanPending
+      isInternetServing
       status {
         ...RequiredDomainStatusFields
       }
@@ -808,6 +809,7 @@ export const PAGINATED_ORG_DOMAINS = gql`
             poweredByPHP
             poweredByDotnet
             pqcReadiness
+            isInternetServing
             phpResult {
               status
               version
@@ -889,6 +891,7 @@ export const PAGINATED_DOMAINS = gql`
           }
           poweredByPHP
           poweredByDotnet
+          isInternetServing
           pqcReadiness
           phpResult {
             status
@@ -1338,6 +1341,7 @@ export const MY_TRACKER_DOMAINS = gql`
             wildcardSibling
             wildcardEntry
             webScanPending
+            isInternetServing
           }
           cursor
         }

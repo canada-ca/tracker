@@ -95,6 +95,7 @@ describe('buildDomainFilters – tags filter (mapped fields)', () => {
     ['php-unknown-version', 'v.phpResult.status', 'unknown_version'],
     ['php-not-affected', 'v.phpResult.status', 'not_affected'],
     ['powered-by-dotnet', 'v.poweredByDotnet', true],
+    ['internet-serving', 'v.internetFacingImport', 'Internet-serving'],
     ['pqc-ready', 'v.pqcReadiness', 'ready'],
     ['pqc-partial', 'v.pqcReadiness', 'partial'],
     ['pqc-not-ready', 'v.pqcReadiness', 'not_ready'],
