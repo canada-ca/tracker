@@ -24,6 +24,7 @@ resources:
   - ../../bases/azure-defender-easm/label-known-easm-assets-cronjob
   - ../../bases/azure-defender-easm/add-easm-assets-to-tracker-cronjob
   - ../../bases/azure-defender-easm/import-easm-additional-findings-cronjob
+  - ../../bases/uptime
 replicas:
   - name: tracker-api
     count: 2
@@ -38,5 +39,6 @@ patchesStrategicMerge:
   - update-selectors-enable-selector-removal-patch.yaml
   - api-production-env-patch.yaml
   - import-easm-additional-findings-suspend-patch.yaml
+  - uptime-production-env-patch.yaml
 components:
 #  - ../../bases/frontend/maintenance-override-component
