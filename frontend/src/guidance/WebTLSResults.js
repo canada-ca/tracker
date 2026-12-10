@@ -46,6 +46,11 @@ export function WebTLSResults({ tlsResult }) {
     px: { base: '2', md: '4' },
   }
 
+  const separatedRowStyleProps = {
+    ...cipherStyleProps,
+    _last: { borderBottomWidth: '0' },
+  }
+
   const tlsProtocols = (
     <Box>
       <Flex as={AccordionButton}>
@@ -98,7 +103,7 @@ export function WebTLSResults({ tlsResult }) {
         </Text>
         <AccordionIcon boxSize="icons.xl" />
       </Flex>
-      <AccordionPanel>
+      <AccordionPanel pb="2">
         <Box px="2">
           {tls1_2?.length > 0 && (
             <Box>
@@ -107,7 +112,7 @@ export function WebTLSResults({ tlsResult }) {
               </Text>
               {tls1_2?.map(({ name, strength }, idx) => {
                 return (
-                  <Flex key={idx} {...cipherStyleProps}>
+                  <Flex key={idx} {...separatedRowStyleProps}>
                     <Flex align="center" minW="50%">
                       <Text color={cipherCurveTextColor(strength)}>{name}</Text>
                     </Flex>
@@ -118,13 +123,13 @@ export function WebTLSResults({ tlsResult }) {
             </Box>
           )}
           {tls1_3?.length > 0 && (
-            <Box>
+            <Box mt={tls1_2?.length > 0 ? '4' : '0'}>
               <Text fontSize="xl" as="u" fontWeight="bold" pb="2">
                 TLS 1.3
               </Text>
               {tls1_3?.map(({ name, strength }, idx) => {
                 return (
-                  <Flex key={idx} {...cipherStyleProps}>
+                  <Flex key={idx} {...separatedRowStyleProps}>
                     <Flex align="center" minW="50%">
                       <Text color={cipherCurveTextColor(strength)}>{name}</Text>
                     </Flex>
@@ -148,11 +153,11 @@ export function WebTLSResults({ tlsResult }) {
         </Text>
         <AccordionIcon boxSize="icons.xl" />
       </Flex>
-      <AccordionPanel>
+      <AccordionPanel pb="2">
         <Box px="2">
           {tlsResult.acceptedEllipticCurves?.map(({ name, strength }, idx) => {
             return (
-              <Flex key={idx} {...cipherStyleProps}>
+              <Flex key={idx} {...separatedRowStyleProps}>
                 <Flex align="center" minW="50%">
                   <Text color={cipherCurveTextColor(strength)}>{name}</Text>
                 </Flex>
@@ -185,11 +190,11 @@ export function WebTLSResults({ tlsResult }) {
         </Text>
         <AccordionIcon boxSize="icons.xl" />
       </Flex>
-      <AccordionPanel>
+      <AccordionPanel pb="2">
         <Box px="2">
-          <Text>{postQuantumText}</Text>
+          <Text mb="2">{postQuantumText}</Text>
           {acceptedPostQuantumGroups?.map((group) => (
-            <Flex key={group} {...cipherStyleProps}>
+            <Flex key={group} {...separatedRowStyleProps} py="1">
               <Text>{group}</Text>
             </Flex>
           ))}
