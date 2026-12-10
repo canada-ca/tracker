@@ -143,7 +143,7 @@ function DomainCard({
         flexDirection={{ base: 'column', md: 'row' }}
       >
         <Flex>
-          <Text fontSize="lg" fontWeight="bold">
+          <Text fontSize="lg" fontWeight="bold" alignSelf="baseline" minW={{ md: '2xs' }}>
             {url}
           </Text>
           {isInternetServing && (
@@ -152,13 +152,13 @@ function DomainCard({
               fontSize="md"
               placement="top"
             >
-              <Badge ml="1" colorScheme="orange" variant="subtle" alignSelf="center">
+              <Badge ml="3" colorScheme="orange" variant="subtle" alignSelf="baseline">
                 <Trans>Internet-Serving</Trans>
               </Badge>
             </Tooltip>
           )}
           {assetState && (
-            <Badge ml="1" colorScheme="green" variant="solid" alignSelf="center" className="asset-state">
+            <Badge ml="1" colorScheme="green" variant="solid" alignSelf="baseline" className="asset-state">
               {assetStateLabels[assetState]}
             </Badge>
           )}
