@@ -45,7 +45,7 @@ export const setPhoneNumber = new mutationWithClientMutationId({
     let user = await userRequired()
 
     // Generate TFA code
-    const tfaCode = Math.floor(100000 + Math.random() * 900000)
+    const tfaCode = crypto.randomInt(100000, 1000000)
 
     // Generate Phone Details
     const phoneDetails = {
@@ -78,12 +78,16 @@ export const setPhoneNumber = new mutationWithClientMutationId({
           UPSERT { _key: ${user._key} }
             INSERT {
               tfaCode: ${tfaCode},
+              tfaCodeId: null,
+              tfaCodePurpose: "phoneVerify",
               phoneDetails: ${phoneDetails},
               phoneValidated: false,
               tfaSendMethod: ${tfaSendMethod}
             }
             UPDATE {
               tfaCode: ${tfaCode},
+              tfaCodeId: null,
+              tfaCodePurpose: "phoneVerify",
               phoneDetails: ${phoneDetails},
               phoneValidated: false,
               tfaSendMethod: ${tfaSendMethod}
