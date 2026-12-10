@@ -21,7 +21,7 @@ msgstr ", et"
 msgid ". Personal information will not be disclosed by Treasury Board Secretariat of Canada (TBS) except in accordance with the"
 msgstr ". Les renseignements personnels ne seront pas divulgués par le Secrétariat du Conseil du Trésor du Canada (SCT), sauf en conformité avec les dispositions du"
 
-#: src/domains/DomainCard.js:212
+#: src/domains/DomainCard.js:213
 msgid ".NET"
 msgstr ".NET"
 
@@ -107,7 +107,7 @@ msgstr "{title} - Suivi"
 msgid "{totalRecords} total item(s)"
 msgstr "{totalRecords} total artículo(s)"
 
-#: src/domains/DomainsPage.js:387
+#: src/domains/DomainsPage.js:392
 msgid "<0><1>Search Tip: Wildcard <2>%</2></1></0><3>Use <4>%</4> to broaden your search:</3><5><6><7>Start with <8>%</8></7>: Search <9><10>%example.gc.ca</10></9> to find subdomains like <11>\"sub.example.gc.ca.\"</11></6><12><13>End with <14>%</14></13>: Search <15><16>example%</16> </15>to find domains like <17>\"example.gc.ca\"</17> or <18>\"example.canada.ca.\"</18></12><19><20>Use both</20>: Search <21><22>%example%</22> </21>to find anything containing \"example\", like<23>\"sub.example.gc.ca\"</23> or <24>\"example.canada.ca.\"</24></19></5><25>This helps you quickly locate related domains and subdomains.</25>"
 msgstr "<0><1>Conseil de recherche : Caractère générique <2>%</2></1></0><3>Utilisez <4>%</4> pour élargir votre recherche:</3><5><6><7>Démarrez avec <8>%</8></7> : Recherchez <9><10>%exemple.gc. ca</10></9> pour trouver des sous-domaines comme <11>\"sub.exemple.gc.ca.\"</11></6><12><13>Finissez avec <14>%</14></13> : Recherchez <15><16>exemple%</16> </15>pour trouver des domaines comme <17>\"exemple. gc.ca\"</17> ou <18>\"exemple.canada.ca.\"</18></12><19><20>Utiliser les deux</20> : Recherche <21><22>%exemple%</22> </21>pour trouver tout ce qui contient \"exemple\", comme<23>\" sub.exemple.gc.ca\"</23> ou <24>\"exemple.canada.ca.\"</24></19></5><25>Cela vous aide à localiser rapidement les domaines et sous-domaines apparentés.</25>"
 
@@ -172,7 +172,7 @@ msgstr "<0>IPs:</0> {0}"
 #. placeholder {0}: formatTimestamp(webTimestamp)
 #: src/guidance/EmailGuidance.js:113
 #: src/guidance/GuidancePage.js:271
-#: src/guidance/WebGuidance.js:176
+#: src/guidance/WebGuidance.js:175
 msgid "<0>Last Scanned:</0> {0}"
 msgstr "<0>Dernière numérisation:</0> {0}"
 
@@ -460,27 +460,27 @@ msgid "Already have an account? <0>Log in</0>"
 msgstr "Vous avez déjà un compte ? <0>Connecter</0>"
 
 #: src/admin/AdminDomains.js:537
-#: src/organizationDetails/OrganizationDomains.js:288
+#: src/organizationDetails/OrganizationDomains.js:293
 msgid "An asset confirmed to belong to the organization."
 msgstr "Se confirma que un activo pertenece a la organización."
 
 #: src/admin/AdminDomains.js:540
-#: src/organizationDetails/OrganizationDomains.js:291
+#: src/organizationDetails/OrganizationDomains.js:296
 msgid "An asset that is owned by a third party and supports the operation of organization-owned assets."
 msgstr "Activo propiedad de un tercero que sirve de apoyo al funcionamiento de los activos propiedad de la organización."
 
 #: src/admin/AdminDomains.js:544
-#: src/organizationDetails/OrganizationDomains.js:295
+#: src/organizationDetails/OrganizationDomains.js:300
 msgid "An asset that is relevant to the organization but is not a direct part of the attack surface."
 msgstr "Un activo que es relevante para la organización pero que no forma parte directamente de la superficie de ataque."
 
 #: src/admin/AdminDomains.js:548
-#: src/organizationDetails/OrganizationDomains.js:299
+#: src/organizationDetails/OrganizationDomains.js:304
 msgid "An asset that is suspected to belong to the organization but has not been confirmed."
 msgstr "Activo que se sospecha que pertenece a la organización pero que no se ha confirmado."
 
 #: src/admin/AdminDomains.js:552
-#: src/organizationDetails/OrganizationDomains.js:303
+#: src/organizationDetails/OrganizationDomains.js:308
 msgid "An asset that requires further investigation to determine its relationship to the organization."
 msgstr "Un activo que requiere más investigación para determinar su relación con la organización."
 
@@ -526,7 +526,7 @@ msgstr "Une erreur s'est produite lorsque vous avez tenté de télécharger tous
 msgid "An error occurred when you attempted to sign out"
 msgstr "Une erreur s'est produite lorsque vous avez tenté de vous déconnecter"
 
-#: src/domains/DomainCard.js:57
+#: src/domains/DomainCard.js:58
 #: src/guidance/GuidancePage.js:116
 msgid "An error occurred while favouriting a domain."
 msgstr "Une erreur s'est produite lors de la mise en favori d'un domaine."
@@ -543,7 +543,7 @@ msgstr "Une erreur s'est produite lors de la demande d'un scan."
 msgid "An error occurred while requesting subdomain discovery."
 msgstr "Une erreur s'est produite lors de la demande de découverte du sous-domaine."
 
-#: src/domains/DomainCard.js:83
+#: src/domains/DomainCard.js:84
 msgid "An error occurred while unfavouriting a domain."
 msgstr "Une erreur s'est produite lors du dé-favorisage d'un domaine."
 
@@ -649,14 +649,14 @@ msgstr "Appliquer les balises"
 #: src/admin/AdminDomainModal.js:310
 #: src/admin/AdminDomains.js:279
 #: src/admin/AdminDomains.js:537
-#: src/domains/DomainCard.js:124
+#: src/domains/DomainCard.js:125
 #: src/domains/FilterList.js:22
-#: src/organizationDetails/OrganizationDomains.js:144
-#: src/organizationDetails/OrganizationDomains.js:288
+#: src/organizationDetails/OrganizationDomains.js:147
+#: src/organizationDetails/OrganizationDomains.js:293
 msgid "Approved"
 msgstr "Approuvé"
 
-#: src/organizationDetails/OrganizationDomains.js:144
+#: src/organizationDetails/OrganizationDomains.js:147
 msgid "APPROVED"
 msgstr "APPROUVÉE"
 
@@ -670,7 +670,7 @@ msgid "Archive domain"
 msgstr "Archiver ce domaine"
 
 #: src/admin/AdminDomains.js:185
-#: src/domains/DomainCard.js:160
+#: src/domains/DomainCard.js:161
 #: src/domains/DomainsPage.js:129
 #: src/organizationDetails/OrganizationDomains.js:130
 msgid "Archived"
@@ -783,15 +783,15 @@ msgid "Blank fields will not be included when updating the organization."
 msgstr "Les champs vides ne seront pas pris en compte lors de la mise à jour de l'organisation."
 
 #: src/admin/AdminDomains.js:181
-#: src/domains/DomainCard.js:165
+#: src/domains/DomainCard.js:166
 #: src/domains/DomainsPage.js:128
-#: src/guidance/WebGuidance.js:109
+#: src/guidance/WebGuidance.js:108
 #: src/organizationDetails/OrganizationDomains.js:126
 msgid "Blocked"
 msgstr "Bloqué"
 
-#: src/domains/DomainsPage.js:284
-#: src/organizationDetails/OrganizationDomains.js:281
+#: src/domains/DomainsPage.js:289
+#: src/organizationDetails/OrganizationDomains.js:286
 msgid "BLOCKED"
 msgstr "BLOQUÉ"
 
@@ -800,8 +800,8 @@ msgid "Both"
 msgstr "Les deux"
 
 #: src/guidance/WebPqcResults.js:96
-msgid "Built from sslyze {sslyzeCommit} and nassl {nasslCommit}"
-msgstr "Conçu à partir de sslyze {sslyzeCommit} et de nassl {nasslCommit}"
+#~ msgid "Built from sslyze {sslyzeCommit} and nassl {nasslCommit}"
+#~ msgstr "Conçu à partir de sslyze {sslyzeCommit} et de nassl {nasslCommit}"
 
 #: src/app/ReadGuidancePage.js:126
 #~ msgid "Business units within your organization."
@@ -842,14 +842,14 @@ msgstr "Annuler"
 #: src/admin/AdminDomainModal.js:319
 #: src/admin/AdminDomains.js:288
 #: src/admin/AdminDomains.js:547
-#: src/domains/DomainCard.js:127
+#: src/domains/DomainCard.js:128
 #: src/domains/FilterList.js:25
-#: src/organizationDetails/OrganizationDomains.js:147
-#: src/organizationDetails/OrganizationDomains.js:298
+#: src/organizationDetails/OrganizationDomains.js:150
+#: src/organizationDetails/OrganizationDomains.js:303
 msgid "Candidate"
 msgstr "Candidat"
 
-#: src/organizationDetails/OrganizationDomains.js:147
+#: src/organizationDetails/OrganizationDomains.js:150
 msgid "CANDIDATE"
 msgstr "CANDIDAT"
 
@@ -857,7 +857,7 @@ msgstr "CANDIDAT"
 #~ msgid "Category"
 #~ msgstr "Catégorie"
 
-#: src/guidance/WebGuidance.js:159
+#: src/guidance/WebGuidance.js:158
 msgid "CCCS has updated their <0>list of recommended TLS cipher suites and elliptic curves</0>. Please review these findings and update your configurations accordingly."
 msgstr "CCC a mis à jour sa <0>liste de suites de chiffrement TLS et de courbes elliptiques recommandées</0>. Veuillez prendre connaissance de ces résultats et mettre à jour vos configurations en conséquence."
 
@@ -865,11 +865,11 @@ msgstr "CCC a mis à jour sa <0>liste de suites de chiffrement TLS et de courbes
 #~ msgid "CCS Injection Vulnerability:"
 #~ msgstr "Vulnérabilité d'injection de CCS:"
 
-#: src/guidance/WebTLSResults.js:252
+#: src/guidance/WebTLSResults.js:286
 msgid "Certificate Chain"
 msgstr "Chaîne de certificats"
 
-#: src/guidance/WebTLSResults.js:260
+#: src/guidance/WebTLSResults.js:294
 msgid "Certificate chain info could not be found during the scan."
 msgstr "Les informations sur la chaîne de certificats n'ont pas pu être trouvées pendant l'analyse."
 
@@ -877,9 +877,9 @@ msgstr "Les informations sur la chaîne de certificats n'ont pas pu être trouv�
 msgid "Certificate is valid and configured to use strong protocols, ciphers, and curves"
 msgstr "Le certificat est valide et configuré pour utiliser des protocoles, des chiffrements et des courbes robustes."
 
-#: src/domains/DomainCard.js:253
-#: src/domains/DomainsPage.js:268
-#: src/organizationDetails/OrganizationDomains.js:259
+#: src/domains/DomainCard.js:280
+#: src/domains/DomainsPage.js:273
+#: src/organizationDetails/OrganizationDomains.js:264
 msgid "Certificates"
 msgstr "Certificats"
 
@@ -888,7 +888,7 @@ msgstr "Certificats"
 msgid "Certificates Status"
 msgstr "Statut des certificats"
 
-#: src/guidance/WebTLSResults.js:459
+#: src/guidance/WebTLSResults.js:493
 msgid "Certification Paths"
 msgstr "Voies de certification"
 
@@ -953,9 +953,9 @@ msgstr "Vérifiez si votre organisation est déjà incluse. Si ce n'est pas le c
 msgid "Cipher Suites"
 msgstr "Suites de chiffrement"
 
-#: src/domains/DomainCard.js:255
-#: src/domains/DomainsPage.js:270
-#: src/organizationDetails/OrganizationDomains.js:261
+#: src/domains/DomainCard.js:282
+#: src/domains/DomainsPage.js:275
+#: src/organizationDetails/OrganizationDomains.js:266
 msgid "Ciphers"
 msgstr "Ciphers"
 
@@ -1227,11 +1227,11 @@ msgstr "Mot de passe actuel:"
 msgid "Current Tags"
 msgstr "Balises actuelles"
 
-#: src/domains/DomainCard.js:256
-#: src/domains/DomainsPage.js:271
+#: src/domains/DomainCard.js:283
+#: src/domains/DomainsPage.js:276
 #: src/domains/FilterList.js:14
 #: src/guidance/WebTLSResults.js:147
-#: src/organizationDetails/OrganizationDomains.js:262
+#: src/organizationDetails/OrganizationDomains.js:267
 msgid "Curves"
 msgstr "Courbes"
 
@@ -1246,7 +1246,7 @@ msgstr "DCV"
 
 #. placeholder {0}: cvdEnrollment.status
 #: src/admin/AdminDomainCard.js:45
-#: src/domains/DomainCard.js:198
+#: src/domains/DomainCard.js:199
 msgid "CVD {0}"
 msgstr "DCV {0}"
 
@@ -1343,14 +1343,14 @@ msgstr "Refusé"
 #: src/admin/AdminDomainModal.js:313
 #: src/admin/AdminDomains.js:282
 #: src/admin/AdminDomains.js:539
-#: src/domains/DomainCard.js:125
+#: src/domains/DomainCard.js:126
 #: src/domains/FilterList.js:23
-#: src/organizationDetails/OrganizationDomains.js:145
-#: src/organizationDetails/OrganizationDomains.js:290
+#: src/organizationDetails/OrganizationDomains.js:148
+#: src/organizationDetails/OrganizationDomains.js:295
 msgid "Dependency"
 msgstr "Dépendance"
 
-#: src/organizationDetails/OrganizationDomains.js:145
+#: src/organizationDetails/OrganizationDomains.js:148
 msgid "DEPENDENCY"
 msgstr "DÉPENDANCE"
 
@@ -1441,8 +1441,8 @@ msgstr "Affiche le nom de l'organisation, son acronyme et une coche bleue s'il s
 msgid "Disposition"
 msgstr "Disposition"
 
-#: src/domains/DomainsPage.js:275
-#: src/organizationDetails/OrganizationDomains.js:266
+#: src/domains/DomainsPage.js:280
+#: src/organizationDetails/OrganizationDomains.js:271
 msgid "DKIM"
 msgstr "DKIM"
 
@@ -1497,8 +1497,8 @@ msgstr "Statut DKIM"
 msgid "DKIM Summary"
 msgstr "Résumé DKIM"
 
-#: src/domains/DomainsPage.js:279
-#: src/organizationDetails/OrganizationDomains.js:270
+#: src/domains/DomainsPage.js:284
+#: src/organizationDetails/OrganizationDomains.js:275
 msgid "DMARC"
 msgstr "DMARC"
 
@@ -1562,7 +1562,7 @@ msgstr "Politique DMARC de mise en quarantaine ou de rejet, et rejet de tous les
 #~ msgstr "L'enregistrement DMARC n'a pas pu être trouvé pendant le scan."
 
 #: src/dmarc/DmarcReportPage.js:95
-#: src/domains/DomainCard.js:294
+#: src/domains/DomainCard.js:321
 #: src/guidance/GuidancePage.js:382
 msgid "DMARC Report"
 msgstr "Rapport DMARC "
@@ -1614,10 +1614,10 @@ msgstr "N'EST PAS ÉGAL"
 #: src/admin/DomainUpdateList.js:262
 #: src/dmarc/DmarcByDomainPage.js:110
 #: src/dmarc/DmarcByDomainPage.js:296
-#: src/domains/DomainsPage.js:261
-#: src/domains/DomainsPage.js:308
-#: src/organizationDetails/OrganizationDomains.js:252
-#: src/organizationDetails/OrganizationDomains.js:320
+#: src/domains/DomainsPage.js:266
+#: src/domains/DomainsPage.js:313
+#: src/organizationDetails/OrganizationDomains.js:257
+#: src/organizationDetails/OrganizationDomains.js:325
 msgid "Domain"
 msgstr "Domaine"
 
@@ -1678,10 +1678,10 @@ msgstr "Domaine:"
 #: src/app/App.js:135
 #: src/app/App.js:351
 #: src/app/FloatingMenu.js:117
-#: src/domains/DomainsPage.js:182
-#: src/domains/DomainsPage.js:255
+#: src/domains/DomainsPage.js:185
+#: src/domains/DomainsPage.js:260
 #: src/organizationDetails/OrganizationDetails.js:176
-#: src/organizationDetails/OrganizationDomains.js:160
+#: src/organizationDetails/OrganizationDomains.js:163
 #: src/summaries/Doughnut.js:53
 #: src/summaries/Doughnut.js:74
 #: src/summaries/RadialBarChart.js:153
@@ -1772,7 +1772,7 @@ msgstr "Modifier l'utilisateur"
 
 #: src/admin/SuperAdminUserList.js:145
 #: src/components/fields/EmailField.js:15
-#: src/domains/DomainCard.js:261
+#: src/domains/DomainCard.js:288
 #: src/organizationDetails/OrganizationAffiliations.js:57
 #: src/user/EditableUserTFAMethod.js:167
 msgid "Email"
@@ -1850,11 +1850,11 @@ msgstr "Envoi d'un courriel de vérification"
 msgid "Email:"
 msgstr "Courrier électronique:"
 
-#: src/guidance/WebGuidance.js:69
+#: src/guidance/WebGuidance.js:68
 msgid "Endpoint Summary"
 msgstr "Résumé du point d'aboutissement"
 
-#: src/guidance/WebGuidance.js:128
+#: src/guidance/WebGuidance.js:127
 msgid "Endpoint:"
 msgstr "Point d'aboutissement :"
 
@@ -1945,8 +1945,8 @@ msgid "EQUALS"
 msgstr "ÉGAUX"
 
 #: src/guidance/WebPqcResults.js:87
-msgid "Error"
-msgstr "Erreur"
+#~ msgid "Error"
+#~ msgstr "Erreur"
 
 #: src/dmarc/DmarcReportPage.js:104
 msgid "Error while retrieving DMARC data for {domainSlug}. <0/>This could be due to insufficient user privileges or the domain does not exist in the system."
@@ -1965,15 +1965,19 @@ msgstr "Erreur lors de la récupération des données DMARC pour {domainSlug}. <
 msgid "Eventually"
 msgstr "Éventuellement"
 
+#: src/domains/DomainCard.js:220
+msgid "Every scanned IP address supports post-quantum key exchange."
+msgstr "Chaque adresse IP analysée prend en charge l'échange de clés post-quantique."
+
 #: src/guidance/WebPqcResults.js:50
-msgid "Experimental"
-msgstr "Expérimental"
+#~ msgid "Experimental"
+#~ msgstr "Expérimental"
 
 #: src/guidance/WebPqcResults.js:57
-msgid "Experimental result from an unreleased version of SSLyze. This does not affect compliance scoring and is visible to super admins only."
-msgstr "Résultat expérimental issu d'une version non publiée de SSLyze. Cela n'a aucune incidence sur la note de conformité et n'est visible que par les super-administrateurs."
+#~ msgid "Experimental result from an unreleased version of SSLyze. This does not affect compliance scoring and is visible to super admins only."
+#~ msgstr "Résultat expérimental issu d'une version non publiée de SSLyze. Cela n'a aucune incidence sur la note de conformité et n'est visible que par les super-administrateurs."
 
-#: src/guidance/WebTLSResults.js:417
+#: src/guidance/WebTLSResults.js:451
 msgid "Expired:"
 msgstr "Expiré :"
 
@@ -2042,7 +2046,7 @@ msgstr "Blocs de domaines de faux e-mails (rejet + quarantaine) :"
 #~ msgid "FAQ"
 #~ msgstr "FAQ"
 
-#: src/domains/DomainCard.js:67
+#: src/domains/DomainCard.js:68
 #: src/guidance/GuidancePage.js:126
 msgid "Favourited Domain"
 msgstr "Domaine favori"
@@ -2060,18 +2064,18 @@ msgstr "Février"
 msgid "File name:"
 msgstr "Nom du fichier :"
 
-#: src/domains/DomainsPage.js:344
-#: src/organizationDetails/OrganizationDomains.js:358
+#: src/domains/DomainsPage.js:349
+#: src/organizationDetails/OrganizationDomains.js:363
 msgid "Filter By .NET"
 msgstr "Filtrer par .NET"
 
-#: src/domains/DomainsPage.js:334
-#: src/organizationDetails/OrganizationDomains.js:348
+#: src/domains/DomainsPage.js:339
+#: src/organizationDetails/OrganizationDomains.js:353
 msgid "Filter By PHP"
 msgstr "Filtrer par PHP"
 
-#: src/domains/DomainsPage.js:324
-#: src/organizationDetails/OrganizationDomains.js:338
+#: src/domains/DomainsPage.js:329
+#: src/organizationDetails/OrganizationDomains.js:343
 msgid "Filter By PHP: vulnerable"
 msgstr "Filtrer par PHP : vulnérable"
 
@@ -2117,8 +2121,8 @@ msgstr "Filtrez la liste pour afficher vos organisations affiliées."
 
 #: src/admin/AdminDomains.js:221
 #: src/dmarc/DmarcByDomainPage.js:269
-#: src/domains/DomainsPage.js:350
-#: src/organizationDetails/OrganizationDomains.js:363
+#: src/domains/DomainsPage.js:355
+#: src/organizationDetails/OrganizationDomains.js:368
 #: src/organizations/Organizations.js:242
 msgid "Filters:"
 msgstr "Filtres :"
@@ -2255,7 +2259,7 @@ msgid "Getting an Account:"
 msgstr "Ouverture d'un compte :"
 
 #: src/dmarc/ExportRuaListButton.js:15
-#: src/domains/DomainsPage.js:150
+#: src/domains/DomainsPage.js:153
 msgid "Getting domain statuses"
 msgstr "Obtenir les statuts des domaines"
 
@@ -2316,7 +2320,7 @@ msgstr "Résultats de l'orientation"
 #~ msgid "Guidance:"
 #~ msgstr "Orientation:"
 
-#: src/guidance/WebTLSResults.js:432
+#: src/guidance/WebTLSResults.js:466
 msgid "Hash Algorithm:"
 msgstr "Algorithme de hachage :"
 
@@ -2328,7 +2332,7 @@ msgstr "En-tête De"
 #~ msgid "Heartbleed Vulnerability:"
 #~ msgstr "Vulnérabilité Heartbleed:"
 
-#: src/guidance/WebTLSResults.js:213
+#: src/guidance/WebTLSResults.js:246
 msgid "Heartbleed Vulnerable"
 msgstr "Vulnérabilité Heartbleed"
 
@@ -2402,12 +2406,12 @@ msgstr "Vue horizontale"
 msgid "Host from reverse DNS of source IP address."
 msgstr "Hôte du DNS inversé de l'adresse IP source."
 
-#: src/guidance/WebTLSResults.js:272
+#: src/guidance/WebTLSResults.js:306
 msgid "Hostname Matches"
 msgstr "Correspondance des noms d'hôtes"
 
 #. placeholder {0}: badHostname ? t`No` : t`Yes`
-#: src/guidance/WebTLSResults.js:448
+#: src/guidance/WebTLSResults.js:482
 msgid "Hostname Matches: {0}"
 msgstr "Le nom d'hôte correspond : {0}"
 
@@ -2419,9 +2423,9 @@ msgstr "Le nom d'hôte correspond : {0}"
 msgid "How can I edit my domain list?"
 msgstr "Comment puis-je modifier ma liste de domaines?"
 
-#: src/domains/DomainCard.js:252
-#: src/domains/DomainsPage.js:267
-#: src/organizationDetails/OrganizationDomains.js:258
+#: src/domains/DomainCard.js:279
+#: src/domains/DomainsPage.js:272
+#: src/organizationDetails/OrganizationDomains.js:263
 msgid "HSTS"
 msgstr "HSTS"
 
@@ -2466,9 +2470,9 @@ msgstr "HTTP Live"
 msgid "HTTP Upgrades"
 msgstr "Mises à jour HTTP"
 
-#: src/domains/DomainCard.js:251
-#: src/domains/DomainsPage.js:264
-#: src/organizationDetails/OrganizationDomains.js:255
+#: src/domains/DomainCard.js:278
+#: src/domains/DomainsPage.js:269
+#: src/organizationDetails/OrganizationDomains.js:260
 msgid "HTTPS"
 msgstr "HTTPS"
 
@@ -2650,7 +2654,7 @@ msgstr "Mis en œuvre"
 #~ msgid "Inactive"
 #~ msgstr "Inactif"
 
-#: src/organizationDetails/OrganizationDomains.js:279
+#: src/organizationDetails/OrganizationDomains.js:284
 msgid "INACTIVE"
 msgstr "INACTIF"
 
@@ -2905,7 +2909,7 @@ msgstr "Est aligné sur le SPF. Peut être vrai ou faux."
 msgid "Is your organization not using Tracker yet?"
 msgstr "Votre organisation n'utilise pas encore Tracker ?"
 
-#: src/guidance/WebTLSResults.js:420
+#: src/guidance/WebTLSResults.js:454
 msgid "Issuer:"
 msgstr "Émetteur :"
 
@@ -3029,7 +3033,7 @@ msgstr "Vu pour la dernière fois"
 msgid "Latest Scan:"
 msgstr "Dernière analyse :"
 
-#: src/guidance/WebTLSResults.js:292
+#: src/guidance/WebTLSResults.js:326
 msgid "Leaf Certificate is EV"
 msgstr "Le certificat Leaf est EV"
 
@@ -3175,18 +3179,18 @@ msgstr "Surveiller les rapports DMARC."
 #: src/admin/AdminDomainModal.js:316
 #: src/admin/AdminDomains.js:285
 #: src/admin/AdminDomains.js:543
-#: src/domains/DomainCard.js:126
+#: src/domains/DomainCard.js:127
 #: src/domains/FilterList.js:24
-#: src/organizationDetails/OrganizationDomains.js:146
-#: src/organizationDetails/OrganizationDomains.js:294
+#: src/organizationDetails/OrganizationDomains.js:149
+#: src/organizationDetails/OrganizationDomains.js:299
 msgid "Monitor Only"
 msgstr "Moniteur uniquement"
 
-#: src/organizationDetails/OrganizationDomains.js:146
+#: src/organizationDetails/OrganizationDomains.js:149
 msgid "MONITOR_ONLY"
 msgstr "MONITOR_ONLY"
 
-#: src/guidance/WebTLSResults.js:398
+#: src/guidance/WebTLSResults.js:432
 msgid "More details"
 msgstr "Plus de détails"
 
@@ -3210,7 +3214,7 @@ msgstr "Générateur de configuration SSL de Mozilla"
 msgid "Multifactor authentication (MFA) is active by default and used to verify account email"
 msgstr "L'authentification multifactorielle (MFA) est active par défaut et utilisée pour vérifier l'adresse électronique du compte."
 
-#: src/guidance/WebTLSResults.js:283
+#: src/guidance/WebTLSResults.js:317
 msgid "Must Staple"
 msgstr "Agrafe obligatoire"
 
@@ -3248,7 +3252,7 @@ msgstr "Serveurs de noms (NS)"
 msgid "Name:"
 msgstr "Nom:"
 
-#: src/guidance/WebTLSResults.js:402
+#: src/guidance/WebTLSResults.js:436
 msgid "Names:"
 msgstr "Noms :"
 
@@ -3286,8 +3290,8 @@ msgstr "Constatations négatives"
 #~ msgstr "Étiquettes négatives"
 
 #: src/guidance/WebPqcResults.js:79
-msgid "Negotiated groups"
-msgstr "Groupes négociés"
+#~ msgid "Negotiated groups"
+#~ msgstr "Groupes négociés"
 
 #: src/guidance/GuidanceTagList.js:110
 #~ msgid "Neutral Tags"
@@ -3305,7 +3309,7 @@ msgstr "Jamais"
 #~ msgid "New"
 #~ msgstr "Nouveau"
 
-#: src/organizationDetails/OrganizationDomains.js:274
+#: src/organizationDetails/OrganizationDomains.js:279
 msgid "NEW"
 msgstr "NOUVEAU"
 
@@ -3333,7 +3337,7 @@ msgstr "Nouveau mot de passe:"
 msgid "New Phone Number:"
 msgstr "Nouveau numéro de téléphone:"
 
-#: src/guidance/WebGuidance.js:156
+#: src/guidance/WebGuidance.js:155
 msgid "New Recommended TLS Ciphers"
 msgstr "Nouveaux codes TLS recommandés"
 
@@ -3356,20 +3360,18 @@ msgstr "Prochaines étapes :"
 #: src/guidance/WebConnectionResults.js:208
 #: src/guidance/WebConnectionResults.js:220
 #: src/guidance/WebConnectionResults.js:226
-#: src/guidance/WebPqcResults.js:67
-#: src/guidance/WebPqcResults.js:74
-#: src/guidance/WebTLSResults.js:217
-#: src/guidance/WebTLSResults.js:275
-#: src/guidance/WebTLSResults.js:286
-#: src/guidance/WebTLSResults.js:295
-#: src/guidance/WebTLSResults.js:306
-#: src/guidance/WebTLSResults.js:317
-#: src/guidance/WebTLSResults.js:328
-#: src/guidance/WebTLSResults.js:339
-#: src/guidance/WebTLSResults.js:417
-#: src/guidance/WebTLSResults.js:426
-#: src/guidance/WebTLSResults.js:429
-#: src/guidance/WebTLSResults.js:448
+#: src/guidance/WebTLSResults.js:250
+#: src/guidance/WebTLSResults.js:309
+#: src/guidance/WebTLSResults.js:320
+#: src/guidance/WebTLSResults.js:329
+#: src/guidance/WebTLSResults.js:340
+#: src/guidance/WebTLSResults.js:351
+#: src/guidance/WebTLSResults.js:362
+#: src/guidance/WebTLSResults.js:373
+#: src/guidance/WebTLSResults.js:451
+#: src/guidance/WebTLSResults.js:460
+#: src/guidance/WebTLSResults.js:463
+#: src/guidance/WebTLSResults.js:482
 msgid "No"
 msgstr "Non"
 
@@ -3419,12 +3421,12 @@ msgstr "Aucune donnée pour le tableau des défaillances du SPF par adresse IP"
 
 #: src/dmarc/ExportRuaListButton.js:28
 #: src/dmarc/ExportRuaListButton.js:35
-#: src/domains/DomainsPage.js:160
-#: src/domains/DomainsPage.js:168
+#: src/domains/DomainsPage.js:163
+#: src/domains/DomainsPage.js:171
 msgid "No data found"
 msgstr "Aucune donnée trouvée"
 
-#: src/domains/DomainsPage.js:161
+#: src/domains/DomainsPage.js:164
 msgid "No data found when retrieving all domain statuses."
 msgstr "Aucune donnée n'a été trouvée lors de la récupération de tous les statuts de domaine."
 
@@ -3453,8 +3455,8 @@ msgstr "Aucune phase de mise en œuvre DMARC"
 #~ msgstr "Aucune information sur la phase DMARC n'est disponible pour cette organisation."
 
 #: src/admin/AdminDomainList.js:30
-#: src/domains/DomainsPage.js:198
-#: src/organizationDetails/OrganizationDomains.js:180
+#: src/domains/DomainsPage.js:201
+#: src/organizationDetails/OrganizationDomains.js:183
 msgid "No Domains"
 msgstr "Aucun domaine"
 
@@ -3552,13 +3554,12 @@ msgstr "Non conforme"
 #: src/guidance/EmailGuidance.js:274
 #: src/guidance/IgnoredCves.js:23
 #: src/guidance/IgnoredCves.js:67
-#: src/guidance/WebPqcResults.js:81
 #: src/user/EditableUserTFAMethod.js:165
 msgid "None"
 msgstr "Aucun"
 
-#: src/guidance/WebTLSResults.js:389
-#: src/guidance/WebTLSResults.js:414
+#: src/guidance/WebTLSResults.js:423
+#: src/guidance/WebTLSResults.js:448
 msgid "Not After:"
 msgstr "Pas après :"
 
@@ -3570,7 +3571,7 @@ msgstr "Pas après :"
 msgid "Not available"
 msgstr "Non disponible"
 
-#: src/guidance/WebTLSResults.js:411
+#: src/guidance/WebTLSResults.js:445
 msgid "Not Before:"
 msgstr "Pas avant :"
 
@@ -3583,12 +3584,12 @@ msgid "Not Implemented"
 msgstr "Non mis en œuvre"
 
 #: src/guidance/WebPqcResults.js:26
-msgid "Not scanned"
-msgstr "Non numérisé"
+#~ msgid "Not scanned"
+#~ msgstr "Non numérisé"
 
 #: src/guidance/WebPqcResults.js:38
-msgid "Not supported"
-msgstr "Non pris en charge"
+#~ msgid "Not supported"
+#~ msgstr "Non pris en charge"
 
 #: src/app/ContactUsPage.js:24
 #~ msgid "Note that compliance data does not automatically refresh. Modifications to domains could take 24 hours to update."
@@ -3618,7 +3619,7 @@ msgstr "Notification des changements"
 msgid "November"
 msgstr "Novembre"
 
-#: src/domains/DomainsPage.js:283
+#: src/domains/DomainsPage.js:288
 msgid "NXDOMAIN"
 msgstr "NXDOMAIN"
 
@@ -3902,23 +3903,23 @@ msgstr "Numéro de téléphone:"
 msgid "Phone Validated"
 msgstr "Téléphone validé"
 
-#: src/domains/DomainCard.js:120
+#: src/domains/DomainCard.js:121
 msgid "PHP is in use ({phpEvidence}), but its version is not shown in full, so it cannot be checked against the advisories Tracker tracks."
 msgstr "PHP est utilisé ({phpEvidence}), mais sa version n’est pas indiquée dans son intégralité; il est donc impossible de la comparer aux avis de sécurité suivis par Tracker."
 
-#: src/domains/DomainCard.js:238
+#: src/domains/DomainCard.js:265
 #: src/domains/DomainsPage.js:137
 #: src/organizationDetails/OrganizationDomains.js:137
 msgid "PHP: not affected"
 msgstr "PHP : non concerné"
 
-#: src/domains/DomainCard.js:229
+#: src/domains/DomainCard.js:256
 #: src/domains/DomainsPage.js:136
 #: src/organizationDetails/OrganizationDomains.js:136
 msgid "PHP: unknown version"
 msgstr "PHP : version inconnue"
 
-#: src/domains/DomainCard.js:220
+#: src/domains/DomainCard.js:247
 #: src/domains/DomainsPage.js:135
 #: src/organizationDetails/OrganizationDomains.js:135
 msgid "PHP: vulnerable"
@@ -3991,9 +3992,13 @@ msgstr "Positif"
 #~ msgid "Positive Tags"
 #~ msgstr "Étiquettes positives"
 
-#: src/guidance/WebPqcResults.js:47
+#: src/guidance/WebTLSResults.js:184
 msgid "Post-Quantum Key Exchange"
 msgstr "Échange de clés post-quantique"
+
+#: src/guidance/WebTLSResults.js:176
+msgid "Post-quantum key exchange support could not be checked for this server."
+msgstr "La prise en charge de l'échange de clés post-quantique n'a pas pu être vérifiée pour ce serveur."
 
 #: src/domains/DomainsPage.js:140
 #: src/organizationDetails/OrganizationDomains.js:140
@@ -4008,6 +4013,23 @@ msgstr "Propulsé par : PHP"
 #: src/new-guidance/NewEmailGuidance.js:281
 #~ msgid "pPolicy:"
 #~ msgstr "pPolicy:"
+
+#: src/domains/DomainsPage.js:143
+#: src/organizationDetails/OrganizationDomains.js:143
+msgid "PQC: not ready"
+msgstr "PQC : pas prêt"
+
+#: src/domains/DomainCard.js:238
+#: src/domains/DomainsPage.js:142
+#: src/organizationDetails/OrganizationDomains.js:142
+msgid "PQC: partial"
+msgstr "PQC : partiel"
+
+#: src/domains/DomainCard.js:225
+#: src/domains/DomainsPage.js:141
+#: src/organizationDetails/OrganizationDomains.js:141
+msgid "PQC: ready"
+msgstr "PQC : prêt"
 
 #: src/guidance/ScanDetails.js:93
 #~ msgid "Preloaded Status:"
@@ -4048,7 +4070,7 @@ msgstr "Loi sur la protection de la vie privée."
 msgid "Privacy Notice Statement"
 msgstr "Déclaration de confidentialité"
 
-#: src/guidance/WebGuidance.js:114
+#: src/guidance/WebGuidance.js:113
 msgid "Private IP"
 msgstr "IP privé"
 
@@ -4059,7 +4081,7 @@ msgstr "Probable"
 #~ msgid "Prod"
 #~ msgstr "Prod"
 
-#: src/organizationDetails/OrganizationDomains.js:275
+#: src/organizationDetails/OrganizationDomains.js:280
 msgid "PROD"
 msgstr "PROD"
 
@@ -4072,11 +4094,11 @@ msgstr "Rapport d'avancement"
 msgid "Protect domains that do not send email - GOV.UK (www.gov.uk)"
 msgstr "Protéger les domaines qui n'envoient pas de courrier électronique - GOV.UK (www.gov.uk)"
 
-#: src/domains/DomainCard.js:254
-#: src/domains/DomainsPage.js:269
+#: src/domains/DomainCard.js:281
+#: src/domains/DomainsPage.js:274
 #: src/domains/FilterList.js:15
 #: src/guidance/WebTLSResults.js:54
-#: src/organizationDetails/OrganizationDomains.js:260
+#: src/organizationDetails/OrganizationDomains.js:265
 msgid "Protocols"
 msgstr "Protocoles"
 
@@ -4148,11 +4170,11 @@ msgstr "Raison"
 msgid "Reason code"
 msgstr "Code de motif"
 
-#: src/guidance/WebTLSResults.js:303
+#: src/guidance/WebTLSResults.js:337
 msgid "Received Chain Contains Anchor Certificate"
 msgstr "La chaîne reçue contient le certificat d'ancrage"
 
-#: src/guidance/WebTLSResults.js:314
+#: src/guidance/WebTLSResults.js:348
 msgid "Received Chain Has Valid Order"
 msgstr "La chaîne reçue a un ordre valide"
 
@@ -4246,7 +4268,7 @@ msgid "Request Invite"
 msgstr "Demande d'invitation"
 
 #: src/dmarc/ExportRuaListButton.js:16
-#: src/domains/DomainsPage.js:151
+#: src/domains/DomainsPage.js:154
 msgid "Request successfully sent to get all domain statuses - this may take a minute."
 msgstr "La requête a été envoyée avec succès pour obtenir les statuts de tous les domaines - cela peut prendre une minute."
 
@@ -4278,14 +4300,14 @@ msgstr "Exigences : <0>Exigences de configuration de la gestion des sites et ser
 #: src/admin/AdminDomainModal.js:322
 #: src/admin/AdminDomains.js:291
 #: src/admin/AdminDomains.js:551
-#: src/domains/DomainCard.js:128
+#: src/domains/DomainCard.js:129
 #: src/domains/FilterList.js:26
-#: src/organizationDetails/OrganizationDomains.js:148
-#: src/organizationDetails/OrganizationDomains.js:302
+#: src/organizationDetails/OrganizationDomains.js:151
+#: src/organizationDetails/OrganizationDomains.js:307
 msgid "Requires Investigation"
 msgstr "Nécessité d'une enquête"
 
-#: src/organizationDetails/OrganizationDomains.js:148
+#: src/organizationDetails/OrganizationDomains.js:151
 msgid "REQUIRES_INVESTIGATION"
 msgstr "DEMANDE_ENQUÊTE"
 
@@ -4333,11 +4355,11 @@ msgstr "Résultats des analyses des technologies du courrier électronique (DMAR
 msgid "Results for scans of web technologies (TLS, HTTPS)."
 msgstr "Résultats pour les analyses des technologies web (TLS, HTTPS)."
 
-#: src/guidance/WebTLSResults.js:429
+#: src/guidance/WebTLSResults.js:463
 msgid "Revoked:"
 msgstr "Révoqué :"
 
-#: src/guidance/WebTLSResults.js:237
+#: src/guidance/WebTLSResults.js:270
 msgid "ROBOT Vulnerable"
 msgstr "ROBOT Vulnérable"
 
@@ -4358,7 +4380,7 @@ msgstr "Fonction:"
 msgid "Rotate DKIM keys annually."
 msgstr "Effectuer la rotation des clés DKIM annuellement."
 
-#: src/guidance/WebTLSResults.js:436
+#: src/guidance/WebTLSResults.js:470
 msgid "SAN List:"
 msgstr "Liste des SAN :"
 
@@ -4384,15 +4406,15 @@ msgid "Scan of domain successfully requested"
 msgstr "Scan du domaine demandé avec succès"
 
 #: src/admin/AdminDomains.js:184
-#: src/domains/DomainCard.js:175
+#: src/domains/DomainCard.js:176
 #: src/domains/DomainsPage.js:132
 #: src/guidance/GuidancePage.js:352
 #: src/organizationDetails/OrganizationDomains.js:129
 msgid "Scan Pending"
 msgstr "Scan en attente"
 
-#: src/domains/DomainsPage.js:290
-#: src/organizationDetails/OrganizationDomains.js:287
+#: src/domains/DomainsPage.js:295
+#: src/organizationDetails/OrganizationDomains.js:292
 msgid "SCAN PENDING"
 msgstr "SCAN EN ATTENTE"
 
@@ -4426,8 +4448,8 @@ msgstr "Recherche d'éléments défaillants DMARC"
 
 #: src/dmarc/DmarcByDomainPage.js:199
 #: src/dmarc/DmarcByDomainPage.js:255
-#: src/domains/DomainsPage.js:309
-#: src/organizationDetails/OrganizationDomains.js:321
+#: src/domains/DomainsPage.js:314
+#: src/organizationDetails/OrganizationDomains.js:326
 msgid "Search for a domain"
 msgstr "Rechercher un domaine"
 
@@ -4556,7 +4578,7 @@ msgstr "Le sélecteur doit être soit une chaîne contenant des caractères alph
 #~ msgid "Selector must be string ending in '._domainkey'"
 #~ msgstr "Le sélecteur doit être une chaîne se terminant par '._domainkey'"
 
-#: src/guidance/WebTLSResults.js:426
+#: src/guidance/WebTLSResults.js:460
 msgid "Self-signed:"
 msgstr "Auto-signé :"
 
@@ -4565,7 +4587,7 @@ msgstr "Auto-signé :"
 msgid "September"
 msgstr "Septembre"
 
-#: src/guidance/WebTLSResults.js:408
+#: src/guidance/WebTLSResults.js:442
 msgid "Serial:"
 msgstr "En série :"
 
@@ -4613,24 +4635,24 @@ msgstr "Afficher la liste des mises à jour"
 msgid "Showing data for period: "
 msgstr "Affichage des données pour la période: "
 
-#: src/domains/DomainCard.js:119
+#: src/domains/DomainCard.js:120
 msgid "Shows {phpVersion}, affected by {phpAdvisories} ({phpCves})."
 msgstr "Affiche {phpVersion}, touchée par {phpAdvisories} ({phpCves})."
 
-#: src/domains/DomainCard.js:121
+#: src/domains/DomainCard.js:122
 msgid "Shows {phpVersion}, which is not affected by the advisories Tracker tracks."
 msgstr "Affiche {phpVersion}, qui n'est pas concernée par les avis suivis par Tracker."
 
-#: src/guidance/WebTLSResults.js:310
+#: src/guidance/WebTLSResults.js:344
 msgid "Shows if all the certificates in the bundle provided by the server were sent in the correct order."
 msgstr "Indique si tous les certificats du paquet fourni par le serveur ont été envoyés dans le bon ordre."
 
-#: src/guidance/WebTLSResults.js:299
+#: src/guidance/WebTLSResults.js:333
 msgid "Shows if the certificate bundle provided from the server included the root certificate."
 msgstr "Indique si le paquet de certificats fourni par le serveur comprend le certificat racine."
 
-#: src/domains/DomainsPage.js:268
-#: src/organizationDetails/OrganizationDomains.js:259
+#: src/domains/DomainsPage.js:273
+#: src/organizationDetails/OrganizationDomains.js:264
 msgid "Shows if the domain has a valid SSL certificate."
 msgstr "Indique si le domaine dispose d'un certificat SSL valide."
 
@@ -4649,13 +4671,13 @@ msgstr "Indique si le domaine dispose d'un certificat SSL valide."
 #~ msgid "Shows if the domain is policy compliant."
 #~ msgstr "Indique si le domaine est conforme à la politique."
 
-#: src/domains/DomainsPage.js:276
-#: src/organizationDetails/OrganizationDomains.js:267
+#: src/domains/DomainsPage.js:281
+#: src/organizationDetails/OrganizationDomains.js:272
 msgid "Shows if the domain meets the DomainKeys Identified Mail (DKIM) requirements."
 msgstr "Indique si le domaine répond aux exigences de DomainKeys Identified Mail (DKIM)."
 
-#: src/domains/DomainsPage.js:267
-#: src/organizationDetails/OrganizationDomains.js:258
+#: src/domains/DomainsPage.js:272
+#: src/organizationDetails/OrganizationDomains.js:263
 msgid "Shows if the domain meets the HSTS requirements."
 msgstr "Indique si le domaine répond aux exigences du HSTS."
 
@@ -4665,37 +4687,37 @@ msgstr "Indique si le domaine répond aux exigences du HSTS."
 #~ msgid "Shows if the domain meets the Hypertext Transfer ol Secure (HTTPS) requirements."
 #~ msgstr "Indique si le domaine répond aux exigences de Hypertext Transfer ol Secure (HTTPS)."
 
-#: src/domains/DomainsPage.js:265
-#: src/organizationDetails/OrganizationDomains.js:256
+#: src/domains/DomainsPage.js:270
+#: src/organizationDetails/OrganizationDomains.js:261
 msgid "Shows if the domain meets the Hypertext Transfer Protocol Secure (HTTPS) requirements."
 msgstr "Indique si le domaine répond aux exigences du protocole de transfert hypertexte sécurisé (HTTPS)."
 
-#: src/domains/DomainsPage.js:280
-#: src/organizationDetails/OrganizationDomains.js:271
+#: src/domains/DomainsPage.js:285
+#: src/organizationDetails/OrganizationDomains.js:276
 msgid "Shows if the domain meets the Message Authentication, Reporting, and Conformance (DMARC) requirements."
 msgstr "Indique si le domaine répond aux exigences de Message Authentication, Reporting, and Conformance (DMARC)."
 
-#: src/domains/DomainsPage.js:273
-#: src/organizationDetails/OrganizationDomains.js:264
+#: src/domains/DomainsPage.js:278
+#: src/organizationDetails/OrganizationDomains.js:269
 msgid "Shows if the domain meets the Sender Policy Framework (SPF) requirements."
 msgstr "Indique si le domaine répond aux exigences du Sender Policy Framework (SPF)."
 
-#: src/domains/DomainsPage.js:269
-#: src/organizationDetails/OrganizationDomains.js:260
+#: src/domains/DomainsPage.js:274
+#: src/organizationDetails/OrganizationDomains.js:265
 msgid "Shows if the domain uses acceptable protocols."
 msgstr "Indique si le domaine utilise des protocoles acceptables."
 
-#: src/domains/DomainsPage.js:270
-#: src/organizationDetails/OrganizationDomains.js:261
+#: src/domains/DomainsPage.js:275
+#: src/organizationDetails/OrganizationDomains.js:266
 msgid "Shows if the domain uses only ciphers that are strong or acceptable."
 msgstr "Indique si le domaine utilise uniquement des ciphers forts ou acceptables."
 
-#: src/domains/DomainsPage.js:271
-#: src/organizationDetails/OrganizationDomains.js:262
+#: src/domains/DomainsPage.js:276
+#: src/organizationDetails/OrganizationDomains.js:267
 msgid "Shows if the domain uses only curves that are strong or acceptable."
 msgstr "Indique si le domaine utilise uniquement des courbes fortes ou acceptables"
 
-#: src/guidance/WebTLSResults.js:268
+#: src/guidance/WebTLSResults.js:302
 msgid "Shows if the hostname on the server certificate matches the the hostname from the HTTP request."
 msgstr "Indique si le nom d'hôte figurant sur le certificat du serveur correspond au nom d'hôte figurant dans la requête HTTP."
 
@@ -4727,11 +4749,11 @@ msgstr "Indique si la connexion HTTPS est active."
 msgid "Shows if the HTTPS endpoint downgrades to unsecured HTTP immediately, eventually, or never."
 msgstr "Indique si le point de terminaison HTTPS passe en HTTP non sécurisé immédiatement, éventuellement ou jamais."
 
-#: src/guidance/WebTLSResults.js:279
+#: src/guidance/WebTLSResults.js:313
 msgid "Shows if the leaf certificate includes the \"OCSP Must-Staple\" extension."
 msgstr "Indique si le certificat feuille comprend l'extension \"OCSP Must-Staple\"."
 
-#: src/guidance/WebTLSResults.js:289
+#: src/guidance/WebTLSResults.js:323
 msgid "Shows if the leaf certificate is an Extended Validation Certificate."
 msgstr "Indique si le certificat de la feuille est un certificat de validation étendue."
 
@@ -4739,19 +4761,19 @@ msgstr "Indique si le certificat de la feuille est un certificat de validation �
 #~ msgid "Shows if the received certificate chain contains Entrust as the CA."
 #~ msgstr "Indique si la chaîne de certificats reçue contient Entrust en tant qu'autorité de certification."
 
-#: src/guidance/WebTLSResults.js:321
+#: src/guidance/WebTLSResults.js:355
 msgid "Shows if the received certificates are free from the use of the deprecated SHA-1 algorithm."
 msgstr "Indique si les certificats reçus sont exempts de l'utilisation de l'algorithme SHA-1 déprécié."
 
-#: src/guidance/WebTLSResults.js:332
+#: src/guidance/WebTLSResults.js:366
 msgid "Shows if the received certificates are not relying on a distrusted Symantec root certificate."
 msgstr "Indique si les certificats reçus ne reposent pas sur un certificat racine Symantec douteux."
 
-#: src/guidance/WebTLSResults.js:208
+#: src/guidance/WebTLSResults.js:241
 msgid "Shows if the server was found to be vulnerable to the Heartbleed vulnerability."
 msgstr "Indique si le serveur s'est avéré vulnérable à la faille Heartbleed."
 
-#: src/guidance/WebTLSResults.js:221
+#: src/guidance/WebTLSResults.js:254
 msgid "Shows if the server was found to be vulnerable to the ROBOT vulnerability."
 msgstr "Indique si le serveur a été jugé vulnérable à la vulnérabilité ROBOT."
 
@@ -4841,7 +4863,7 @@ msgstr "Déconnexion"
 msgid "Sign Out."
 msgstr "Déconnexion."
 
-#: src/guidance/WebTLSResults.js:394
+#: src/guidance/WebTLSResults.js:428
 msgid "Signature Hash:"
 msgstr "Signature Hash :"
 
@@ -4865,6 +4887,10 @@ msgstr "Lignes pleines = données en temps réel, lignes pointillées = données
 #~ msgid "Solid lines = live, dashed lines = backfill"
 #~ msgstr "Lignes pleines = en direct, lignes pointillées = remplissage"
 
+#: src/domains/DomainCard.js:233
+msgid "Some, but not all, scanned IP addresses support post-quantum key exchange."
+msgstr "Certaines adresses IP analysées, mais pas toutes, prennent en charge l'échange de clés post-quantique."
+
 #: src/components/SearchBox.js:68
 #~ msgid "Sort by:"
 #~ msgstr "Trier par:"
@@ -4885,8 +4911,8 @@ msgstr "Source :"
 msgid "sp:"
 msgstr "sp:"
 
-#: src/domains/DomainsPage.js:273
-#: src/organizationDetails/OrganizationDomains.js:264
+#: src/domains/DomainsPage.js:278
+#: src/organizationDetails/OrganizationDomains.js:269
 msgid "SPF"
 msgstr "SPF"
 
@@ -4966,7 +4992,7 @@ msgstr "Résumé du SPF"
 #~ msgid "Staging"
 #~ msgstr "Dév"
 
-#: src/organizationDetails/OrganizationDomains.js:276
+#: src/organizationDetails/OrganizationDomains.js:281
 msgid "STAGING"
 msgstr "DÉV"
 
@@ -5030,7 +5056,7 @@ msgstr "fort"
 #~ msgid "Strong Curves:"
 #~ msgstr "Courbes fortes:"
 
-#: src/guidance/WebTLSResults.js:405
+#: src/guidance/WebTLSResults.js:439
 msgid "Subject:"
 msgstr "Sujet :"
 
@@ -5081,16 +5107,16 @@ msgid "SUPER_ADMIN"
 msgstr "SUPER_ADMIN"
 
 #: src/guidance/WebPqcResults.js:32
-msgid "Supported"
-msgstr "Pris en charge"
+#~ msgid "Supported"
+#~ msgstr "Pris en charge"
 
 #: src/guidance/ScanDetails.js:114
 #~ msgid "Supports ECDH Key Exchange:"
 #~ msgstr "Supporte l'échange de clés ECDH:"
 
 #: src/guidance/WebPqcResults.js:65
-msgid "Supports post-quantum key exchange"
-msgstr "Prend en charge l'échange de clés post-quantique"
+#~ msgid "Supports post-quantum key exchange"
+#~ msgstr "Prend en charge l'échange de clés post-quantique"
 
 #: src/guidance/FindingCard.js:44
 msgid "Suspected"
@@ -5126,15 +5152,15 @@ msgstr "Etiquette non mise à jour"
 msgid "Tag updated"
 msgstr "Tag mis à jour"
 
-#: src/organizationDetails/OrganizationDomains.js:275
+#: src/organizationDetails/OrganizationDomains.js:280
 msgid "Tag used to show domains as a production environment."
 msgstr "Balise utilisée pour montrer que les domaines sont un environnement de production."
 
-#: src/organizationDetails/OrganizationDomains.js:276
+#: src/organizationDetails/OrganizationDomains.js:281
 msgid "Tag used to show domains as a staging environment."
 msgstr "Balise utilisée pour montrer les domaines comme un environnement d'essai."
 
-#: src/organizationDetails/OrganizationDomains.js:277
+#: src/organizationDetails/OrganizationDomains.js:282
 msgid "Tag used to show domains as a test environment."
 msgstr "Balise utilisée pour montrer les domaines en tant qu'environnement de test."
 
@@ -5142,25 +5168,25 @@ msgstr "Balise utilisée pour montrer les domaines en tant qu'environnement de t
 #~ msgid "Tag used to show domains as hidden from affecting the organization summary scores."
 #~ msgstr "Balise utilisée pour indiquer que les domaines sont cachés et n'affectent pas les notes de synthèse de l'organisation."
 
-#: src/organizationDetails/OrganizationDomains.js:274
+#: src/organizationDetails/OrganizationDomains.js:279
 msgid "Tag used to show domains as new to the system."
 msgstr "Étiquette utilisée pour indiquer que les domaines sont nouveaux dans le système."
 
-#: src/organizationDetails/OrganizationDomains.js:278
+#: src/organizationDetails/OrganizationDomains.js:283
 msgid "Tag used to show domains as web-hosting."
 msgstr "Balise utilisée pour afficher les domaines en tant qu'hébergement web."
 
-#: src/domains/DomainsPage.js:287
-#: src/organizationDetails/OrganizationDomains.js:284
+#: src/domains/DomainsPage.js:292
+#: src/organizationDetails/OrganizationDomains.js:289
 msgid "Tag used to show domains have a wildcard resolver as a sibling."
 msgstr "Balise utilisée pour montrer que les domaines ont un résolveur de caractères génériques comme frère ou sœur."
 
-#: src/domains/DomainsPage.js:289
-#: src/organizationDetails/OrganizationDomains.js:286
+#: src/domains/DomainsPage.js:294
+#: src/organizationDetails/OrganizationDomains.js:291
 msgid "Tag used to show domains resolve to a wildcard entry."
 msgstr "Étiquette utilisée pour afficher les domaines résolus par une entrée générique."
 
-#: src/organizationDetails/OrganizationDomains.js:279
+#: src/organizationDetails/OrganizationDomains.js:284
 msgid "Tag used to show domains that are not active."
 msgstr "Balise utilisée pour afficher les domaines qui ne sont pas actifs."
 
@@ -5168,13 +5194,13 @@ msgstr "Balise utilisée pour afficher les domaines qui ne sont pas actifs."
 #~ msgid "Tag used to show domains that are out of the organization's scope."
 #~ msgstr "Balise utilisée pour indiquer les domaines qui sont hors de la portée de l'organisation."
 
-#: src/domains/DomainsPage.js:284
-#: src/organizationDetails/OrganizationDomains.js:281
+#: src/domains/DomainsPage.js:289
+#: src/organizationDetails/OrganizationDomains.js:286
 msgid "Tag used to show domains that are possibly blocked by a firewall."
 msgstr "Balise utilisée pour afficher les domaines susceptibles d'être bloqués par un pare-feu."
 
-#: src/domains/DomainsPage.js:290
-#: src/organizationDetails/OrganizationDomains.js:287
+#: src/domains/DomainsPage.js:295
+#: src/organizationDetails/OrganizationDomains.js:292
 msgid "Tag used to show domains that have a pending web scan."
 msgstr "Balise utilisée pour afficher les domaines dont l'analyse web est en cours."
 
@@ -5182,8 +5208,8 @@ msgstr "Balise utilisée pour afficher les domaines dont l'analyse web est en co
 #~ msgid "Tag used to show domains that have an Entrust certificate."
 #~ msgstr "Balise utilisée pour afficher les domaines disposant d'un certificat Entrust."
 
-#: src/domains/DomainsPage.js:283
-#: src/organizationDetails/OrganizationDomains.js:280
+#: src/domains/DomainsPage.js:288
+#: src/organizationDetails/OrganizationDomains.js:285
 msgid "Tag used to show domains that have an rcode status of NXDOMAIN"
 msgstr "Balise utilisée pour afficher les domaines dont le code rcode est NXDOMAIN"
 
@@ -5241,7 +5267,7 @@ msgstr "Conditions d'utilisation"
 #~ msgid "Test"
 #~ msgstr "Test"
 
-#: src/organizationDetails/OrganizationDomains.js:277
+#: src/organizationDetails/OrganizationDomains.js:282
 msgid "TEST"
 msgstr "TEST"
 
@@ -5283,8 +5309,8 @@ msgstr "La mesure d'application de DMARC prise par le destinataire, soit aucune,
 #~ msgstr "Les données des sommaires DMARC n'ont pas été mises à jour depuis décembre 2024. Nous travaillons à actualiser ces informations. Veuillez noter que les données affichées pourraient ne pas refléter l'état actuel de la sécurité des courriels."
 
 #: src/dmarc/DmarcByDomainPage.js:296
-#: src/domains/DomainsPage.js:261
-#: src/organizationDetails/OrganizationDomains.js:252
+#: src/domains/DomainsPage.js:266
+#: src/organizationDetails/OrganizationDomains.js:257
 msgid "The domain address."
 msgstr "L'adresse du domaine."
 
@@ -5348,7 +5374,7 @@ msgstr "Résultats de la vérification DKIM du message. Il peut s'agir d'un succ
 msgid "The results of DKIM verification of the message. Can be pass, fail, neutral, temp-error, or perm-error."
 msgstr "Résultats de la vérification DKIM du message. Il peut s'agir d'un succès, d'un échec, d'un résultat neutre, d'une erreur temporaire ou d'une erreur permanente."
 
-#: src/guidance/WebGuidance.js:205
+#: src/guidance/WebGuidance.js:204
 msgid "The selected endpoint is a private IP address. Tracker does not perform scans on private IP addresses."
 msgstr "Le point d'extrémité sélectionné est une adresse IP privée. Tracker n'effectue pas d'analyse sur les adresses IP privées."
 
@@ -5449,7 +5475,15 @@ msgstr "Cette page affiche votre vue personnelle des domaines suivis. Tous les d
 #~ msgid "This page is dedicated to your personal view of tracker"
 #~ msgstr "Cette page est dédiée à votre avis personnel sur le tracker."
 
-#: src/guidance/WebGuidance.js:184
+#: src/guidance/WebTLSResults.js:174
+msgid "This server does not support post-quantum key exchange."
+msgstr "Ce serveur ne prend pas en charge l'échange de clés post-quantique."
+
+#: src/guidance/WebTLSResults.js:172
+msgid "This server supports post-quantum key exchange with the following groups:"
+msgstr "Ce serveur prend en charge l'échange de clés post-quantique avec les groupes suivants :"
+
+#: src/guidance/WebGuidance.js:183
 msgid "This service does <0>not host web content</0> and is not subject to the Web Sites and Services Management Configuration Requirements."
 msgstr "Ce service <0>n'héberge pas de contenu web</0> et n'est pas soumis aux exigences de configuration de la gestion des sites et services web."
 
@@ -5502,10 +5536,10 @@ msgstr "Heure générée (UTC)"
 #~ msgstr "TLS"
 
 #: src/guidance/WebPqcResults.js:72
-msgid "TLS 1.3 supported"
-msgstr "Prise en charge de TLS 1.3"
+#~ msgid "TLS 1.3 supported"
+#~ msgstr "Prise en charge de TLS 1.3"
 
-#: src/guidance/WebTLSResults.js:195
+#: src/guidance/WebTLSResults.js:228
 msgid "TLS Results"
 msgstr "Résultats TLS"
 
@@ -5832,12 +5866,12 @@ msgstr "Comprendre les métriques d'analyse :"
 msgid "Undetected Ignored CVEs:"
 msgstr "CVE ignorés non détectés :"
 
-#: src/domains/DomainCard.js:93
+#: src/domains/DomainCard.js:94
 msgid "Unfavourited Domain"
 msgstr "Domaine non favorisé"
 
-#: src/guidance/WebTLSResults.js:217
-#: src/guidance/WebTLSResults.js:240
+#: src/guidance/WebTLSResults.js:250
+#: src/guidance/WebTLSResults.js:273
 msgid "Unknown"
 msgstr "Inconnu"
 
@@ -5989,11 +6023,11 @@ msgstr "Le code de vérification ne doit contenir que des chiffres"
 msgid "Verified"
 msgstr "Vérifié"
 
-#: src/guidance/WebTLSResults.js:336
+#: src/guidance/WebTLSResults.js:370
 msgid "Verified Chain Free of Legacy Symantec Anchor"
 msgstr "Chaîne vérifiée exempte d'ancre Symantec ancienne"
 
-#: src/guidance/WebTLSResults.js:325
+#: src/guidance/WebTLSResults.js:359
 msgid "Verified Chain Free of SHA1 Signature"
 msgstr "Chaîne vérifiée sans signature SHA1"
 
@@ -6033,7 +6067,7 @@ msgstr "Voir les détails de haut niveau pour chaque domaine."
 msgid "View information for each domain."
 msgstr "Voir les informations pour chaque domaine."
 
-#: src/domains/DomainCard.js:283
+#: src/domains/DomainCard.js:310
 msgid "View Results"
 msgstr "Voir les résultats"
 
@@ -6122,11 +6156,11 @@ msgstr "faible"
 msgid "Web"
 msgstr "Web"
 
-#: src/organizationDetails/OrganizationDomains.js:278
+#: src/organizationDetails/OrganizationDomains.js:283
 msgid "WEB"
 msgstr "WEB"
 
-#: src/domains/DomainCard.js:248
+#: src/domains/DomainCard.js:275
 msgid "Web (HTTPS/TLS)"
 msgstr "Web (HTTPS/TLS)"
 
@@ -6238,27 +6272,27 @@ msgstr "Wildcard"
 #~ msgstr "WILDCARD"
 
 #: src/admin/AdminDomains.js:183
-#: src/domains/DomainCard.js:170
+#: src/domains/DomainCard.js:171
 #: src/domains/DomainsPage.js:131
 #: src/guidance/GuidancePage.js:358
 #: src/organizationDetails/OrganizationDomains.js:128
 msgid "Wildcard Entry"
 msgstr "Entrée Wildcard"
 
-#: src/domains/DomainsPage.js:289
-#: src/organizationDetails/OrganizationDomains.js:286
+#: src/domains/DomainsPage.js:294
+#: src/organizationDetails/OrganizationDomains.js:291
 msgid "WILDCARD ENTRY"
 msgstr "ENTRÉE WILDCARD"
 
 #: src/admin/AdminDomains.js:182
-#: src/domains/DomainCard.js:170
+#: src/domains/DomainCard.js:171
 #: src/guidance/GuidancePage.js:358
 #: src/organizationDetails/OrganizationDomains.js:127
 msgid "Wildcard Sibling"
 msgstr "Wildcard en rapport"
 
-#: src/domains/DomainsPage.js:286
-#: src/organizationDetails/OrganizationDomains.js:283
+#: src/domains/DomainsPage.js:291
+#: src/organizationDetails/OrganizationDomains.js:288
 msgid "WILDCARD SIBLING"
 msgstr "WILDCARD EN RAPPORT"
 
@@ -6277,20 +6311,18 @@ msgstr "Depuis le début de l'année"
 #: src/guidance/WebConnectionResults.js:208
 #: src/guidance/WebConnectionResults.js:220
 #: src/guidance/WebConnectionResults.js:226
-#: src/guidance/WebPqcResults.js:67
-#: src/guidance/WebPqcResults.js:74
-#: src/guidance/WebTLSResults.js:217
-#: src/guidance/WebTLSResults.js:275
-#: src/guidance/WebTLSResults.js:286
-#: src/guidance/WebTLSResults.js:295
-#: src/guidance/WebTLSResults.js:306
-#: src/guidance/WebTLSResults.js:317
-#: src/guidance/WebTLSResults.js:328
-#: src/guidance/WebTLSResults.js:339
-#: src/guidance/WebTLSResults.js:417
-#: src/guidance/WebTLSResults.js:426
-#: src/guidance/WebTLSResults.js:429
-#: src/guidance/WebTLSResults.js:448
+#: src/guidance/WebTLSResults.js:250
+#: src/guidance/WebTLSResults.js:309
+#: src/guidance/WebTLSResults.js:320
+#: src/guidance/WebTLSResults.js:329
+#: src/guidance/WebTLSResults.js:340
+#: src/guidance/WebTLSResults.js:351
+#: src/guidance/WebTLSResults.js:362
+#: src/guidance/WebTLSResults.js:373
+#: src/guidance/WebTLSResults.js:451
+#: src/guidance/WebTLSResults.js:460
+#: src/guidance/WebTLSResults.js:463
+#: src/guidance/WebTLSResults.js:482
 msgid "Yes"
 msgstr "Oui"
 
@@ -6342,7 +6374,7 @@ msgstr "Vous n'avez actuellement aucune affiliation administrative."
 msgid "You have successfully added {domainName} to myTracker."
 msgstr "Vous avez ajouté avec succès {domainName} à myTracker."
 
-#: src/domains/DomainCard.js:68
+#: src/domains/DomainCard.js:69
 msgid "You have successfully added {url} to myTracker."
 msgstr "Vous avez ajouté avec succès {url} à monSuivi."
 
@@ -6361,7 +6393,7 @@ msgstr "Vous avez été déconnecté avec succès."
 msgid "You have successfully removed {0}."
 msgstr "Vous avez retiré {0} avec succès."
 
-#: src/domains/DomainCard.js:94
+#: src/domains/DomainCard.js:95
 msgid "You have successfully removed {url} from myTracker."
 msgstr "Vous avez réussi à supprimer {url} de monSuivi."
 

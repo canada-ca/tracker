@@ -123,8 +123,8 @@ msgstr "`{argSet}` sur la connexion `VerifiedDomain` ne peut être inférieur à
 msgid "`{argSet}` on the `VerifiedOrganization` connection cannot be less than zero."
 msgstr "`{argSet}` sur la connexion `VerifiedOrganization` ne peut être inférieur à zéro."
 
-#: src/organization/objects/organization.js:259
-#: src/organization/queries/get-all-organization-domain-statuses.js:72
+#: src/organization/objects/organization.js:260
+#: src/organization/queries/get-all-organization-domain-statuses.js:73
 msgid "Assess"
 msgstr "Évaluez"
 
@@ -142,7 +142,7 @@ msgstr "Erreur d'authentification. Veuillez vous connecter."
 msgid "Cannot query additional findings without permission."
 msgstr "Il n'est pas possible de demander des résultats supplémentaires sans autorisation."
 
-#: src/organization/objects/organization.js:373
+#: src/organization/objects/organization.js:374
 msgid "Cannot query affiliations on organization without admin permission or higher."
 msgstr "Impossible d'interroger les affiliations sur l'organisation sans l'autorisation de l'administrateur ou plus."
 
@@ -171,8 +171,8 @@ msgstr "CVE est déjà ignoré pour ce domaine."
 msgid "CVE is not ignored for this domain."
 msgstr "Le CVE n'est pas ignoré dans ce domaine."
 
-#: src/organization/objects/organization.js:261
-#: src/organization/queries/get-all-organization-domain-statuses.js:74
+#: src/organization/objects/organization.js:262
+#: src/organization/queries/get-all-organization-domain-statuses.js:75
 msgid "Deploy"
 msgstr "msgstr Déployer"
 
@@ -180,8 +180,8 @@ msgstr "msgstr Déployer"
 msgid "Email already in use."
 msgstr "Courriel déjà utilisé."
 
-#: src/organization/objects/organization.js:263
-#: src/organization/queries/get-all-organization-domain-statuses.js:76
+#: src/organization/objects/organization.js:264
+#: src/organization/queries/get-all-organization-domain-statuses.js:77
 msgid "Enforce"
 msgstr "Appliquer"
 
@@ -218,8 +218,8 @@ msgstr "Le nom d'utilisateur ou le mot de passe est incorrect. Veuillez réessay
 msgid "Invalid token, please sign in."
 msgstr "Jeton invalide, veuillez vous connecter."
 
-#: src/organization/objects/organization.js:265
-#: src/organization/queries/get-all-organization-domain-statuses.js:78
+#: src/organization/objects/organization.js:266
+#: src/organization/queries/get-all-organization-domain-statuses.js:79
 msgid "Maintain"
 msgstr "Maintenir"
 
@@ -882,7 +882,7 @@ msgstr "Impossible de rejeter le message. Veuillez réessayer."
 #~ msgid "Unable to dispatch one time scan. Please try again."
 #~ msgstr "Impossible d'envoyer un scan unique. Veuillez réessayer."
 
-#: src/organization/objects/organization.js:284
+#: src/organization/objects/organization.js:285
 msgid "Unable to export organization. Please try again."
 msgstr "Impossible d'exporter l'organisation. Veuillez réessayer."
 
@@ -991,10 +991,10 @@ msgstr "Impossible de trouver l'affiliation de l'utilisateur (s). Veuillez rées
 msgid "Unable to find verified organization(s). Please try again."
 msgstr "Impossible de trouver une ou plusieurs organisations vérifiées. Veuillez réessayer."
 
-#: src/domain/data-source.js:836
-#: src/domain/data-source.js:858
-#: src/domain/data-source.js:872
-#: src/domain/data-source.js:882
+#: src/domain/data-source.js:851
+#: src/domain/data-source.js:873
+#: src/domain/data-source.js:887
+#: src/domain/data-source.js:897
 #: src/domain/mutations/ignore-cve.js:61
 msgid "Unable to ignore CVE. Please try again."
 msgstr "Impossible d'ignorer le CVE. Veuillez réessayer."
@@ -1179,8 +1179,8 @@ msgstr "Impossible de charger le(s) journal(s). Veuillez réessayer."
 #~ msgid "Unable to load mail summary. Please try again."
 #~ msgstr "Impossible de charger le résumé du courrier. Veuillez réessayer."
 
-#: src/organization/loaders/load-all-organization-domain-statuses.js:175
-#: src/organization/loaders/load-organization-domain-statuses.js:183
+#: src/organization/loaders/load-all-organization-domain-statuses.js:191
+#: src/organization/loaders/load-organization-domain-statuses.js:199
 msgid "Unable to load organization domain statuses. Please try again."
 msgstr "Impossible de charger les statuts des domaines d'organisation. Veuillez réessayer."
 
@@ -1359,15 +1359,15 @@ msgstr "Impossible de supprimer le domaine. Le domaine ne fait pas partie de l'o
 
 #: src/domain/data-source.js:164
 #: src/domain/data-source.js:186
-#: src/domain/data-source.js:665
-#: src/domain/data-source.js:685
-#: src/domain/data-source.js:711
-#: src/domain/data-source.js:729
-#: src/domain/data-source.js:746
-#: src/domain/data-source.js:762
-#: src/domain/data-source.js:779
-#: src/domain/data-source.js:803
-#: src/domain/data-source.js:814
+#: src/domain/data-source.js:680
+#: src/domain/data-source.js:700
+#: src/domain/data-source.js:726
+#: src/domain/data-source.js:744
+#: src/domain/data-source.js:761
+#: src/domain/data-source.js:777
+#: src/domain/data-source.js:794
+#: src/domain/data-source.js:818
+#: src/domain/data-source.js:829
 #: src/domain/mutations/remove-domain.js:119
 #: src/domain/mutations/remove-domain.js:140
 #: src/domain/mutations/remove-domain.js:151
@@ -1546,10 +1546,10 @@ msgstr "Impossible de s'inscrire, veuillez contacter l'administrateur de l'organ
 msgid "Unable to sign up. Please try again."
 msgstr "Impossible de s'inscrire. Veuillez réessayer."
 
-#: src/domain/data-source.js:907
-#: src/domain/data-source.js:929
-#: src/domain/data-source.js:943
-#: src/domain/data-source.js:953
+#: src/domain/data-source.js:922
+#: src/domain/data-source.js:944
+#: src/domain/data-source.js:958
+#: src/domain/data-source.js:968
 #: src/domain/mutations/unignore-cve.js:61
 msgid "Unable to stop ignoring CVE. Please try again."
 msgstr "Impossible d'arrêter d'ignorer le CVE. Veuillez réessayer."
@@ -1584,8 +1584,8 @@ msgstr "Impossible de s'authentifier par deux facteurs. Veuillez réessayer."
 msgid "Unable to unfavourite domain, domain is not favourited."
 msgstr "Impossible de désactiver le domaine, le domaine n'est pas favorisé."
 
-#: src/domain/data-source.js:536
-#: src/domain/data-source.js:544
+#: src/domain/data-source.js:551
+#: src/domain/data-source.js:559
 msgid "Unable to unfavourite domain. Please try again."
 msgstr "Impossible de défavoriser le domaine. Veuillez réessayer."
 
@@ -1597,7 +1597,7 @@ msgstr "Impossible de défavoriser un domaine inconnu."
 msgid "Unable to update CVD enrollment. Please try again."
 msgstr "Impossible de mettre à jour l'inscription au DCV. Veuillez réessayer."
 
-#: src/domain/data-source.js:586
+#: src/domain/data-source.js:601
 msgid "Unable to update domain edge. Please try again."
 msgstr "Impossible de mettre à jour le bord du domaine. Veuillez réessayer."
 
@@ -1614,10 +1614,10 @@ msgstr "Impossible de mettre à jour un domaine qui n'appartient pas à l'organi
 #: src/domain/data-source.js:234
 #: src/domain/data-source.js:254
 #: src/domain/data-source.js:285
-#: src/domain/data-source.js:567
-#: src/domain/data-source.js:596
-#: src/domain/data-source.js:622
-#: src/domain/data-source.js:630
+#: src/domain/data-source.js:582
+#: src/domain/data-source.js:611
+#: src/domain/data-source.js:637
+#: src/domain/data-source.js:645
 #: src/domain/mutations/update-cvd-enrollment.js:117
 #: src/domain/mutations/update-domain.js:140
 #: src/domain/mutations/update-domain.js:189
@@ -1629,9 +1629,9 @@ msgstr "Impossible de mettre à jour le domaine. Veuillez réessayer."
 msgid "Unable to update domains in unknown organization."
 msgstr "Impossible de mettre à jour les domaines dans une organisation inconnue."
 
-#: src/domain/data-source.js:496
-#: src/domain/data-source.js:504
-#: src/domain/data-source.js:508
+#: src/domain/data-source.js:511
+#: src/domain/data-source.js:519
+#: src/domain/data-source.js:523
 msgid "Unable to update domains. Please try again."
 msgstr "Impossible de mettre à jour les domaines. Veuillez réessayer."
 
