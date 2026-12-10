@@ -83,6 +83,7 @@ def build_endpoint(name, url, group=None):
 def build_config(endpoints):
     return {
         "web": {"port": 8080, "path-prefix": "/uptime"},
+        "ui": {"default-sort-by": "group"},
         "storage": {"type": "memory"},
         "metrics": False,
         "endpoints": endpoints,
