@@ -312,29 +312,38 @@ export default function DomainsPage() {
           totalRecords={totalCount}
         />
 
-        {isSuperAdmin ? (
+        <Flex gap="2" flexWrap="wrap" mb="2">
+          {isSuperAdmin ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'PHP_VULNERABLE' }])
+                resetToFirstPage()
+              }}
+            >
+              <Trans>Filter By PHP: vulnerable</Trans>
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_PHP' }])
+                resetToFirstPage()
+              }}
+            >
+              <Trans>Filter By PHP</Trans>
+            </Button>
+          )}
           <Button
             variant="primary"
             onClick={() => {
-              setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'PHP_VULNERABLE' }])
+              setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_DOTNET' }])
               resetToFirstPage()
             }}
-            mb="2"
           >
-            <Trans>Filter By PHP: vulnerable</Trans>
+            <Trans>Filter By .NET</Trans>
           </Button>
-        ) : (
-          <Button
-            variant="primary"
-            onClick={() => {
-              setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_PHP' }])
-              resetToFirstPage()
-            }}
-            mb="2"
-          >
-            <Trans>Filter By PHP</Trans>
-          </Button>
-        )}
+        </Flex>
 
         <Flex align="center" mb="2">
           <Text mr="2" fontWeight="bold" fontSize="lg">

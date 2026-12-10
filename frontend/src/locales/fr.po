@@ -107,7 +107,7 @@ msgstr "{title} - Suivi"
 msgid "{totalRecords} total item(s)"
 msgstr "{totalRecords} total artículo(s)"
 
-#: src/domains/DomainsPage.js:378
+#: src/domains/DomainsPage.js:387
 msgid "<0><1>Search Tip: Wildcard <2>%</2></1></0><3>Use <4>%</4> to broaden your search:</3><5><6><7>Start with <8>%</8></7>: Search <9><10>%example.gc.ca</10></9> to find subdomains like <11>\"sub.example.gc.ca.\"</11></6><12><13>End with <14>%</14></13>: Search <15><16>example%</16> </15>to find domains like <17>\"example.gc.ca\"</17> or <18>\"example.canada.ca.\"</18></12><19><20>Use both</20>: Search <21><22>%example%</22> </21>to find anything containing \"example\", like<23>\"sub.example.gc.ca\"</23> or <24>\"example.canada.ca.\"</24></19></5><25>This helps you quickly locate related domains and subdomains.</25>"
 msgstr "<0><1>Conseil de recherche : Caractère générique <2>%</2></1></0><3>Utilisez <4>%</4> pour élargir votre recherche:</3><5><6><7>Démarrez avec <8>%</8></7> : Recherchez <9><10>%exemple.gc. ca</10></9> pour trouver des sous-domaines comme <11>\"sub.exemple.gc.ca.\"</11></6><12><13>Finissez avec <14>%</14></13> : Recherchez <15><16>exemple%</16> </15>pour trouver des domaines comme <17>\"exemple. gc.ca\"</17> ou <18>\"exemple.canada.ca.\"</18></12><19><20>Utiliser les deux</20> : Recherche <21><22>%exemple%</22> </21>pour trouver tout ce qui contient \"exemple\", comme<23>\" sub.exemple.gc.ca\"</23> ou <24>\"exemple.canada.ca.\"</24></19></5><25>Cela vous aide à localiser rapidement les domaines et sous-domaines apparentés.</25>"
 
@@ -2060,15 +2060,18 @@ msgstr "Février"
 msgid "File name:"
 msgstr "Nom du fichier :"
 
-#: src/organizationDetails/OrganizationDomains.js:337
+#: src/domains/DomainsPage.js:344
+#: src/organizationDetails/OrganizationDomains.js:358
 msgid "Filter By .NET"
 msgstr "Filtrer par .NET"
 
-#: src/domains/DomainsPage.js:335
+#: src/domains/DomainsPage.js:334
+#: src/organizationDetails/OrganizationDomains.js:348
 msgid "Filter By PHP"
 msgstr "Filtrer par PHP"
 
 #: src/domains/DomainsPage.js:324
+#: src/organizationDetails/OrganizationDomains.js:338
 msgid "Filter By PHP: vulnerable"
 msgstr "Filtrer par PHP : vulnérable"
 
@@ -2114,8 +2117,8 @@ msgstr "Filtrez la liste pour afficher vos organisations affiliées."
 
 #: src/admin/AdminDomains.js:221
 #: src/dmarc/DmarcByDomainPage.js:269
-#: src/domains/DomainsPage.js:341
-#: src/organizationDetails/OrganizationDomains.js:341
+#: src/domains/DomainsPage.js:350
+#: src/organizationDetails/OrganizationDomains.js:363
 #: src/organizations/Organizations.js:242
 msgid "Filters:"
 msgstr "Filtres :"
