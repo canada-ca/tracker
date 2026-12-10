@@ -11,7 +11,7 @@ spec:
     spec:
       containers:
         - name: sync-sidecar
-          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/uptime-sync:master-ac24a86-1796756769 # {"$imagepolicy": "flux-system:uptime-sync"}
+          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/uptime-sync:master-4b87024-1796905466 # {"$imagepolicy": "flux-system:uptime-sync"}
           command: ["python", "/app/sync-gatus-config.py"]
           env:
             - name: ARANGO_URL
