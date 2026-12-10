@@ -105,6 +105,11 @@ export const loadOrganizationDomainStatuses =
             ${domainFilters}
             FILTER v.phpResult.status ${comparison} "not_affected"
           `
+          } else if (filterValue === 'powered-by-dotnet') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.poweredByDotnet ${comparison} true
+          `
           } else if (filterValue === 'cvd-enrolled') {
             domainFilters = aql`
             ${domainFilters}
@@ -169,6 +174,7 @@ export const loadOrganizationDomainStatuses =
               poweredByPHP: v.poweredByPHP,
               phpStatus: v.phpResult.status,
               phpVersion: v.phpResult.version,
+              poweredByDotnet: v.poweredByDotnet,
             }
           `
       ).all()

@@ -126,4 +126,58 @@ describe('<DomainCard />', () => {
       'no-php.gc.ca': [],
     })
   })
+
+  it('shows the .NET tag only to users with permission on a domain powered by .NET', async () => {
+    const { getAllByRole } = render(
+      <MockedProvider>
+        <UserVarProvider userVar={makeVar({ jwt: null, tfaSendMethod: null, userName: null })}>
+          <MemoryRouter initialEntries={['/']}>
+            <ChakraProvider theme={theme}>
+              <I18nProvider i18n={i18n}>
+                <List>
+                  <DomainCard url="powered.gc.ca" status={status} userHasPermission={true} poweredByDotnet={true} />
+                  <DomainCard
+                    url="super-admin.gc.ca"
+                    status={status}
+                    userHasPermission={true}
+                    isSuperAdmin={true}
+                    poweredByDotnet={true}
+                  />
+                  <DomainCard
+                    url="no-permission.gc.ca"
+                    status={status}
+                    userHasPermission={false}
+                    poweredByDotnet={true}
+                  />
+                  <DomainCard
+                    url="not-powered.gc.ca"
+                    status={status}
+                    userHasPermission={true}
+                    poweredByDotnet={false}
+                  />
+                  <DomainCard url="unknown.gc.ca" status={status} userHasPermission={true} poweredByDotnet={null} />
+                </List>
+              </I18nProvider>
+            </ChakraProvider>
+          </MemoryRouter>
+        </UserVarProvider>
+      </MockedProvider>,
+    )
+
+    const dotnetTagsByDomain = Object.fromEntries(
+      getAllByRole('listitem').map((card) => [
+        within(card).getByText(/\.gc\.ca$/).textContent,
+        within(card)
+          .queryAllByText('.NET')
+          .map((tag) => tag.textContent),
+      ]),
+    )
+    expect(dotnetTagsByDomain).toEqual({
+      'powered.gc.ca': ['.NET'],
+      'super-admin.gc.ca': ['.NET'],
+      'no-permission.gc.ca': [],
+      'not-powered.gc.ca': [],
+      'unknown.gc.ca': [],
+    })
+  })
 })

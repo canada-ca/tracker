@@ -420,6 +420,11 @@ export const domainType = new GraphQLObjectType({
       description: 'Domain returns a response header that includes PHP.',
       resolve: ({ poweredByPHP }) => poweredByPHP,
     },
+    poweredByDotnet: {
+      type: GraphQLBoolean,
+      description: 'Domain returns a response header that includes .NET Framework.',
+      resolve: ({ poweredByDotnet }) => poweredByDotnet,
+    },
     phpResult: {
       type: phpResultType,
       description:

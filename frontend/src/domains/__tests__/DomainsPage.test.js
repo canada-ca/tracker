@@ -517,5 +517,31 @@ describe('<DomainsPage />', () => {
       const card = (await findByText('php.gc.ca')).closest('li')
       expect(within(card).getByText('PHP: vulnerable')).toBeInTheDocument()
     })
+
+    it('shows the .NET tag to users who are not super admins', async () => {
+      const dotnetMock = {
+        ...unfilteredMock,
+        result: {
+          data: {
+            findMyDomains: {
+              ...unfilteredMock.result.data.findMyDomains,
+              edges: [
+                {
+                  ...unfilteredMock.result.data.findMyDomains.edges[0],
+                  node: {
+                    ...unfilteredMock.result.data.findMyDomains.edges[0].node,
+                    poweredByDotnet: true,
+                  },
+                },
+              ],
+            },
+          },
+        },
+      }
+      const { findByText } = renderPage([dotnetMock, ...mocks, superAdminMock(false), superAdminMock(false)])
+
+      const card = (await findByText(/tbs-sct.gc.ca/i)).closest('li')
+      expect(within(card).getByText('.NET')).toBeInTheDocument()
+    })
   })
 })

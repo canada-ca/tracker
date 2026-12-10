@@ -1,6 +1,8 @@
 import re
 from urllib.parse import urlsplit
 
+from web_processor.response_hops import own_hops
+
 AL26_026 = {
     "id": "AL26-026",
     "cves": ["CVE-2026-109618", "CVE-2026-109619"],
@@ -82,26 +84,6 @@ def php_signs_without_a_version(hop):
     if php_page_answered(hop):
         signs.append(f".php URL answered {hop['status_code']}: {hop['uri']}")
     return signs
-
-
-def own_hops(connection_results, domain_name):
-    hops = []
-    for chain in ("httpChainResult", "httpsChainResult"):
-        for request in ((connection_results or {}).get(chain) or {}).get("connections") or []:
-            uri = request.get("uri") or ""
-            if urlsplit(uri).hostname != domain_name.lower():
-                continue
-            response = request.get("connection") or {}
-            headers = response.get("headers") or {}
-            hops.append(
-                {
-                    "uri": uri,
-                    "error": request.get("error"),
-                    "status_code": response.get("statusCode"),
-                    "headers": {name.replace("_", "-").lower(): str(value) for name, value in headers.items()},
-                }
-            )
-    return hops
 
 
 def worst_first(status, version):

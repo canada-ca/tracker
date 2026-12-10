@@ -111,6 +111,12 @@ describe('given the domain object', () => {
       expect(demoType).toHaveProperty('phpResult')
       expect(demoType.phpResult.type).toMatchObject(phpResultType)
     })
+    it('has a poweredByDotnet field', () => {
+      const demoType = domainType.getFields()
+
+      expect(demoType).toHaveProperty('poweredByDotnet')
+      expect(demoType.poweredByDotnet.type).toMatchObject(GraphQLBoolean)
+    })
   })
   describe('testing the field resolvers', () => {
     const consoleOutput = []

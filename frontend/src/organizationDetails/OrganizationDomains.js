@@ -137,6 +137,7 @@ export function OrganizationDomains({
           { value: 'PHP_NOT_AFFECTED', text: t`PHP: not affected` },
         ]
       : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
+    { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
   ]
 
   const assetStateOptions = [
@@ -199,6 +200,7 @@ export function OrganizationDomains({
             cvdEnrollment,
             poweredByPHP,
             phpResult,
+            poweredByDotnet,
           },
           index,
         ) => (
@@ -221,6 +223,7 @@ export function OrganizationDomains({
               cvdEnrollment={cvdEnrollment}
               poweredByPHP={poweredByPHP}
               phpResult={phpResult}
+              poweredByDotnet={poweredByDotnet}
               isSuperAdmin={isSuperAdmin}
               mb="3"
             />
@@ -323,29 +326,16 @@ export function OrganizationDomains({
 
       {orgSlug !== 'my-tracker' && (
         <Box>
-          {isSuperAdmin ? (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'PHP_VULNERABLE' }])
-                resetToFirstPage()
-              }}
-              mb="2"
-            >
-              <Trans>Filter By PHP: vulnerable</Trans>
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_PHP' }])
-                resetToFirstPage()
-              }}
-              mb="2"
-            >
-              <Trans>Filter By PHP</Trans>
-            </Button>
-          )}
+          <Button
+            variant="primary"
+            onClick={() => {
+              setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_DOTNET' }])
+              resetToFirstPage()
+            }}
+            mb="2"
+          >
+            <Trans>Filter By .NET</Trans>
+          </Button>
           <Flex align="center" mb="2">
             <Text mr="2" fontWeight="bold" fontSize="lg">
               <Trans>Filters:</Trans>

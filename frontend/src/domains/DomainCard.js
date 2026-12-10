@@ -41,6 +41,7 @@ function DomainCard({
   cvdEnrollment,
   poweredByPHP,
   phpResult,
+  poweredByDotnet,
   isSuperAdmin,
   ...rest
 }) {
@@ -205,6 +206,13 @@ function DomainCard({
                   </TagLabel>
                 </Tag>
               )}
+              {userHasPermission && poweredByDotnet && (
+                <Tag my="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                    <Trans>.NET</Trans>
+                  </TagLabel>
+                </Tag>
+              )}
               {isSuperAdmin && phpResult?.status === 'VULNERABLE' && (
                 <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
                   <Tooltip label={phpVulnerableText} fontSize="md" placement="top">
@@ -338,6 +346,7 @@ DomainCard.propTypes = {
   cvdEnrollment: object,
   poweredByPHP: bool,
   phpResult: object,
+  poweredByDotnet: bool,
   isSuperAdmin: bool,
 }
 

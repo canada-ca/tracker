@@ -94,6 +94,7 @@ describe('buildDomainFilters – tags filter (mapped fields)', () => {
     ['php-vulnerable', 'v.phpResult.status', 'vulnerable'],
     ['php-unknown-version', 'v.phpResult.status', 'unknown_version'],
     ['php-not-affected', 'v.phpResult.status', 'not_affected'],
+    ['powered-by-dotnet', 'v.poweredByDotnet', true],
   ]
 
   test.each(TAG_CASES)('tag value "%s" filters on field %s', (filterValue, aqlField) => {
@@ -112,6 +113,18 @@ describe('buildDomainFilters – tags filter (mapped fields)', () => {
       }),
     )
     expect(query).toContain('FILTER v.archived !=')
+  })
+
+  test.each([
+    ['==', 'FILTER v.poweredByDotnet =='],
+    ['!=', 'FILTER v.poweredByDotnet !='],
+  ])('applies the %s comparison for the powered-by-dotnet tag', (comparison, expected) => {
+    const { query } = parse(
+      buildDomainFilters({
+        filters: [{ filterCategory: 'tags', comparison, filterValue: 'powered-by-dotnet' }],
+      }),
+    )
+    expect(query).toContain(expected)
   })
 })
 

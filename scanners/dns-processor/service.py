@@ -351,6 +351,7 @@ def process_msg(msg):
                 domain.update({"webScanPending": False})
                 domain.update({"blocked": False})
                 domain.update({"phpResult": None})
+                domain.update({"poweredByDotnet": None})
                 domain["status"].update(
                     {
                         "https": "info",

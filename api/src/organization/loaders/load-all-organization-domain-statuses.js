@@ -107,6 +107,11 @@ export const loadAllOrganizationDomainStatuses =
             ${domainFilters}
             FILTER d.phpResult.status ${comparison} "not_affected"
           `
+          } else if (filterValue === 'powered-by-dotnet') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.poweredByDotnet ${comparison} true
+          `
           } else if (filterValue === 'archived') {
             archivedFilter = aql`FILTER d.archived ${comparison} true`
           }
@@ -161,6 +166,7 @@ export const loadAllOrganizationDomainStatuses =
               "poweredByPHP": d.poweredByPHP,
               "phpStatus": d.phpResult.status,
               "phpVersion": d.phpResult.version,
+              "poweredByDotnet": d.poweredByDotnet,
             }
           `
       ).all()

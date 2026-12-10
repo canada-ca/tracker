@@ -452,6 +452,11 @@ export class DomainDataSource {
                 ${domainFilters}
                 FILTER v.phpResult.status ${comparison} "not_affected"
               `
+          } else if (filterValue === 'powered-by-dotnet') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.poweredByDotnet ${comparison} true
+              `
           } else {
             domainFilters = aql`
                 ${domainFilters}
