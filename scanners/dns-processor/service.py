@@ -352,6 +352,7 @@ def process_msg(msg):
                 domain.update({"blocked": False})
                 domain.update({"phpResult": None})
                 domain.update({"poweredByDotnet": None})
+                domain.update({"pqcReadiness": None})
                 domain["status"].update(
                     {
                         "https": "info",

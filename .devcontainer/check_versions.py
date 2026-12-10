@@ -71,8 +71,8 @@ def check(name: str, expected: str | None, actual: str | None, source: Path | st
 def main() -> int:
     results = [
         check(
-            "Python (PQC environment)",
-            expected=major_minor(find(r"^FROM python:(\S+)\s+AS experimental-builder", WEB_SCANNER_DOCKERFILE)),
+            "Python (web-scanner)",
+            expected=major_minor(find(r"^FROM python:(\S+)\s+AS python-builder", WEB_SCANNER_DOCKERFILE)),
             actual=major_minor(find(r"devcontainers/python:(\S+)", DEV_DOCKERFILE)),
             source=WEB_SCANNER_DOCKERFILE,
         ),
@@ -110,18 +110,6 @@ def main() -> int:
             "rust-query-crlite",
             expected=find(r"rust-query-crlite --tag (\S+)", WEB_SCANNER_DOCKERFILE),
             actual=build_arg(DEV_DOCKERFILE, "CRLITE_TAG"),
-            source=WEB_SCANNER_DOCKERFILE,
-        ),
-        check(
-            "nassl",
-            expected=build_arg(WEB_SCANNER_DOCKERFILE, "NASSL_REF"),
-            actual=build_arg(DEV_DOCKERFILE, "NASSL_REF"),
-            source=WEB_SCANNER_DOCKERFILE,
-        ),
-        check(
-            "sslyze",
-            expected=build_arg(WEB_SCANNER_DOCKERFILE, "SSLYZE_REF"),
-            actual=build_arg(DEV_DOCKERFILE, "SSLYZE_REF"),
             source=WEB_SCANNER_DOCKERFILE,
         ),
     ]

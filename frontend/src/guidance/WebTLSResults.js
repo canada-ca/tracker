@@ -165,6 +165,39 @@ export function WebTLSResults({ tlsResult }) {
     </>
   )
 
+  const { supportsPostQuantumKeyExchange, acceptedPostQuantumGroups } = tlsResult
+
+  let postQuantumText
+  if (supportsPostQuantumKeyExchange === true) {
+    postQuantumText = t`This server supports post-quantum key exchange with the following groups:`
+  } else if (supportsPostQuantumKeyExchange === false) {
+    postQuantumText = t`This server does not support post-quantum key exchange.`
+  } else {
+    postQuantumText = t`Post-quantum key exchange support could not be checked for this server.`
+  }
+
+  const tlsPostQuantum = (
+    <>
+      <Flex as={AccordionButton}>
+        <StatusIcon status={supportsPostQuantumKeyExchange ? 'pass' : 'info'} />
+        <Text ml="2" mr="1" fontSize="xl">
+          <Trans>Post-Quantum Key Exchange</Trans>
+        </Text>
+        <AccordionIcon boxSize="icons.xl" />
+      </Flex>
+      <AccordionPanel>
+        <Box px="2">
+          <Text>{postQuantumText}</Text>
+          {acceptedPostQuantumGroups?.map((group) => (
+            <Flex key={group} {...cipherStyleProps}>
+              <Text>{group}</Text>
+            </Flex>
+          ))}
+        </Box>
+      </AccordionPanel>
+    </>
+  )
+
   const {
     badHostname,
     mustHaveStaple,
@@ -241,10 +274,11 @@ export function WebTLSResults({ tlsResult }) {
           </Flex>
         </Box>
 
-        <Accordion allowMultiple defaultIndex={[0, 1, 2, 3]}>
+        <Accordion allowMultiple defaultIndex={[0, 1, 2, 3, 4]}>
           <AccordionItem>{tlsProtocols}</AccordionItem>
           <AccordionItem>{tlsCiphers}</AccordionItem>
           <AccordionItem>{tlsCurves}</AccordionItem>
+          <AccordionItem>{tlsPostQuantum}</AccordionItem>
 
           <AccordionItem>
             <Flex as={AccordionButton}>

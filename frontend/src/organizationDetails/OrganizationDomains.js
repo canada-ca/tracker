@@ -138,6 +138,9 @@ export function OrganizationDomains({
         ]
       : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
     { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
+    { value: 'PQC_READY', text: t`PQC: ready` },
+    { value: 'PQC_PARTIAL', text: t`PQC: partial` },
+    { value: 'PQC_NOT_READY', text: t`PQC: not ready` },
   ]
 
   const assetStateOptions = [
@@ -201,6 +204,7 @@ export function OrganizationDomains({
             poweredByPHP,
             phpResult,
             poweredByDotnet,
+            pqcReadiness,
           },
           index,
         ) => (
@@ -224,6 +228,7 @@ export function OrganizationDomains({
               poweredByPHP={poweredByPHP}
               phpResult={phpResult}
               poweredByDotnet={poweredByDotnet}
+              pqcReadiness={pqcReadiness}
               isSuperAdmin={isSuperAdmin}
               mb="3"
             />
