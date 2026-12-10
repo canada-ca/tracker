@@ -457,6 +457,21 @@ export class DomainDataSource {
                 ${domainFilters}
                 FILTER v.poweredByDotnet ${comparison} true
               `
+          } else if (filterValue === 'pqc-ready') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.pqcReadiness ${comparison} "ready"
+              `
+          } else if (filterValue === 'pqc-partial') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.pqcReadiness ${comparison} "partial"
+              `
+          } else if (filterValue === 'pqc-not-ready') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.pqcReadiness ${comparison} "not_ready"
+              `
           } else {
             domainFilters = aql`
                 ${domainFilters}

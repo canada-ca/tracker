@@ -3,7 +3,7 @@ import { GraphQLBoolean, GraphQLInt, GraphQLList, GraphQLNonNull, GraphQLObjectT
 import { connectionArgs, globalIdField } from 'graphql-relay'
 
 import { domainStatus } from './domain-status'
-import { AssetStateEnums, PeriodEnums, DmarcPhaseEnum } from '../../enums'
+import { AssetStateEnums, PeriodEnums, DmarcPhaseEnum, PqcReadinessEnum } from '../../enums'
 import { nodeInterface } from '../../node'
 import { CveID, Domain, Selectors, Slug, Year } from '../../scalars'
 import { dmarcSummaryType } from '../../dmarc-summaries/objects'
@@ -424,6 +424,12 @@ export const domainType = new GraphQLObjectType({
       type: GraphQLBoolean,
       description: 'Domain returns a response header that includes .NET Framework.',
       resolve: ({ poweredByDotnet }) => poweredByDotnet,
+    },
+    pqcReadiness: {
+      type: PqcReadinessEnum,
+      description:
+        "Whether the domain's web servers support post-quantum key exchange in the latest web scan. Null when no IP address could be checked.",
+      resolve: ({ pqcReadiness }) => pqcReadiness,
     },
     phpResult: {
       type: phpResultType,

@@ -50,6 +50,16 @@ export const tlsResultType = new GraphQLObjectType({
       description: `List of the scanned servers accepted elliptic curves and their strength.`,
       resolve: async ({ acceptedEllipticCurves }) => acceptedEllipticCurves,
     },
+    supportsPostQuantumKeyExchange: {
+      type: GraphQLBoolean,
+      description: `Whether or not the scanned server supports post-quantum key exchange. Null when it could not be checked.`,
+      resolve: async ({ supportsPostQuantumKeyExchange }) => supportsPostQuantumKeyExchange,
+    },
+    acceptedPostQuantumGroups: {
+      type: new GraphQLList(GraphQLString),
+      description: `List of the post-quantum key exchange groups accepted by the scanned server.`,
+      resolve: async ({ acceptedPostQuantumGroups }) => acceptedPostQuantumGroups,
+    },
     positiveTags: {
       type: new GraphQLList(guidanceTagType),
       description: `List of positive tags for the scanned server from this scan.`,
