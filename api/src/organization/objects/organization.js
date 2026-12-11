@@ -12,6 +12,8 @@ import { domainOrder, domainFilter } from '../../domain/inputs'
 import { domainConnection } from '../../domain/objects'
 import { OrderDirection, SummarySourceEnums } from '../../enums'
 import { tagType } from '../../tags/objects'
+import { additionalFindingConnection } from '../../additional-findings/objects/additional-finding-connection'
+import { additionalFindingOrder, findingFilter } from '../../additional-findings/inputs'
 import ac from '../../access-control'
 import { pqcEnabled } from '../../feature-flags'
 
@@ -380,6 +382,50 @@ export const organizationType = new GraphQLObjectType({
           ...args,
         })
         return affiliations
+      },
+    },
+    findings: {
+      type: additionalFindingConnection.connectionType,
+      description:
+        "Active findings for the organization's domains. Only available to users with permission to the organization.",
+      args: {
+        orderBy: {
+          type: additionalFindingOrder,
+          description: 'Ordering options for finding connections.',
+        },
+        search: {
+          type: GraphQLString,
+          description: 'String used to search for findings by domain.',
+        },
+        filters: {
+          type: findingFilter,
+          description: 'Filters used to limit the findings returned.',
+        },
+        limit: {
+          type: GraphQLInt,
+          description: 'Number of findings to retrieve.',
+        },
+        ...connectionArgs,
+      },
+      resolve: async (
+        { _id },
+        args,
+        { i18n, userKey, auth: { userRequired }, dataSources: { auth: authDS, additionalFindings } },
+      ) => {
+        await userRequired()
+        const permission = await authDS.permissionByOrgId.load(_id)
+        if (!['user', 'admin', 'super_admin', 'owner'].includes(permission)) {
+          console.warn(
+            `User: ${userKey} attempted to access findings for organization: ${_id}, but does not have permission.`,
+          )
+          throw new Error(i18n._(t`Cannot query findings on organization without permission.`))
+        }
+
+        return await additionalFindings.getConnectionsByOrgId({
+          orgId: _id,
+          permission,
+          ...args,
+        })
       },
     },
     userHasPermission: {

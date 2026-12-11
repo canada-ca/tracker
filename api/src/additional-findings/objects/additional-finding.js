@@ -3,11 +3,21 @@ import { GraphQLDateTime, GraphQLJSONObject } from 'graphql-scalars'
 import { globalIdField } from 'graphql-relay'
 
 import { nodeInterface } from '../../node'
+import { domainType } from '../../domain/objects/domain'
 
 export const additionalFinding = new GraphQLObjectType({
   name: 'AdditionalFinding',
   fields: () => ({
     id: globalIdField('additionalFinding'),
+    domain: {
+      type: domainType,
+      description: 'The domain the finding belongs to.',
+      resolve: async ({ domain, domainKey }, _args, { dataSources: { domain: domainDataSource } }) => {
+        const key = domainKey ?? (typeof domain === 'string' ? domain.split('/').at(-1) : undefined)
+        if (!key) return null
+        return await domainDataSource.byKey.load(key)
+      },
+    },
     subject: {
       type: GraphQLString,
       description: 'The subject the finding is about.',

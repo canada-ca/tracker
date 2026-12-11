@@ -123,8 +123,8 @@ msgstr "`{argSet}` sur la connexion `VerifiedDomain` ne peut être inférieur à
 msgid "`{argSet}` on the `VerifiedOrganization` connection cannot be less than zero."
 msgstr "`{argSet}` sur la connexion `VerifiedOrganization` ne peut être inférieur à zéro."
 
-#: src/organization/objects/organization.js:260
-#: src/organization/queries/get-all-organization-domain-statuses.js:73
+#: src/organization/objects/organization.js:263
+#: src/organization/queries/get-all-organization-domain-statuses.js:74
 msgid "Assess"
 msgstr "Évaluez"
 
@@ -138,11 +138,11 @@ msgstr "Évaluez"
 msgid "Authentication error. Please sign in."
 msgstr "Erreur d'authentification. Veuillez vous connecter."
 
-#: src/domain/objects/domain.js:242
+#: src/domain/objects/domain.js:243
 msgid "Cannot query additional findings without permission."
 msgstr "Il n'est pas possible de demander des résultats supplémentaires sans autorisation."
 
-#: src/organization/objects/organization.js:374
+#: src/organization/objects/organization.js:377
 msgid "Cannot query affiliations on organization without admin permission or higher."
 msgstr "Impossible d'interroger les affiliations sur l'organisation sans l'autorisation de l'administrateur ou plus."
 
@@ -151,15 +151,19 @@ msgstr "Impossible d'interroger les affiliations sur l'organisation sans l'autor
 msgid "Cannot query audit logs on organization without admin permission or higher."
 msgstr "Impossible d'interroger les journaux d'audit sur l'organisation sans l'autorisation d'administrateur ou plus."
 
-#: src/domain/objects/domain.js:166
+#: src/domain/objects/domain.js:167
 msgid "Cannot query dns scan results without permission."
 msgstr "Impossible d'interroger les résultats de l'analyse DNS sans autorisation."
 
-#: src/domain/objects/domain.js:67
+#: src/domain/objects/domain.js:68
 msgid "Cannot query domain selectors without permission."
 msgstr "Impossible d'interroger les sélecteurs de domaine sans autorisation."
 
-#: src/domain/objects/domain.js:208
+#: src/organization/objects/organization.js:421
+msgid "Cannot query findings on organization without permission."
+msgstr "Impossible d'interroger les résultats de l'organisation sans autorisation."
+
+#: src/domain/objects/domain.js:209
 msgid "Cannot query web scan results without permission."
 msgstr "Impossible d'interroger les résultats de l'analyse web sans autorisation."
 
@@ -171,8 +175,8 @@ msgstr "CVE est déjà ignoré pour ce domaine."
 msgid "CVE is not ignored for this domain."
 msgstr "Le CVE n'est pas ignoré dans ce domaine."
 
-#: src/organization/objects/organization.js:262
-#: src/organization/queries/get-all-organization-domain-statuses.js:75
+#: src/organization/objects/organization.js:265
+#: src/organization/queries/get-all-organization-domain-statuses.js:76
 msgid "Deploy"
 msgstr "msgstr Déployer"
 
@@ -180,8 +184,8 @@ msgstr "msgstr Déployer"
 msgid "Email already in use."
 msgstr "Courriel déjà utilisé."
 
-#: src/organization/objects/organization.js:264
-#: src/organization/queries/get-all-organization-domain-statuses.js:77
+#: src/organization/objects/organization.js:267
+#: src/organization/queries/get-all-organization-domain-statuses.js:78
 msgid "Enforce"
 msgstr "Appliquer"
 
@@ -218,8 +222,8 @@ msgstr "Le nom d'utilisateur ou le mot de passe est incorrect. Veuillez réessay
 msgid "Invalid token, please sign in."
 msgstr "Jeton invalide, veuillez vous connecter."
 
-#: src/organization/objects/organization.js:266
-#: src/organization/queries/get-all-organization-domain-statuses.js:79
+#: src/organization/objects/organization.js:269
+#: src/organization/queries/get-all-organization-domain-statuses.js:80
 msgid "Maintain"
 msgstr "Maintenir"
 
@@ -267,7 +271,7 @@ msgstr "Le nom de l'organisation est déjà utilisé. Veuillez réessayer avec u
 msgid "Ownership check error. Unable to request domain information."
 msgstr "Erreur de vérification de la propriété. Impossible de demander des informations sur le domaine."
 
-#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:52
+#: src/additional-findings/loaders/helpers/build-findings-connection.js:53
 msgid "Passing both `first` and `last` to paginate the `AdditionalFinding` connection is not supported."
 msgstr "La transmission simultanée des paramètres `first` et `last` pour paginer la connexion `AdditionalFinding` n'est pas prise en charge."
 
@@ -463,7 +467,7 @@ msgstr "Permission refusée : Veuillez contacter l'utilisateur de l'organisation
 #~ msgstr "Permission refusée : Veuillez contacter l'utilisateur de l'organisation pour obtenir de l'aide afin de récupérer les étiquettes."
 
 #: src/domain/queries/find-domain-by-domain.js:51
-#: src/organization/objects/organization.js:211
+#: src/organization/objects/organization.js:214
 msgid "Permission Denied: Please contact organization user for help with retrieving this domain."
 msgstr "Permission refusée : Veuillez contacter l'utilisateur de l'organisation pour obtenir de l'aide pour récupérer ce domaine."
 
@@ -835,12 +839,12 @@ msgstr "Impossible de créer un domaine dans une organisation inconnue."
 msgid "Unable to create domain, organization has already claimed it."
 msgstr "Impossible de créer le domaine, l'organisation l'a déjà réclamé."
 
-#: src/domain/data-source.js:56
-#: src/domain/data-source.js:65
-#: src/domain/data-source.js:84
-#: src/domain/data-source.js:92
-#: src/domain/data-source.js:207
-#: src/domain/data-source.js:215
+#: src/domain/data-source.js:57
+#: src/domain/data-source.js:66
+#: src/domain/data-source.js:85
+#: src/domain/data-source.js:93
+#: src/domain/data-source.js:208
+#: src/domain/data-source.js:216
 msgid "Unable to create domain. Please try again."
 msgstr "Impossible de créer un domaine. Veuillez réessayer."
 
@@ -882,7 +886,7 @@ msgstr "Impossible de rejeter le message. Veuillez réessayer."
 #~ msgid "Unable to dispatch one time scan. Please try again."
 #~ msgstr "Impossible d'envoyer un scan unique. Veuillez réessayer."
 
-#: src/organization/objects/organization.js:285
+#: src/organization/objects/organization.js:288
 msgid "Unable to export organization. Please try again."
 msgstr "Impossible d'exporter l'organisation. Veuillez réessayer."
 
@@ -890,10 +894,10 @@ msgstr "Impossible d'exporter l'organisation. Veuillez réessayer."
 msgid "Unable to favourite domain, user has already favourited it."
 msgstr "Impossible de favoriser le domaine, l'utilisateur l'a déjà favorisé."
 
-#: src/domain/data-source.js:115
-#: src/domain/data-source.js:123
-#: src/domain/data-source.js:138
-#: src/domain/data-source.js:146
+#: src/domain/data-source.js:116
+#: src/domain/data-source.js:124
+#: src/domain/data-source.js:139
+#: src/domain/data-source.js:147
 msgid "Unable to favourite domain. Please try again."
 msgstr "Impossible d'accéder au domaine favori. Veuillez réessayer."
 
@@ -991,10 +995,10 @@ msgstr "Impossible de trouver l'affiliation de l'utilisateur (s). Veuillez rées
 msgid "Unable to find verified organization(s). Please try again."
 msgstr "Impossible de trouver une ou plusieurs organisations vérifiées. Veuillez réessayer."
 
-#: src/domain/data-source.js:851
-#: src/domain/data-source.js:873
-#: src/domain/data-source.js:887
-#: src/domain/data-source.js:897
+#: src/domain/data-source.js:852
+#: src/domain/data-source.js:874
+#: src/domain/data-source.js:888
+#: src/domain/data-source.js:898
 #: src/domain/mutations/ignore-cve.js:61
 msgid "Unable to ignore CVE. Please try again."
 msgstr "Impossible d'ignorer le CVE. Veuillez réessayer."
@@ -1029,9 +1033,9 @@ msgstr "Impossible de s'inviter à un org."
 msgid "Unable to leave undefined organization."
 msgstr "Impossible de quitter une organisation non définie."
 
-#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:96
-#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:153
-#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:163
+#: src/additional-findings/loaders/helpers/build-findings-connection.js:120
+#: src/additional-findings/loaders/helpers/build-findings-connection.js:177
+#: src/additional-findings/loaders/helpers/build-findings-connection.js:187
 msgid "Unable to load additional findings. Please try again."
 msgstr "Impossible de charger des résultats supplémentaires. Veuillez réessayer."
 
@@ -1179,8 +1183,8 @@ msgstr "Impossible de charger le(s) journal(s). Veuillez réessayer."
 #~ msgid "Unable to load mail summary. Please try again."
 #~ msgstr "Impossible de charger le résumé du courrier. Veuillez réessayer."
 
-#: src/organization/loaders/load-all-organization-domain-statuses.js:191
-#: src/organization/loaders/load-organization-domain-statuses.js:199
+#: src/organization/loaders/load-all-organization-domain-statuses.js:192
+#: src/organization/loaders/load-organization-domain-statuses.js:200
 msgid "Unable to load organization domain statuses. Please try again."
 msgstr "Impossible de charger les statuts des domaines d'organisation. Veuillez réessayer."
 
@@ -1357,17 +1361,17 @@ msgstr "Impossible de supprimer le domaine d'une organisation inconnue."
 msgid "Unable to remove domain. Domain is not part of organization."
 msgstr "Impossible de supprimer le domaine. Le domaine ne fait pas partie de l'organisation."
 
-#: src/domain/data-source.js:164
-#: src/domain/data-source.js:186
-#: src/domain/data-source.js:680
-#: src/domain/data-source.js:700
-#: src/domain/data-source.js:726
-#: src/domain/data-source.js:744
-#: src/domain/data-source.js:761
-#: src/domain/data-source.js:777
-#: src/domain/data-source.js:794
-#: src/domain/data-source.js:818
-#: src/domain/data-source.js:829
+#: src/domain/data-source.js:165
+#: src/domain/data-source.js:187
+#: src/domain/data-source.js:681
+#: src/domain/data-source.js:701
+#: src/domain/data-source.js:727
+#: src/domain/data-source.js:745
+#: src/domain/data-source.js:762
+#: src/domain/data-source.js:778
+#: src/domain/data-source.js:795
+#: src/domain/data-source.js:819
+#: src/domain/data-source.js:830
 #: src/domain/mutations/remove-domain.js:119
 #: src/domain/mutations/remove-domain.js:140
 #: src/domain/mutations/remove-domain.js:151
@@ -1471,8 +1475,8 @@ msgstr "Impossible de demander une invitation. Veuillez réessayer."
 msgid "Unable to reset password. Please try again."
 msgstr "Impossible de réinitialiser le mot de passe. Veuillez réessayer."
 
-#: src/domain/objects/domain.js:288
-#: src/domain/objects/domain.js:325
+#: src/domain/objects/domain.js:289
+#: src/domain/objects/domain.js:326
 msgid "Unable to retrieve DMARC report information for: {domain}"
 msgstr "Impossible de récupérer les informations du rapport DMARC pour : {domain}"
 
@@ -1546,10 +1550,10 @@ msgstr "Impossible de s'inscrire, veuillez contacter l'administrateur de l'organ
 msgid "Unable to sign up. Please try again."
 msgstr "Impossible de s'inscrire. Veuillez réessayer."
 
-#: src/domain/data-source.js:922
-#: src/domain/data-source.js:944
-#: src/domain/data-source.js:958
-#: src/domain/data-source.js:968
+#: src/domain/data-source.js:923
+#: src/domain/data-source.js:945
+#: src/domain/data-source.js:959
+#: src/domain/data-source.js:969
 #: src/domain/mutations/unignore-cve.js:61
 msgid "Unable to stop ignoring CVE. Please try again."
 msgstr "Impossible d'arrêter d'ignorer le CVE. Veuillez réessayer."
@@ -1584,8 +1588,8 @@ msgstr "Impossible de s'authentifier par deux facteurs. Veuillez réessayer."
 msgid "Unable to unfavourite domain, domain is not favourited."
 msgstr "Impossible de désactiver le domaine, le domaine n'est pas favorisé."
 
-#: src/domain/data-source.js:551
-#: src/domain/data-source.js:559
+#: src/domain/data-source.js:552
+#: src/domain/data-source.js:560
 msgid "Unable to unfavourite domain. Please try again."
 msgstr "Impossible de défavoriser le domaine. Veuillez réessayer."
 
@@ -1593,11 +1597,11 @@ msgstr "Impossible de défavoriser le domaine. Veuillez réessayer."
 msgid "Unable to unfavourite unknown domain."
 msgstr "Impossible de défavoriser un domaine inconnu."
 
-#: src/domain/data-source.js:275
+#: src/domain/data-source.js:276
 msgid "Unable to update CVD enrollment. Please try again."
 msgstr "Impossible de mettre à jour l'inscription au DCV. Veuillez réessayer."
 
-#: src/domain/data-source.js:601
+#: src/domain/data-source.js:602
 msgid "Unable to update domain edge. Please try again."
 msgstr "Impossible de mettre à jour le bord du domaine. Veuillez réessayer."
 
@@ -1611,13 +1615,13 @@ msgstr "Impossible de mettre à jour le domaine dans un org inconnu."
 msgid "Unable to update domain that does not belong to the given organization."
 msgstr "Impossible de mettre à jour un domaine qui n'appartient pas à l'organisation donnée."
 
-#: src/domain/data-source.js:234
-#: src/domain/data-source.js:254
-#: src/domain/data-source.js:285
-#: src/domain/data-source.js:582
-#: src/domain/data-source.js:611
-#: src/domain/data-source.js:637
-#: src/domain/data-source.js:645
+#: src/domain/data-source.js:235
+#: src/domain/data-source.js:255
+#: src/domain/data-source.js:286
+#: src/domain/data-source.js:583
+#: src/domain/data-source.js:612
+#: src/domain/data-source.js:638
+#: src/domain/data-source.js:646
 #: src/domain/mutations/update-cvd-enrollment.js:117
 #: src/domain/mutations/update-domain.js:140
 #: src/domain/mutations/update-domain.js:189
@@ -1629,9 +1633,9 @@ msgstr "Impossible de mettre à jour le domaine. Veuillez réessayer."
 msgid "Unable to update domains in unknown organization."
 msgstr "Impossible de mettre à jour les domaines dans une organisation inconnue."
 
-#: src/domain/data-source.js:511
-#: src/domain/data-source.js:519
-#: src/domain/data-source.js:523
+#: src/domain/data-source.js:512
+#: src/domain/data-source.js:520
+#: src/domain/data-source.js:524
 msgid "Unable to update domains. Please try again."
 msgstr "Impossible de mettre à jour les domaines. Veuillez réessayer."
 
@@ -1770,7 +1774,7 @@ msgstr "Erreur de vérification. Veuillez activer l'authentification multifactor
 msgid "Verification error. Please verify your account via email to access content."
 msgstr "Erreur de vérification. Veuillez vérifier votre compte par e-mail pour accéder au contenu."
 
-#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:45
+#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:13
 msgid "You must provide a `domainId` to retrieve a domain's additional findings."
 msgstr "Vous devez fournir un `domainId` pour récupérer les résultats supplémentaires d'un domaine."
 
@@ -1860,11 +1864,11 @@ msgstr "Vous devez fournir une valeur `first` ou `last` pour paginer correctemen
 msgid "You must provide a `first` or `last` value to properly paginate the `VerifiedOrganization` connection."
 msgstr "Vous devez fournir une valeur `first` ou `last` pour paginer correctement la connexion `VerifiedOrganization`."
 
-#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:73
+#: src/additional-findings/loaders/helpers/build-findings-connection.js:71
 msgid "You must provide a `first`, `last` or `limit` value in the range of 1-100 to properly paginate the `AdditionalFinding` connection."
 msgstr "Vous devez fournir une valeur « first », « last » ou « limit » comprise entre 1 et 100 pour paginer correctement la connexion « AdditionalFinding »."
 
-#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:62
+#: src/additional-findings/loaders/helpers/build-findings-connection.js:62
 msgid "You must provide a `first`, `last` or `limit` value to properly paginate the `AdditionalFinding` connection."
 msgstr "Vous devez fournir une valeur pour « first », « last » ou « limit » afin de paginer correctement la connexion « AdditionalFinding »."
 
@@ -1916,6 +1920,10 @@ msgstr "Vous devez fournir une valeur `year` pour accéder à la connexion `Dmar
 #~ msgid "You must provide a `year` value to access the `OrganizationSummaries` connection."
 #~ msgstr "Vous devez fournir une valeur `year` pour accéder à la connexion `OrganizationSummaries`."
 
+#: src/additional-findings/loaders/load-additional-findings-connections-by-org-id.js:11
+msgid "You must provide an `orgId` to retrieve an organization's findings."
+msgstr "Vous devez fournir un `orgId` pour récupérer les résultats d'une organisation."
+
 #: src/dns-scan/loaders/load-dns-connections-by-domain-id.js:30
 msgid "You must provide at most one pagination method (`before`, `after`, `offset`) value to properly paginate the `DNS` connection."
 msgstr "Vous devez fournir au plus une valeur de méthode de pagination (`before`, `after`, `offset`) pour paginer correctement la connexion `DNS`."
@@ -1928,7 +1936,7 @@ msgstr "Vous devez fournir au plus une valeur de méthode de pagination (`before
 msgid "You must provide at most one pagination method (`before`, `after`, `offset`) value to properly paginate the `web` connection."
 msgstr "Vous devez fournir au plus une valeur de méthode de pagination (`before`, `after`, `offset`) pour paginer correctement la connexion `web`."
 
-#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:82
+#: src/additional-findings/loaders/helpers/build-findings-connection.js:80
 msgid "You must provide at most one pagination method (`before`, `after`) value to properly paginate the `AdditionalFinding` connection."
 msgstr "Vous devez fournir au plus une valeur de méthode de pagination (`before`, `after`) pour paginer correctement la connexion `AdditionalFinding`."
 

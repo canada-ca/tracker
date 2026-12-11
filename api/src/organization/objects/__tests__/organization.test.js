@@ -8,6 +8,7 @@ import { Acronym, Slug } from '../../../scalars'
 import { domainConnection } from '../../../domain/objects'
 import { affiliationConnection } from '../../../affiliation/objects'
 import { organizationType, organizationSummaryType } from '../../objects'
+import { additionalFindingConnection } from '../../../additional-findings/objects/additional-finding-connection'
 
 describe('given the organization object', () => {
   let i18n
@@ -89,6 +90,15 @@ describe('given the organization object', () => {
 
       expect(demoType).toHaveProperty('domains')
       expect(demoType.domains.type).toMatchObject(domainConnection.connectionType)
+    })
+    it('has a findings field', () => {
+      const demoType = organizationType.getFields()
+
+      expect(demoType).toHaveProperty('findings')
+      expect(demoType.findings.type).toMatchObject(additionalFindingConnection.connectionType)
+      expect(demoType.findings.args.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(['orderBy', 'search', 'filters', 'limit', 'first', 'after', 'last', 'before']),
+      )
     })
     it('has an affiliations field', () => {
       const demoType = organizationType.getFields()
@@ -249,6 +259,82 @@ describe('given the organization object', () => {
             },
           ),
         ).resolves.toEqual(expectedResult)
+      })
+    })
+    describe('testing the findings resolver', () => {
+      const expectedResult = {
+        edges: [],
+        totalCount: 0,
+        pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+      }
+
+      const buildContext = ({ permission, getConnectionsByOrgId = jest.fn().mockResolvedValue(expectedResult) }) => ({
+        i18n: setupI18n({
+          locale: 'en',
+          localeData: { en: { plurals: {} }, fr: { plurals: {} } },
+          locales: ['en', 'fr'],
+          messages: { en: englishMessages.messages, fr: frenchMessages.messages },
+        }),
+        userKey: '1',
+        auth: { userRequired: jest.fn().mockResolvedValue({ _key: '1' }) },
+        dataSources: {
+          auth: { permissionByOrgId: { load: jest.fn().mockResolvedValue(permission) } },
+          additionalFindings: { getConnectionsByOrgId },
+        },
+      })
+
+      it.each(['user', 'admin', 'owner', 'super_admin'])(
+        'returns the connection and passes the permission through for %s',
+        async (permission) => {
+          const demoType = organizationType.getFields()
+          const context = buildContext({ permission })
+          const args = { first: 5, search: 'sub%', filters: { confidence: ['confirmed'] } }
+
+          await expect(demoType.findings.resolve({ _id: 'organizations/1' }, args, context)).resolves.toEqual(
+            expectedResult,
+          )
+          expect(context.auth.userRequired).toHaveBeenCalled()
+          expect(context.dataSources.additionalFindings.getConnectionsByOrgId).toHaveBeenCalledWith({
+            orgId: 'organizations/1',
+            permission,
+            ...args,
+          })
+        },
+      )
+
+      it.each([null, undefined, 'pending'])(
+        'throws without calling the loader when permission is %s',
+        async (permission) => {
+          const consoleOutput = []
+          const originalWarn = console.warn
+          console.warn = (output) => consoleOutput.push(output)
+          const demoType = organizationType.getFields()
+          const context = buildContext({ permission })
+
+          try {
+            await expect(demoType.findings.resolve({ _id: 'organizations/1' }, { first: 5 }, context)).rejects.toEqual(
+              new Error('Cannot query findings on organization without permission.'),
+            )
+          } finally {
+            console.warn = originalWarn
+          }
+
+          expect(context.dataSources.additionalFindings.getConnectionsByOrgId).not.toHaveBeenCalled()
+          expect(consoleOutput).toEqual([
+            'User: 1 attempted to access findings for organization: organizations/1, but does not have permission.',
+          ])
+        },
+      )
+
+      it('requires a logged in user', async () => {
+        const demoType = organizationType.getFields()
+        const context = buildContext({ permission: 'user' })
+        context.auth.userRequired = jest.fn().mockRejectedValue(new Error('Authentication error. Please sign in.'))
+
+        await expect(demoType.findings.resolve({ _id: 'organizations/1' }, { first: 5 }, context)).rejects.toEqual(
+          new Error('Authentication error. Please sign in.'),
+        )
+        expect(context.dataSources.auth.permissionByOrgId.load).not.toHaveBeenCalled()
       })
     })
     describe('testing the affiliations resolver', () => {
