@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react'
-import { t } from "@lingui/core/macro"
-import { Trans } from "@lingui/react/macro"
-import { Box, Flex, Text, useDisclosure } from '@chakra-ui/react'
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
+import { Box, Flex, Text, useDisclosure, Button } from '@chakra-ui/react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { array, bool, string } from 'prop-types'
 
@@ -17,14 +17,16 @@ import {
   PAGINATED_ORG_DOMAINS as FORWARD,
   GET_ORGANIZATION_DOMAINS_STATUSES_CSV,
   MY_TRACKER_DOMAINS,
+  IS_USER_SUPER_ADMIN,
 } from '../graphql/queries'
 import { SearchBox } from '../components/SearchBox'
-import { useLazyQuery } from '@apollo/client'
+import { useLazyQuery, useQuery } from '@apollo/client'
 import { ExportButton } from '../components/ExportButton'
 import { DomainListFilters } from '../domains/DomainListFilters'
 import { FilterList } from '../domains/FilterList'
 import { domainSearchTip } from '../domains/DomainsPage'
 import useSearchParam from '../utilities/useSearchParam'
+import { pqcEnabled } from '../utilities/featureFlags'
 
 export function OrganizationDomains({
   orgSlug,
@@ -41,7 +43,13 @@ export function OrganizationDomains({
 
   const { searchValue: filters, setSearchParams: setFilters } = useSearchParam({
     name: 'domain-filters',
-    defaultValue: [{ filterCategory: 'HTTPS_STATUS', comparison: 'NOT_EQUAL', filterValue: 'INFO' }],
+    defaultValue: [
+      {
+        filterCategory: 'HTTPS_STATUS',
+        comparison: 'NOT_EQUAL',
+        filterValue: 'INFO',
+      },
+    ],
   })
 
   const memoizedSetDebouncedSearchTermCallback = useCallback(() => {
@@ -84,13 +92,16 @@ export function OrganizationDomains({
     errorPolicy: 'ignore',
   })
 
-  const [getOrgDomainStatuses, { loading: orgDomainStatusesLoading, _error, _data }] = useLazyQuery(
+  const [getOrgDomainStatuses, { loading: orgDomainStatusesLoading }] = useLazyQuery(
     GET_ORGANIZATION_DOMAINS_STATUSES_CSV,
     {
       variables: { orgSlug, filters },
       fetchPolicy: 'no-cache',
     },
   )
+
+  const { data: superAdminData } = useQuery(IS_USER_SUPER_ADMIN)
+  const isSuperAdmin = Boolean(superAdminData?.isUserSuperAdmin)
 
   const { isOpen, onToggle } = useDisclosure()
 
@@ -118,9 +129,23 @@ export function OrganizationDomains({
     { value: `WILDCARD_ENTRY`, text: t`Wildcard Entry` },
     { value: `SCAN_PENDING`, text: t`Scan Pending` },
     { value: `ARCHIVED`, text: t`Archived` },
-    { value: `CVE_DETECTED`, text: t`SPIN Top 25` },
     { value: 'CVD_ENROLLED', text: t`CVD Enrolled` },
     { value: 'CVD_DENY', text: t`CVD Denied` },
+    ...(isSuperAdmin
+      ? [
+          { value: 'PHP_VULNERABLE', text: t`PHP: vulnerable` },
+          { value: 'PHP_UNKNOWN_VERSION', text: t`PHP: unknown version` },
+          { value: 'PHP_NOT_AFFECTED', text: t`PHP: not affected` },
+        ]
+      : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
+    { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
+    ...(pqcEnabled
+      ? [
+          { value: 'PQC_READY', text: t`PQC: ready` },
+          { value: 'PQC_PARTIAL', text: t`PQC: partial` },
+          { value: 'PQC_NOT_READY', text: t`PQC: not ready` },
+        ]
+      : []),
   ]
 
   const assetStateOptions = [
@@ -133,7 +158,7 @@ export function OrganizationDomains({
 
   const guidanceTagOptions = negativeFindings?.map(({ tagId, tagName }) => {
     const getTagCategoryFromId = (id) => {
-      return id.split(/[0-9]/)[0].toUpperCase();
+      return id.split(/[0-9]/)[0].toUpperCase()
     }
     return { value: tagId, text: `${getTagCategoryFromId(tagId)}: ${tagName}` }
   })
@@ -180,8 +205,11 @@ export function OrganizationDomains({
             wildcardEntry,
             webScanPending,
             userHasPermission,
-            cveDetected,
             cvdEnrollment,
+            poweredByPHP,
+            phpResult,
+            poweredByDotnet,
+            pqcReadiness,
           },
           index,
         ) => (
@@ -201,8 +229,12 @@ export function OrganizationDomains({
               wildcardEntry={wildcardEntry}
               webScanPending={webScanPending}
               userHasPermission={userHasPermission}
-              cveDetected={cveDetected}
               cvdEnrollment={cvdEnrollment}
+              poweredByPHP={poweredByPHP}
+              phpResult={phpResult}
+              poweredByDotnet={poweredByDotnet}
+              pqcReadiness={pqcEnabled ? pqcReadiness : null}
+              isSuperAdmin={isSuperAdmin}
               mb="3"
             />
           </ErrorBoundary>
@@ -263,7 +295,6 @@ export function OrganizationDomains({
         />
         <InfoBox title={t`WILDCARD ENTRY`} info={t`Tag used to show domains resolve to a wildcard entry.`} />
         <InfoBox title={t`SCAN PENDING`} info={t`Tag used to show domains that have a pending web scan.`} />
-        <InfoBox title={t`SPIN Top 25`} info={t`SPIN Top 25 vulnerability detected in additional findings.`} />
         <InfoBox title={t`Approved`} info={t`An asset confirmed to belong to the organization.`} />
         <InfoBox
           title={t`Dependency`}
@@ -304,18 +335,52 @@ export function OrganizationDomains({
       />
 
       {orgSlug !== 'my-tracker' && (
-        <Flex align="center" mb="2">
-          <Text mr="2" fontWeight="bold" fontSize="lg">
-            <Trans>Filters:</Trans>
-          </Text>
-          <FilterList
-            filters={filters}
-            setFilters={setFilters}
-            resetToFirstPage={resetToFirstPage}
-            filterTagOptions={filterTagOptions}
-            guidanceTagOptions={guidanceTagOptions}
-          />
-        </Flex>
+        <Box>
+          <Flex gap="2" flexWrap="wrap" mb="2">
+            {isSuperAdmin ? (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'PHP_VULNERABLE' }])
+                  resetToFirstPage()
+                }}
+              >
+                <Trans>Filter By PHP: vulnerable</Trans>
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_PHP' }])
+                  resetToFirstPage()
+                }}
+              >
+                <Trans>Filter By PHP</Trans>
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              onClick={() => {
+                setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_DOTNET' }])
+                resetToFirstPage()
+              }}
+            >
+              <Trans>Filter By .NET</Trans>
+            </Button>
+          </Flex>
+          <Flex align="center" mb="2">
+            <Text mr="2" fontWeight="bold" fontSize="lg">
+              <Trans>Filters:</Trans>
+            </Text>
+            <FilterList
+              filters={filters}
+              setFilters={setFilters}
+              resetToFirstPage={resetToFirstPage}
+              filterTagOptions={filterTagOptions}
+              guidanceTagOptions={guidanceTagOptions}
+            />
+          </Flex>
+        </Box>
       )}
 
       {domainList}

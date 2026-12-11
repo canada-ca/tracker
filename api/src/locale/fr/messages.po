@@ -123,8 +123,8 @@ msgstr "`{argSet}` sur la connexion `VerifiedDomain` ne peut être inférieur à
 msgid "`{argSet}` on the `VerifiedOrganization` connection cannot be less than zero."
 msgstr "`{argSet}` sur la connexion `VerifiedOrganization` ne peut être inférieur à zéro."
 
-#: src/organization/objects/organization.js:246
-#: src/organization/queries/get-all-organization-domain-statuses.js:69
+#: src/organization/objects/organization.js:260
+#: src/organization/queries/get-all-organization-domain-statuses.js:73
 msgid "Assess"
 msgstr "Évaluez"
 
@@ -138,11 +138,11 @@ msgstr "Évaluez"
 msgid "Authentication error. Please sign in."
 msgstr "Erreur d'authentification. Veuillez vous connecter."
 
-#: src/domain/objects/domain.js:229
+#: src/domain/objects/domain.js:242
 msgid "Cannot query additional findings without permission."
 msgstr "Il n'est pas possible de demander des résultats supplémentaires sans autorisation."
 
-#: src/organization/objects/organization.js:364
+#: src/organization/objects/organization.js:374
 msgid "Cannot query affiliations on organization without admin permission or higher."
 msgstr "Impossible d'interroger les affiliations sur l'organisation sans l'autorisation de l'administrateur ou plus."
 
@@ -151,15 +151,15 @@ msgstr "Impossible d'interroger les affiliations sur l'organisation sans l'autor
 msgid "Cannot query audit logs on organization without admin permission or higher."
 msgstr "Impossible d'interroger les journaux d'audit sur l'organisation sans l'autorisation d'administrateur ou plus."
 
-#: src/domain/objects/domain.js:164
+#: src/domain/objects/domain.js:166
 msgid "Cannot query dns scan results without permission."
 msgstr "Impossible d'interroger les résultats de l'analyse DNS sans autorisation."
 
-#: src/domain/objects/domain.js:65
+#: src/domain/objects/domain.js:67
 msgid "Cannot query domain selectors without permission."
 msgstr "Impossible d'interroger les sélecteurs de domaine sans autorisation."
 
-#: src/domain/objects/domain.js:206
+#: src/domain/objects/domain.js:208
 msgid "Cannot query web scan results without permission."
 msgstr "Impossible d'interroger les résultats de l'analyse web sans autorisation."
 
@@ -171,17 +171,17 @@ msgstr "CVE est déjà ignoré pour ce domaine."
 msgid "CVE is not ignored for this domain."
 msgstr "Le CVE n'est pas ignoré dans ce domaine."
 
-#: src/organization/objects/organization.js:248
-#: src/organization/queries/get-all-organization-domain-statuses.js:71
+#: src/organization/objects/organization.js:262
+#: src/organization/queries/get-all-organization-domain-statuses.js:75
 msgid "Deploy"
 msgstr "msgstr Déployer"
 
-#: src/user/mutations/sign-up.js:111
+#: src/user/mutations/sign-up.js:101
 msgid "Email already in use."
 msgstr "Courriel déjà utilisé."
 
-#: src/organization/objects/organization.js:250
-#: src/organization/queries/get-all-organization-domain-statuses.js:73
+#: src/organization/objects/organization.js:264
+#: src/organization/queries/get-all-organization-domain-statuses.js:77
 msgid "Enforce"
 msgstr "Appliquer"
 
@@ -190,7 +190,7 @@ msgstr "Appliquer"
 msgid "Error while requesting scan. Please try again."
 msgstr "Erreur lors de la demande d'analyse. Veuillez réessayer."
 
-#: src/user/mutations/send-password-reset.js:61
+#: src/user/mutations/send-password-reset.js:62
 msgid "If an account with this username is found, a password reset link will be found in your inbox."
 msgstr "Si un compte avec ce nom d'utilisateur est trouvé, un lien de réinitialisation du mot de passe se trouvera dans votre boîte de réception."
 
@@ -204,7 +204,8 @@ msgstr "Si un compte avec ce nom d'utilisateur est trouvé, un lien de réinitia
 msgid "Incorrect TFA code. Please sign in again."
 msgstr "Code TFA incorrect. Veuillez vous reconnecter."
 
-#: src/user/mutations/reset-password.js:61
+#: src/user/mutations/reset-password.js:60
+#: src/user/mutations/reset-password.js:84
 msgid "Incorrect token value. Please request a new email."
 msgstr "La valeur du jeton est incorrecte. Veuillez demander un nouvel e-mail."
 
@@ -217,8 +218,8 @@ msgstr "Le nom d'utilisateur ou le mot de passe est incorrect. Veuillez réessay
 msgid "Invalid token, please sign in."
 msgstr "Jeton invalide, veuillez vous connecter."
 
-#: src/organization/objects/organization.js:252
-#: src/organization/queries/get-all-organization-domain-statuses.js:75
+#: src/organization/objects/organization.js:266
+#: src/organization/queries/get-all-organization-domain-statuses.js:79
 msgid "Maintain"
 msgstr "Maintenir"
 
@@ -226,9 +227,13 @@ msgstr "Maintenir"
 msgid "Message dismissed successfully"
 msgstr "Message rejeté avec succès"
 
-#: src/user/mutations/reset-password.js:88
+#: src/user/mutations/reset-password.js:96
 msgid "New passwords do not match."
 msgstr "Les nouveaux mots de passe ne correspondent pas."
+
+#: src/domain/mutations/update-cvd-enrollment.js:65
+msgid "No CVD enrollment fields were provided to update."
+msgstr "Aucun champ d'inscription DCV n'a été fourni pour la mise à jour."
 
 #: src/organization/queries/find-organization-by-slug.js:42
 #: src/user/queries/find-my-tracker.js:29
@@ -261,6 +266,10 @@ msgstr "Le nom de l'organisation est déjà utilisé. Veuillez réessayer avec u
 #: src/auth/checks/check-domain-ownership.js:74
 msgid "Ownership check error. Unable to request domain information."
 msgstr "Erreur de vérification de la propriété. Impossible de demander des informations sur le domaine."
+
+#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:52
+msgid "Passing both `first` and `last` to paginate the `AdditionalFinding` connection is not supported."
+msgstr "La transmission simultanée des paramètres `first` et `last` pour paginer la connexion `AdditionalFinding` n'est pas prise en charge."
 
 #: src/affiliation/loaders/load-affiliation-connections-by-org-id.js:89
 #: src/affiliation/loaders/load-affiliation-connections-by-user-id.js:170
@@ -349,12 +358,12 @@ msgstr "Passer à la fois `first` et `last` pour paginer la connexion `VerifiedD
 msgid "Passing both `first` and `last` to paginate the `VerifiedOrganization` connection is not supported."
 msgstr "Passer à la fois `first` et `last` pour paginer la connexion `VerifiedOrganization` n'est pas supporté."
 
-#: src/user/mutations/reset-password.js:100
-#: src/user/mutations/sign-up.js:89
+#: src/user/mutations/reset-password.js:108
+#: src/user/mutations/sign-up.js:79
 msgid "Password does not meet requirements."
 msgstr "Le mot de passe ne répond pas aux exigences."
 
-#: src/user/mutations/reset-password.js:140
+#: src/user/mutations/reset-password.js:148
 msgid "Password was successfully reset."
 msgstr "Le mot de passe a été réinitialisé avec succès."
 
@@ -362,7 +371,7 @@ msgstr "Le mot de passe a été réinitialisé avec succès."
 msgid "Password was successfully updated."
 msgstr "Le mot de passe a été mis à jour avec succès."
 
-#: src/user/mutations/sign-up.js:99
+#: src/user/mutations/sign-up.js:89
 msgid "Passwords do not match."
 msgstr "Les mots de passe ne correspondent pas."
 
@@ -380,7 +389,7 @@ msgstr "Erreur de vérification des permissions. Impossible de demander des info
 msgid "Permission Denied: Could not retrieve specified organization."
 msgstr "Permission refusée : Impossible de récupérer l'organisation spécifiée."
 
-#: src/user/mutations/update-user-profile.js:109
+#: src/user/mutations/update-user-profile.js:111
 msgid "Permission Denied: Multi-factor authentication is required for admin accounts"
 msgstr "Permission refusée : L'authentification multifactorielle est requise pour les comptes admin."
 
@@ -433,7 +442,7 @@ msgstr "Permission refusée : Veuillez contacter l'administrateur de l'organisat
 #~ msgid "Permission Denied: Please contact organization admin for help with updating user roles."
 #~ msgstr "Permission refusée : Veuillez contacter l'administrateur de l'organisation pour obtenir de l'aide sur la mise à jour des rôles des utilisateurs."
 
-#: src/affiliation/mutations/invite-user-to-org.js:96
+#: src/affiliation/mutations/invite-user-to-org.js:97
 msgid "Permission Denied: Please contact organization admin for help with user invitations."
 msgstr "Permission refusée : Veuillez contacter l'administrateur de l'organisation pour obtenir de l'aide concernant les invitations d'utilisateurs."
 
@@ -454,7 +463,7 @@ msgstr "Permission refusée : Veuillez contacter l'utilisateur de l'organisation
 #~ msgstr "Permission refusée : Veuillez contacter l'utilisateur de l'organisation pour obtenir de l'aide afin de récupérer les étiquettes."
 
 #: src/domain/queries/find-domain-by-domain.js:51
-#: src/organization/objects/organization.js:201
+#: src/organization/objects/organization.js:211
 msgid "Permission Denied: Please contact organization user for help with retrieving this domain."
 msgstr "Permission refusée : Veuillez contacter l'utilisateur de l'organisation pour obtenir de l'aide pour récupérer ce domaine."
 
@@ -463,7 +472,9 @@ msgstr "Permission refusée : Veuillez contacter l'utilisateur de l'organisation
 msgid "Permission Denied: Please contact organization user for help with scanning this domain."
 msgstr "Permission refusée : Veuillez contacter l'utilisateur de l'organisation pour obtenir de l'aide sur l'analyse de ce domaine."
 
-#: src/domain/mutations/update-domain.js:134
+#: src/domain/mutations/update-cvd-enrollment.js:104
+#: src/domain/mutations/update-cvd-enrollment.js:139
+#: src/domain/mutations/update-domain.js:127
 msgid "Permission Denied: Please contact organization user for help with updating this domain."
 msgstr "Autorisation refusée : Veuillez contacter l'utilisateur de l'organisation pour obtenir de l'aide sur la mise à jour de ce domaine."
 
@@ -471,7 +482,7 @@ msgstr "Autorisation refusée : Veuillez contacter l'utilisateur de l'organisati
 msgid "Permission Denied: Please contact super admin for help with archiving organization."
 msgstr "Permission refusée : Veuillez contacter le super administrateur pour obtenir de l'aide sur l'organisation de l'archivage."
 
-#: src/domain/mutations/create-domain.js:153
+#: src/domain/mutations/create-domain.js:144
 msgid "Permission Denied: Please contact super admin for help with creating domain."
 msgstr "Permission refusée : Veuillez contacter le super admin pour obtenir de l'aide pour créer le domaine."
 
@@ -488,7 +499,7 @@ msgstr "Permission refusée : Veuillez contacter le super administrateur pour qu
 #~ msgid "Permission Denied: Please contact super admin for help with scanning this domain."
 #~ msgstr "Permission refusée : Veuillez contacter le super administrateur pour obtenir de l'aide sur l'analyse de ce domaine."
 
-#: src/domain/mutations/update-domain.js:178
+#: src/domain/mutations/update-domain.js:163
 msgid "Permission Denied: Please contact super admin for help with updating domain."
 msgstr "Permission refusée : Veuillez contacter le super admin pour obtenir de l'aide pour mettre à jour le domaine."
 
@@ -496,7 +507,7 @@ msgstr "Permission refusée : Veuillez contacter le super admin pour obtenir de 
 msgid "Permission Denied: Please contact super admin for help with updating tag."
 msgstr "Autorisation refusée : veuillez contacter l'administrateur principal pour obtenir de l'aide concernant la mise à jour de la balise."
 
-#: src/affiliation/mutations/invite-user-to-org.js:109
+#: src/affiliation/mutations/invite-user-to-org.js:110
 msgid "Permission Denied: Please contact super admin for help with user invitations."
 msgstr "Accès refusé : veuillez contacter l'administrateur principal pour obtenir de l'aide concernant les invitations d'utilisateurs."
 
@@ -536,7 +547,7 @@ msgstr "Le numéro de téléphone a été configuré avec succès, vous recevrez
 #~ msgid "Please provide a comment when adding an outside domain."
 #~ msgstr "Veuillez fournir un commentaire lorsque vous ajoutez un domaine externe."
 
-#: src/user/mutations/update-user-profile.js:188
+#: src/user/mutations/update-user-profile.js:190
 msgid "Profile successfully updated."
 msgstr "Le profil a été mis à jour avec succès."
 
@@ -657,11 +668,11 @@ msgstr "L'analyse de découverte du sous-domaine a été effectuée avec succès
 #~ msgid "Successfully email verified account, and set TFA send method to email."
 #~ msgstr "Réussir à envoyer un email au compte vérifié, et définir la méthode d'envoi de la TFA sur email."
 
-#: src/user/mutations/verify-account.js:143
+#: src/user/mutations/verify-account.js:144
 msgid "Successfully email verified account."
 msgstr "Envoi d'un courriel à un compte vérifié."
 
-#: src/affiliation/mutations/invite-user-to-org.js:244
+#: src/affiliation/mutations/invite-user-to-org.js:245
 msgid "Successfully invited user to organization, and sent notification email."
 msgstr "L'utilisateur a été invité avec succès à l'organisation et l'email de notification a été envoyé."
 
@@ -699,11 +710,11 @@ msgstr "A réussi à supprimer l'organisation : {0}."
 msgid "Successfully removed user from organization."
 msgstr "L'utilisateur a été retiré de l'organisation avec succès."
 
-#: src/affiliation/mutations/request-org-affiliation.js:189
+#: src/affiliation/mutations/request-org-affiliation.js:190
 msgid "Successfully requested invite to organization, and sent notification email."
 msgstr "La demande d'invitation à l'organisation a été effectuée avec succès et un courriel de notification a été envoyé."
 
-#: src/affiliation/mutations/invite-user-to-org.js:164
+#: src/affiliation/mutations/invite-user-to-org.js:165
 msgid "Successfully sent invitation to service, and organization email."
 msgstr "Envoi réussi de l'invitation au service, et de l'email de l'organisation."
 
@@ -820,7 +831,7 @@ msgstr "Impossible de confirmer l'achèvement de la visite. Veuillez réessayer.
 msgid "Unable to create domain in unknown organization."
 msgstr "Impossible de créer un domaine dans une organisation inconnue."
 
-#: src/domain/mutations/create-domain.js:191
+#: src/domain/mutations/create-domain.js:182
 msgid "Unable to create domain, organization has already claimed it."
 msgstr "Impossible de créer le domaine, l'organisation l'a déjà réclamé."
 
@@ -871,7 +882,7 @@ msgstr "Impossible de rejeter le message. Veuillez réessayer."
 #~ msgid "Unable to dispatch one time scan. Please try again."
 #~ msgstr "Impossible d'envoyer un scan unique. Veuillez réessayer."
 
-#: src/organization/objects/organization.js:271
+#: src/organization/objects/organization.js:285
 msgid "Unable to export organization. Please try again."
 msgstr "Impossible d'exporter l'organisation. Veuillez réessayer."
 
@@ -980,32 +991,32 @@ msgstr "Impossible de trouver l'affiliation de l'utilisateur (s). Veuillez rées
 msgid "Unable to find verified organization(s). Please try again."
 msgstr "Impossible de trouver une ou plusieurs organisations vérifiées. Veuillez réessayer."
 
-#: src/domain/data-source.js:764
-#: src/domain/data-source.js:786
-#: src/domain/data-source.js:800
-#: src/domain/data-source.js:810
+#: src/domain/data-source.js:851
+#: src/domain/data-source.js:873
+#: src/domain/data-source.js:887
+#: src/domain/data-source.js:897
 #: src/domain/mutations/ignore-cve.js:61
 msgid "Unable to ignore CVE. Please try again."
 msgstr "Impossible d'ignorer le CVE. Veuillez réessayer."
 
-#: src/affiliation/mutations/invite-user-to-org.js:121
-#: src/affiliation/mutations/invite-user-to-org.js:179
+#: src/affiliation/mutations/invite-user-to-org.js:122
+#: src/affiliation/mutations/invite-user-to-org.js:180
 msgid "Unable to invite user to organization. Please try again."
 msgstr "Impossible d'inviter un utilisateur dans une organisation. Veuillez réessayer."
 
-#: src/affiliation/mutations/invite-user-to-org.js:191
+#: src/affiliation/mutations/invite-user-to-org.js:192
 msgid "Unable to invite user to organization. User is already affiliated with organization."
 msgstr "Impossible d'inviter un utilisateur dans une organisation. L'utilisateur est déjà affilié à l'organisation."
 
-#: src/affiliation/mutations/invite-user-to-org.js:81
+#: src/affiliation/mutations/invite-user-to-org.js:82
 msgid "Unable to invite user to unknown organization."
 msgstr "Impossible d'inviter un utilisateur à une organisation inconnue."
 
-#: src/affiliation/mutations/invite-user-to-org.js:212
+#: src/affiliation/mutations/invite-user-to-org.js:213
 msgid "Unable to invite user. Please try again."
 msgstr "Impossible d'inviter un utilisateur. Veuillez réessayer."
 
-#: src/affiliation/mutations/invite-user-to-org.js:67
+#: src/affiliation/mutations/invite-user-to-org.js:68
 msgid "Unable to invite yourself to an org."
 msgstr "Impossible de s'inviter à un org."
 
@@ -1018,8 +1029,9 @@ msgstr "Impossible de s'inviter à un org."
 msgid "Unable to leave undefined organization."
 msgstr "Impossible de quitter une organisation non définie."
 
-#: src/additional-findings/loaders/load-additional-findings-by-domain-id.js:24
-#: src/additional-findings/loaders/load-additional-findings-by-domain-id.js:34
+#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:96
+#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:153
+#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:163
 msgid "Unable to load additional findings. Please try again."
 msgstr "Impossible de charger des résultats supplémentaires. Veuillez réessayer."
 
@@ -1041,8 +1053,8 @@ msgstr "Impossible de charger le(s) tag(s) d'orientation des agrégats. Veuillez
 #~ msgid "Unable to load all organization domain statuses. Please try again."
 #~ msgstr "Impossible de charger tous les statuts de domaine d'organisation. Veuillez réessayer."
 
-#: src/summaries/loaders/load-chart-summaries-by-period.js:56
-#: src/summaries/loaders/load-chart-summaries-by-period.js:66
+#: src/summaries/loaders/load-chart-summaries-by-period.js:58
+#: src/summaries/loaders/load-chart-summaries-by-period.js:68
 msgid "Unable to load chart summary data. Please try again."
 msgstr "Impossible de charger les données du résumé du graphique. Veuillez réessayer."
 
@@ -1167,9 +1179,8 @@ msgstr "Impossible de charger le(s) journal(s). Veuillez réessayer."
 #~ msgid "Unable to load mail summary. Please try again."
 #~ msgstr "Impossible de charger le résumé du courrier. Veuillez réessayer."
 
-#: src/additional-findings/loaders/load-top-25-reports.js:29
-#: src/organization/loaders/load-all-organization-domain-statuses.js:164
-#: src/organization/loaders/load-organization-domain-statuses.js:172
+#: src/organization/loaders/load-all-organization-domain-statuses.js:191
+#: src/organization/loaders/load-organization-domain-statuses.js:199
 msgid "Unable to load organization domain statuses. Please try again."
 msgstr "Impossible de charger les statuts des domaines d'organisation. Veuillez réessayer."
 
@@ -1178,8 +1189,8 @@ msgstr "Impossible de charger les statuts des domaines d'organisation. Veuillez 
 msgid "Unable to load organization names. Please try again."
 msgstr "Impossible de charger les noms des organisations. Veuillez réessayer."
 
-#: src/organization/loaders/load-organization-summaries-by-period.js:50
-#: src/organization/loaders/load-organization-summaries-by-period.js:60
+#: src/organization/loaders/load-organization-summaries-by-period.js:52
+#: src/organization/loaders/load-organization-summaries-by-period.js:62
 msgid "Unable to load organization summary data. Please try again."
 msgstr "Impossible de charger les données de synthèse de l'organisation. Veuillez réessayer."
 
@@ -1348,15 +1359,15 @@ msgstr "Impossible de supprimer le domaine. Le domaine ne fait pas partie de l'o
 
 #: src/domain/data-source.js:164
 #: src/domain/data-source.js:186
-#: src/domain/data-source.js:593
-#: src/domain/data-source.js:613
-#: src/domain/data-source.js:639
-#: src/domain/data-source.js:657
-#: src/domain/data-source.js:674
-#: src/domain/data-source.js:690
-#: src/domain/data-source.js:707
-#: src/domain/data-source.js:731
-#: src/domain/data-source.js:742
+#: src/domain/data-source.js:680
+#: src/domain/data-source.js:700
+#: src/domain/data-source.js:726
+#: src/domain/data-source.js:744
+#: src/domain/data-source.js:761
+#: src/domain/data-source.js:777
+#: src/domain/data-source.js:794
+#: src/domain/data-source.js:818
+#: src/domain/data-source.js:829
 #: src/domain/mutations/remove-domain.js:119
 #: src/domain/mutations/remove-domain.js:140
 #: src/domain/mutations/remove-domain.js:151
@@ -1431,22 +1442,22 @@ msgstr "Impossible de demander un scan de découverte de sous-domaine sur un dom
 msgid "Unable to request a subdomain discovery scan on an unknown domain."
 msgstr "Impossible de demander une analyse de découverte de sous-domaine sur un domaine inconnu."
 
-#: src/affiliation/mutations/request-org-affiliation.js:90
+#: src/affiliation/mutations/request-org-affiliation.js:91
 msgid "Unable to request invite to organization with which you are already affiliated."
 msgstr "Impossible de demander une invitation à une organisation à laquelle vous êtes déjà affilié."
 
-#: src/affiliation/mutations/request-org-affiliation.js:80
+#: src/affiliation/mutations/request-org-affiliation.js:81
 msgid "Unable to request invite to organization with which you have already requested to join."
 msgstr "Impossible de demander une invitation à une organisation à laquelle vous avez déjà demandé à adhérer."
 
-#: src/affiliation/mutations/request-org-affiliation.js:56
+#: src/affiliation/mutations/request-org-affiliation.js:57
 msgid "Unable to request invite to unknown organization."
 msgstr "Impossible de demander une invitation à une organisation inconnue."
 
-#: src/affiliation/mutations/request-org-affiliation.js:68
-#: src/affiliation/mutations/request-org-affiliation.js:108
-#: src/affiliation/mutations/request-org-affiliation.js:125
-#: src/affiliation/mutations/request-org-affiliation.js:139
+#: src/affiliation/mutations/request-org-affiliation.js:69
+#: src/affiliation/mutations/request-org-affiliation.js:109
+#: src/affiliation/mutations/request-org-affiliation.js:126
+#: src/affiliation/mutations/request-org-affiliation.js:140
 msgid "Unable to request invite. Please try again."
 msgstr "Impossible de demander une invitation. Veuillez réessayer."
 
@@ -1454,14 +1465,14 @@ msgstr "Impossible de demander une invitation. Veuillez réessayer."
 #~ msgid "Unable to reset password. Please request a new email."
 #~ msgstr "Impossible de réinitialiser le mot de passe. Veuillez demander un nouvel e-mail."
 
-#: src/user/mutations/reset-password.js:76
-#: src/user/mutations/reset-password.js:125
+#: src/user/mutations/reset-password.js:75
 #: src/user/mutations/reset-password.js:133
+#: src/user/mutations/reset-password.js:141
 msgid "Unable to reset password. Please try again."
 msgstr "Impossible de réinitialiser le mot de passe. Veuillez réessayer."
 
-#: src/domain/objects/domain.js:274
-#: src/domain/objects/domain.js:309
+#: src/domain/objects/domain.js:288
+#: src/domain/objects/domain.js:325
 msgid "Unable to retrieve DMARC report information for: {domain}"
 msgstr "Impossible de récupérer les informations du rapport DMARC pour : {domain}"
 
@@ -1500,7 +1511,7 @@ msgstr "Impossible d'envoyer l'email de réinitialisation du mot de passe. Veuil
 #~ msgstr "Impossible d'envoyer le message d'authentification à deux facteurs. Veuillez réessayer."
 
 #: src/notify/notify-send-updated-username-email.js:18
-#: src/user/mutations/verify-account.js:102
+#: src/user/mutations/verify-account.js:103
 msgid "Unable to send updated username email. Please try again."
 msgstr "Impossible d'envoyer l'email de mise à jour du nom d'utilisateur. Veuillez réessayer."
 
@@ -1523,22 +1534,22 @@ msgstr "Impossible de définir le numéro de téléphone, veuillez réessayer."
 msgid "Unable to sign in, please try again."
 msgstr "Impossible de se connecter, veuillez réessayer."
 
-#: src/user/mutations/sign-up.js:197
-#: src/user/mutations/sign-up.js:208
+#: src/user/mutations/sign-up.js:187
+#: src/user/mutations/sign-up.js:198
 msgid "Unable to sign up, please contact org admin for a new invite."
 msgstr "Impossible de s'inscrire, veuillez contacter l'administrateur de l'organisation pour obtenir une nouvelle invitation."
 
-#: src/user/mutations/sign-up.js:168
-#: src/user/mutations/sign-up.js:177
-#: src/user/mutations/sign-up.js:229
-#: src/user/mutations/sign-up.js:238
+#: src/user/mutations/sign-up.js:158
+#: src/user/mutations/sign-up.js:167
+#: src/user/mutations/sign-up.js:219
+#: src/user/mutations/sign-up.js:228
 msgid "Unable to sign up. Please try again."
 msgstr "Impossible de s'inscrire. Veuillez réessayer."
 
-#: src/domain/data-source.js:835
-#: src/domain/data-source.js:857
-#: src/domain/data-source.js:871
-#: src/domain/data-source.js:881
+#: src/domain/data-source.js:922
+#: src/domain/data-source.js:944
+#: src/domain/data-source.js:958
+#: src/domain/data-source.js:968
 #: src/domain/mutations/unignore-cve.js:61
 msgid "Unable to stop ignoring CVE. Please try again."
 msgstr "Impossible d'arrêter d'ignorer le CVE. Veuillez réessayer."
@@ -1573,8 +1584,8 @@ msgstr "Impossible de s'authentifier par deux facteurs. Veuillez réessayer."
 msgid "Unable to unfavourite domain, domain is not favourited."
 msgstr "Impossible de désactiver le domaine, le domaine n'est pas favorisé."
 
-#: src/domain/data-source.js:464
-#: src/domain/data-source.js:472
+#: src/domain/data-source.js:551
+#: src/domain/data-source.js:559
 msgid "Unable to unfavourite domain. Please try again."
 msgstr "Impossible de défavoriser le domaine. Veuillez réessayer."
 
@@ -1582,25 +1593,34 @@ msgstr "Impossible de défavoriser le domaine. Veuillez réessayer."
 msgid "Unable to unfavourite unknown domain."
 msgstr "Impossible de défavoriser un domaine inconnu."
 
-#: src/domain/data-source.js:514
+#: src/domain/data-source.js:275
+msgid "Unable to update CVD enrollment. Please try again."
+msgstr "Impossible de mettre à jour l'inscription au DCV. Veuillez réessayer."
+
+#: src/domain/data-source.js:601
 msgid "Unable to update domain edge. Please try again."
 msgstr "Impossible de mettre à jour le bord du domaine. Veuillez réessayer."
 
-#: src/domain/mutations/update-domain.js:120
+#: src/domain/mutations/update-cvd-enrollment.js:91
+#: src/domain/mutations/update-domain.js:113
 msgid "Unable to update domain in an unknown org."
 msgstr "Impossible de mettre à jour le domaine dans un org inconnu."
 
-#: src/domain/mutations/update-domain.js:157
+#: src/domain/mutations/update-cvd-enrollment.js:127
+#: src/domain/mutations/update-domain.js:150
 msgid "Unable to update domain that does not belong to the given organization."
 msgstr "Impossible de mettre à jour un domaine qui n'appartient pas à l'organisation donnée."
 
 #: src/domain/data-source.js:234
-#: src/domain/data-source.js:495
-#: src/domain/data-source.js:524
-#: src/domain/data-source.js:550
-#: src/domain/data-source.js:558
-#: src/domain/mutations/update-domain.js:147
-#: src/domain/mutations/update-domain.js:205
+#: src/domain/data-source.js:254
+#: src/domain/data-source.js:285
+#: src/domain/data-source.js:582
+#: src/domain/data-source.js:611
+#: src/domain/data-source.js:637
+#: src/domain/data-source.js:645
+#: src/domain/mutations/update-cvd-enrollment.js:117
+#: src/domain/mutations/update-domain.js:140
+#: src/domain/mutations/update-domain.js:189
 msgid "Unable to update domain. Please try again."
 msgstr "Impossible de mettre à jour le domaine. Veuillez réessayer."
 
@@ -1609,9 +1629,9 @@ msgstr "Impossible de mettre à jour le domaine. Veuillez réessayer."
 msgid "Unable to update domains in unknown organization."
 msgstr "Impossible de mettre à jour les domaines dans une organisation inconnue."
 
-#: src/domain/data-source.js:424
-#: src/domain/data-source.js:432
-#: src/domain/data-source.js:436
+#: src/domain/data-source.js:511
+#: src/domain/data-source.js:519
+#: src/domain/data-source.js:523
 msgid "Unable to update domains. Please try again."
 msgstr "Impossible de mettre à jour les domaines. Veuillez réessayer."
 
@@ -1636,8 +1656,8 @@ msgstr "Impossible de mettre à jour le mot de passe, les mots de passe ne corre
 msgid "Unable to update password. Please try again."
 msgstr "Impossible de mettre à jour le mot de passe. Veuillez réessayer."
 
-#: src/user/mutations/update-user-profile.js:154
-#: src/user/mutations/update-user-profile.js:162
+#: src/user/mutations/update-user-profile.js:156
+#: src/user/mutations/update-user-profile.js:164
 msgid "Unable to update profile. Please try again."
 msgstr "Impossible de mettre à jour le profil. Veuillez réessayer."
 
@@ -1672,7 +1692,8 @@ msgstr "Impossible de mettre à jour la balise, l'orgId est invalide."
 msgid "Unable to update tag. Please try again."
 msgstr "Impossible de mettre à jour la balise. Veuillez réessayer."
 
-#: src/domain/mutations/update-domain.js:106
+#: src/domain/mutations/update-cvd-enrollment.js:78
+#: src/domain/mutations/update-domain.js:99
 msgid "Unable to update unknown domain."
 msgstr "Impossible de mettre à jour un domaine inconnu."
 
@@ -1694,14 +1715,14 @@ msgstr "Impossible de mettre à jour le rôle de l'utilisateur. Veuillez réessa
 msgid "Unable to update your own role."
 msgstr "Impossible de mettre à jour votre propre rôle."
 
-#: src/user/mutations/verify-account.js:51
-#: src/user/mutations/verify-account.js:63
-#: src/user/mutations/verify-account.js:77
+#: src/user/mutations/verify-account.js:52
+#: src/user/mutations/verify-account.js:64
+#: src/user/mutations/verify-account.js:78
 msgid "Unable to verify account. Please request a new email."
 msgstr "Impossible de vérifier le compte. Veuillez demander un nouvel e-mail."
 
-#: src/user/mutations/verify-account.js:128
-#: src/user/mutations/verify-account.js:136
+#: src/user/mutations/verify-account.js:129
+#: src/user/mutations/verify-account.js:137
 msgid "Unable to verify account. Please try again."
 msgstr "Impossible de vérifier le compte. Veuillez réessayer."
 
@@ -1709,7 +1730,7 @@ msgstr "Impossible de vérifier le compte. Veuillez réessayer."
 msgid "Unable to verify if user is a super admin, please try again."
 msgstr "Impossible de vérifier si l'utilisateur est un super administrateur, veuillez réessayer."
 
-#: src/user/mutations/update-user-profile.js:99
+#: src/user/mutations/update-user-profile.js:101
 #: src/user/queries/is-user-admin.js:49
 msgid "Unable to verify if user is an admin, please try again."
 msgstr "Impossible de vérifier si l'utilisateur est un administrateur, veuillez réessayer."
@@ -1729,15 +1750,15 @@ msgid "User could not be queried."
 msgstr "L'utilisateur n'a pas pu être interrogé."
 
 #: src/user/mutations/sign-up.js:79
-msgid "User is trying to register for a non-production environment."
-msgstr "L'utilisateur essaie de s'enregistrer dans un environnement de non-production."
+#~ msgid "User is trying to register for a non-production environment."
+#~ msgstr "L'utilisateur essaie de s'enregistrer dans un environnement de non-production."
 
 #: src/affiliation/mutations/update-user-role.js:219
 msgid "User role was updated successfully."
 msgstr "Le rôle de l'utilisateur a été mis à jour avec succès."
 
-#: src/user/mutations/update-user-profile.js:80
-#: src/user/mutations/verify-account.js:88
+#: src/user/mutations/update-user-profile.js:82
+#: src/user/mutations/verify-account.js:89
 msgid "Username not available, please try another."
 msgstr "Le nom d'utilisateur n'est pas disponible, veuillez en essayer un autre."
 
@@ -1749,7 +1770,7 @@ msgstr "Erreur de vérification. Veuillez activer l'authentification multifactor
 msgid "Verification error. Please verify your account via email to access content."
 msgstr "Erreur de vérification. Veuillez vérifier votre compte par e-mail pour accéder au contenu."
 
-#: src/additional-findings/loaders/load-additional-findings-by-domain-id.js:8
+#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:45
 msgid "You must provide a `domainId` to retrieve a domain's additional findings."
 msgstr "Vous devez fournir un `domainId` pour récupérer les résultats supplémentaires d'un domaine."
 
@@ -1839,6 +1860,14 @@ msgstr "Vous devez fournir une valeur `first` ou `last` pour paginer correctemen
 msgid "You must provide a `first` or `last` value to properly paginate the `VerifiedOrganization` connection."
 msgstr "Vous devez fournir une valeur `first` ou `last` pour paginer correctement la connexion `VerifiedOrganization`."
 
+#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:73
+msgid "You must provide a `first`, `last` or `limit` value in the range of 1-100 to properly paginate the `AdditionalFinding` connection."
+msgstr "Vous devez fournir une valeur « first », « last » ou « limit » comprise entre 1 et 100 pour paginer correctement la connexion « AdditionalFinding »."
+
+#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:62
+msgid "You must provide a `first`, `last` or `limit` value to properly paginate the `AdditionalFinding` connection."
+msgstr "Vous devez fournir une valeur pour « first », « last » ou « limit » afin de paginer correctement la connexion « AdditionalFinding »."
+
 #: src/dns-scan/loaders/load-dns-connections-by-domain-id.js:16
 msgid "You must provide a `limit` value in the range of 1-100 to properly paginate the `DNS` connection."
 msgstr "Vous devez fournir une valeur `limit` comprise entre 1 et 100 pour paginer correctement la connexion `DNS`."
@@ -1898,6 +1927,10 @@ msgstr "Vous devez fournir au plus une valeur de méthode de pagination (`before
 #: src/web-scan/loaders/load-web-connections-by-domain-id.js:30
 msgid "You must provide at most one pagination method (`before`, `after`, `offset`) value to properly paginate the `web` connection."
 msgstr "Vous devez fournir au plus une valeur de méthode de pagination (`before`, `after`, `offset`) pour paginer correctement la connexion `web`."
+
+#: src/additional-findings/loaders/load-additional-findings-connections-by-domain-id.js:82
+msgid "You must provide at most one pagination method (`before`, `after`) value to properly paginate the `AdditionalFinding` connection."
+msgstr "Vous devez fournir au plus une valeur de méthode de pagination (`before`, `after`) pour paginer correctement la connexion `AdditionalFinding`."
 
 #: src/summaries/loaders/load-chart-summaries-by-period.js:13
 #~ msgid "You must provide both `startDate` and `endDate` values to access the `ChartSummaries` connection."

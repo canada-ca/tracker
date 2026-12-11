@@ -8,6 +8,7 @@ import {
   loadDomainConnectionsByUserId,
   loadDkimSelectorsByDomainId,
 } from './loaders'
+import { pqcEnabled } from '../feature-flags'
 
 export class DomainDataSource {
   constructor({ query, userKey, i18n, language, cleanseInput, loginRequiredBool, transaction, collections }) {
@@ -237,6 +238,58 @@ export class DomainDataSource {
     return countCursor.count > 0
   }
 
+  async organizationHasOwnership({ orgId, domainId }) {
+    let countCursor
+    try {
+      countCursor = await this._query`
+        WITH domains, organizations, ownership
+        FOR e IN ownership
+          FILTER e._to == ${domainId} AND e._from == ${orgId}
+          LIMIT 1
+          RETURN true
+      `
+    } catch (err) {
+      console.error(
+        `Database error occurred while user: ${this._userKey} attempted to check domain ownership for domain: ${domainId}, error: ${err}`,
+      )
+      throw new Error(this._i18n._(t`Unable to update domain. Please try again.`))
+    }
+
+    return countCursor.count > 0
+  }
+
+  async updateCvdEnrollment({ domain, cvdEnrollment }) {
+    const trx = await this._transaction(this._collections)
+
+    try {
+      await trx.step(
+        async () =>
+          await this._query`
+            UPDATE { _key: ${domain._key} } WITH ${{ cvdEnrollment }} IN domains 
+          `,
+      )
+    } catch (err) {
+      console.error(
+        `Transaction step error occurred when user: "${this._userKey}" attempted to update CVD enrollment on domain "${domain._key}", error: ${err}`,
+      )
+      await trx.abort()
+      throw new Error(this._i18n._(t`Unable to update CVD enrollment. Please try again.`))
+    }
+
+    try {
+      await trx.commit()
+    } catch (err) {
+      console.error(
+        `Transaction commit error occurred when user: ${this._userKey} attempted to update domain: ${domain._key}, error: ${err}`,
+      )
+      await trx.abort()
+      throw new Error(this._i18n._(t`Unable to update domain. Please try again.`))
+    }
+
+    this.byKey.clear(domain._key)
+    return this.byKey.load(domain._key)
+  }
+
   async loadClaimByOrgAndDomain({ orgId, domainId }) {
     let claimCursor
     try {
@@ -380,10 +433,45 @@ export class DomainDataSource {
                 ${domainFilters}
                 FILTER v.hasEntrustCertificate ${comparison} true
               `
-          } else if (filterValue === 'cve-detected') {
+          } else if (filterValue === 'powered-by-php') {
             domainFilters = aql`
                 ${domainFilters}
-                FILTER v.cveDetected ${comparison} true
+                FILTER v.poweredByPHP ${comparison} true
+              `
+          } else if (filterValue === 'php-vulnerable') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.phpResult.status ${comparison} "vulnerable"
+              `
+          } else if (filterValue === 'php-unknown-version') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.phpResult.status ${comparison} "unknown_version"
+              `
+          } else if (filterValue === 'php-not-affected') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.phpResult.status ${comparison} "not_affected"
+              `
+          } else if (filterValue === 'powered-by-dotnet') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.poweredByDotnet ${comparison} true
+              `
+          } else if (pqcEnabled && filterValue === 'pqc-ready') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.pqcReadiness ${comparison} "ready"
+              `
+          } else if (pqcEnabled && filterValue === 'pqc-partial') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.pqcReadiness ${comparison} "partial"
+              `
+          } else if (pqcEnabled && filterValue === 'pqc-not-ready') {
+            domainFilters = aql`
+                ${domainFilters}
+                FILTER v.pqcReadiness ${comparison} "not_ready"
               `
           } else {
             domainFilters = aql`

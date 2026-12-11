@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:25.5.0-alpine AS production
+FROM node:24.22.1-alpine AS production
 
 ENV NODE_ENV production
 
@@ -12,7 +12,7 @@ COPY --exclude=**/__tests__ \
      --exclude=**/__mocks__ \
      --exclude=**/testUtilities.js \
      src ./src
-COPY index.js database-options.js .env.example ./
+COPY index.js config.js logger.js database-options.js .env.example ./
 
 USER node
 CMD ["npm", "start"]

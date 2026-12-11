@@ -2,6 +2,7 @@ import { GraphQLString, GraphQLList } from 'graphql'
 import { domainFilter } from '../../domain/inputs'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/macro'
+import { pqcEnabled } from '../../feature-flags'
 
 export const getAllOrganizationDomainStatuses = {
   type: GraphQLString,
@@ -54,13 +55,17 @@ export const getAllOrganizationDomainStatuses = {
       'wildcardSibling',
       'wildcardEntry',
       'hasEntrustCertificate',
-      'top25Vulnerabilities',
+      'poweredByPHP',
+      'phpStatus',
+      'phpVersion',
+      'poweredByDotnet',
+      ...(pqcEnabled ? ['pqcReadiness'] : []),
     ]
     let csvOutput = headers.join(',')
     domainStatuses.forEach((domainStatus) => {
       const csvLine = headers
         .map((header) => {
-          if (['orgNames', 'orgAcronyms', 'orgExternalIDs', 'ipAddresses', 'top25Vulnerabilities'].includes(header)) {
+          if (['orgNames', 'orgAcronyms', 'orgExternalIDs', 'ipAddresses'].includes(header)) {
             return `"${domainStatus[header]?.join('|') || []}"`
           }
           if (header === 'phase') {

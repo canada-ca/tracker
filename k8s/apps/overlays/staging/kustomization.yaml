@@ -24,5 +24,6 @@ replicas:
     count: 6
 patchesStrategicMerge:
   - domain-dispatcher-suspend-patch.yaml
+  - api-staging-env-patch.yaml
 components:
 #  - ../../bases/frontend/maintenance-override-component

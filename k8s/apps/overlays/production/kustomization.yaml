@@ -4,6 +4,7 @@ resources:
   - ../../bases/api
   - ../../bases/api/org-footprint-cronjob
   - ../../bases/api/progress-report-cronjob
+  - ../../bases/api/cvd-enrollment-cronjob
   - ../../bases/frontend
   - ../../bases/scanners/scanner-platform
   - ../../bases/scanners/dns-processor
@@ -15,6 +16,8 @@ resources:
   - ../../bases/scanners/update-selectors-cronjob
   - ../../bases/scanners/summaries-cronjob
   - ../../bases/scanners/domain-discovery
+  - ../../bases/scanners/subdomain-takeover
+  - ../../bases/scanners/findings-processor
   - ../../bases/scanners/detect-decay-cronjob
   - ../../bases/azure-defender-easm/defender-platform
   - ../../bases/azure-defender-easm/add-domain-to-easm
@@ -34,5 +37,6 @@ patchesStrategicMerge:
   - frontend-production-env-patch.yaml
   - update-selectors-enable-selector-removal-patch.yaml
   - api-production-env-patch.yaml
+  - import-easm-additional-findings-suspend-patch.yaml
 components:
 #  - ../../bases/frontend/maintenance-override-component

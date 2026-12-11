@@ -183,7 +183,6 @@ export const CREATE_DOMAIN = gql`
     $tags: [String]
     $archived: Boolean
     $assetState: AssetStateEnums!
-    $cvdEnrollment: CvdEnrollmenInputOptions
     $highAvailability: Boolean
   ) {
     createDomain(
@@ -193,7 +192,6 @@ export const CREATE_DOMAIN = gql`
         tags: $tags
         archived: $archived
         assetState: $assetState
-        cvdEnrollment: $cvdEnrollment
         highAvailability: $highAvailability
       }
     ) {
@@ -216,10 +214,7 @@ export const CREATE_DOMAIN = gql`
           cvdEnrollment {
             status
             description
-            maxSeverity
-            confidentialityRequirement
-            integrityRequirement
-            availabilityRequirement
+            reference
           }
         }
         ... on DomainError {
@@ -293,7 +288,6 @@ export const UPDATE_DOMAIN = gql`
     $archived: Boolean
     $assetState: AssetStateEnums
     $ignoreRua: Boolean
-    $cvdEnrollment: CvdEnrollmenInputOptions
     $highAvailability: Boolean
   ) {
     updateDomain(
@@ -304,7 +298,6 @@ export const UPDATE_DOMAIN = gql`
         archived: $archived
         assetState: $assetState
         ignoreRua: $ignoreRua
-        cvdEnrollment: $cvdEnrollment
         highAvailability: $highAvailability
       }
     ) {
@@ -328,10 +321,42 @@ export const UPDATE_DOMAIN = gql`
           cvdEnrollment {
             status
             description
-            maxSeverity
-            confidentialityRequirement
-            integrityRequirement
-            availabilityRequirement
+            reference
+          }
+        }
+        ... on DomainError {
+          code
+          description
+        }
+      }
+    }
+  }
+`
+
+export const UPDATE_CVD_ENROLLMENT = gql`
+  mutation UpdateCvdEnrollment(
+    $domainId: ID!
+    $orgId: ID!
+    $status: EnrollmentStatusEnums
+    $description: String
+    $reference: String
+  ) {
+    updateCvdEnrollment(
+      input: {
+        domainId: $domainId
+        orgId: $orgId
+        status: $status
+        description: $description
+        reference: $reference
+      }
+    ) {
+      result {
+        ... on Domain {
+          id
+          cvdEnrollment {
+            status
+            description
+            reference
           }
         }
         ... on DomainError {
@@ -713,42 +738,6 @@ export const REQUEST_DISCOVERY = gql`
     requestDiscovery(input: { domain: $domainUrl, orgId: $orgId }) {
       ... on RequestDiscoveryPayload {
         status
-      }
-    }
-  }
-`
-
-export const IGNORE_CVE = gql`
-  mutation IgnoreCve($domainId: ID!, $ignoredCve: CveID!) {
-    ignoreCve(input: { domainId: $domainId, ignoredCve: $ignoredCve }) {
-      result {
-        ... on Domain {
-          id
-          domain
-          ignoredCves
-        }
-        ... on DomainError {
-          code
-          description
-        }
-      }
-    }
-  }
-`
-
-export const UNIGNORE_CVE = gql`
-  mutation UnignoreCve($domainId: ID!, $ignoredCve: CveID!) {
-    unignoreCve(input: { domainId: $domainId, ignoredCve: $ignoredCve }) {
-      result {
-        ... on Domain {
-          id
-          domain
-          ignoredCves
-        }
-        ... on DomainError {
-          code
-          description
-        }
       }
     }
   }

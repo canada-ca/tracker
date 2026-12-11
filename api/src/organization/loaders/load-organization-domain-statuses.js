@@ -1,5 +1,6 @@
 import { t } from '@lingui/macro'
 import { aql } from 'arangojs'
+import { pqcEnabled } from '../../feature-flags'
 
 export const loadOrganizationDomainStatuses =
   ({ query, userKey, i18n }) =>
@@ -85,10 +86,45 @@ export const loadOrganizationDomainStatuses =
             ${domainFilters}
             FILTER v.hasEntrustCertificate ${comparison} true
           `
-          } else if (filterValue === 'cve-detected') {
+          } else if (filterValue === 'powered-by-php') {
             domainFilters = aql`
             ${domainFilters}
-            FILTER v.cveDetected ${comparison} true
+            FILTER v.poweredByPHP ${comparison} true
+          `
+          } else if (filterValue === 'php-vulnerable') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.phpResult.status ${comparison} "vulnerable"
+          `
+          } else if (filterValue === 'php-unknown-version') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.phpResult.status ${comparison} "unknown_version"
+          `
+          } else if (filterValue === 'php-not-affected') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.phpResult.status ${comparison} "not_affected"
+          `
+          } else if (filterValue === 'powered-by-dotnet') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.poweredByDotnet ${comparison} true
+          `
+          } else if (pqcEnabled && filterValue === 'pqc-ready') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.pqcReadiness ${comparison} "ready"
+          `
+          } else if (pqcEnabled && filterValue === 'pqc-partial') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.pqcReadiness ${comparison} "partial"
+          `
+          } else if (pqcEnabled && filterValue === 'pqc-not-ready') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.pqcReadiness ${comparison} "not_ready"
           `
           } else if (filterValue === 'cvd-enrolled') {
             domainFilters = aql`
@@ -138,18 +174,6 @@ export const loadOrganizationDomainStatuses =
               FILTER latestDnsScan.resolveIps
               RETURN latestDnsScan.resolveIps
             )
-            LET vulnerabilities = (
-              FOR finding IN additionalFindings
-                FILTER finding.domain == v._id
-                LIMIT 1
-                RETURN UNIQUE(
-                  FOR wc IN finding.webComponents
-                    FILTER LENGTH(wc.WebComponentCves) > 0
-                    FOR vuln IN wc.WebComponentCves
-                      FILTER vuln.Cve NOT IN (v.ignoredCves || [])
-                      RETURN vuln.Cve
-                )
-            )[0]
             RETURN {
               domain: v.domain,
               ipAddresses: ipAddresses,
@@ -162,8 +186,12 @@ export const loadOrganizationDomainStatuses =
               wildcardSibling: v.wildcardSibling,
               wildcardEntry: v.wildcardEntry,
               hasEntrustCertificate: v.hasEntrustCertificate,
-              top25Vulnerabilities: vulnerabilities,
-              cvdEnrollmentStatus: v.cvdEnrollment.status
+              cvdEnrollmentStatus: v.cvdEnrollment.status,
+              poweredByPHP: v.poweredByPHP,
+              phpStatus: v.phpResult.status,
+              phpVersion: v.phpResult.version,
+              poweredByDotnet: v.poweredByDotnet,
+              pqcReadiness: v.pqcReadiness,
             }
           `
       ).all()

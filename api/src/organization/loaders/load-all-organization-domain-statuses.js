@@ -1,5 +1,6 @@
 import { t } from '@lingui/macro'
 import { aql } from 'arangojs'
+import { pqcEnabled } from '../../feature-flags'
 
 export const loadAllOrganizationDomainStatuses =
   ({ query, userKey, i18n, language }) =>
@@ -87,10 +88,45 @@ export const loadAllOrganizationDomainStatuses =
             ${domainFilters}
             FILTER d.hasEntrustCertificate ${comparison} true
           `
-          } else if (filterValue === 'cve-detected') {
+          } else if (filterValue === 'powered-by-php') {
             domainFilters = aql`
             ${domainFilters}
-            FILTER d.cveDetected ${comparison} true
+            FILTER d.poweredByPHP ${comparison} true
+          `
+          } else if (filterValue === 'php-vulnerable') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.phpResult.status ${comparison} "vulnerable"
+          `
+          } else if (filterValue === 'php-unknown-version') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.phpResult.status ${comparison} "unknown_version"
+          `
+          } else if (filterValue === 'php-not-affected') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.phpResult.status ${comparison} "not_affected"
+          `
+          } else if (filterValue === 'powered-by-dotnet') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.poweredByDotnet ${comparison} true
+          `
+          } else if (pqcEnabled && filterValue === 'pqc-ready') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.pqcReadiness ${comparison} "ready"
+          `
+          } else if (pqcEnabled && filterValue === 'pqc-partial') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.pqcReadiness ${comparison} "partial"
+          `
+          } else if (pqcEnabled && filterValue === 'pqc-not-ready') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER d.pqcReadiness ${comparison} "not_ready"
           `
           } else if (filterValue === 'archived') {
             archivedFilter = aql`FILTER d.archived ${comparison} true`
@@ -117,18 +153,6 @@ export const loadAllOrganizationDomainStatuses =
               FILTER latestDnsScan.resolveIps
               RETURN latestDnsScan.resolveIps
             )
-            LET vulnerabilities = (
-              FOR finding IN additionalFindings
-                FILTER finding.domain == d._id
-                LIMIT 1
-                RETURN UNIQUE(
-                  FOR wc IN finding.webComponents
-                    FILTER LENGTH(wc.WebComponentCves) > 0
-                    FOR vuln IN wc.WebComponentCves
-                      FILTER vuln.Cve NOT IN (d.ignoredCves || [])
-                      RETURN vuln.Cve
-                )
-            )[0]
             LET verifiedOrgs = (
               FOR v,e IN 1..1 INBOUND d._id claims
                 FILTER v.verified == true
@@ -155,7 +179,11 @@ export const loadAllOrganizationDomainStatuses =
               "wildcardSibling": d.wildcardSibling,
               "wildcardEntry": d.wildcardEntry,
               "hasEntrustCertificate": d.hasEntrustCertificate,
-              "top25Vulnerabilities": vulnerabilities
+              "poweredByPHP": d.poweredByPHP,
+              "phpStatus": d.phpResult.status,
+              "phpVersion": d.phpResult.version,
+              "poweredByDotnet": d.poweredByDotnet,
+              "pqcReadiness": d.pqcReadiness,
             }
           `
       ).all()

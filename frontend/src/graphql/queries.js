@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client'
 import { Guidance, Summary, Status } from './fragments'
+import { pqcEnabled } from '../utilities/featureFlags'
 
 export const PAGINATED_ORGANIZATIONS = gql`
   query PaginatedOrganizations(
@@ -147,8 +148,13 @@ export const LANDING_PAGE_SUMMARIES = gql`
 `
 
 export const GET_HISTORICAL_CHART_SUMMARIES = gql`
-  query FindChartSummaries($startDate: String, $endDate: String, $sortDirection: OrderDirection) {
-    findChartSummaries(startDate: $startDate, endDate: $endDate, sortDirection: $sortDirection) {
+  query FindChartSummaries(
+    $startDate: String
+    $endDate: String
+    $sortDirection: OrderDirection
+    $source: SummarySourceEnums
+  ) {
+    findChartSummaries(startDate: $startDate, endDate: $endDate, sortDirection: $sortDirection, source: $source) {
       date
       https {
         ...RequiredSummaryFields
@@ -194,12 +200,6 @@ export const GET_ORGANIZATION_DOMAINS_STATUSES_CSV = gql`
 export const GET_ALL_ORGANIZATION_DOMAINS_STATUSES_CSV = gql`
   query GetAllOrganizationDomainStatuses($filters: [DomainFilter]) {
     getAllOrganizationDomainStatuses(filters: $filters)
-  }
-`
-
-export const GET_TOP_25_REPORT = gql`
-  query GetTop25Reports {
-    getTop25Reports
   }
 `
 
@@ -293,13 +293,11 @@ export const PAGINATED_ORG_DOMAINS_ADMIN_PAGE = gql`
             ignoreRua
             rcode
             highAvailability
+            orgHasOwnership(orgSlug: $orgSlug)
             cvdEnrollment {
               status
               description
-              maxSeverity
-              confidentialityRequirement
-              integrityRequirement
-              availabilityRequirement
+              reference
             }
             organizations(first: 1) {
               totalCount
@@ -329,7 +327,6 @@ export const DOMAIN_GUIDANCE_PAGE = gql`
       wildcardSibling
       wildcardEntry
       webScanPending
-      cveDetected
       status {
         ...RequiredDomainStatusFields
       }
@@ -502,6 +499,7 @@ export const DOMAIN_GUIDANCE_PAGE = gql`
                     name
                     strength
                   }
+                  ${pqcEnabled ? 'supportsPostQuantumKeyExchange acceptedPostQuantumGroups' : ''}
                   positiveTags {
                     ...RequiredGuidanceTagFields
                   }
@@ -616,21 +614,6 @@ export const DOMAIN_GUIDANCE_PAGE = gql`
                     }
                   }
                 }
-                experimental {
-                  pqc {
-                    supportsPqKeyExchange
-                    supportedPqGroups
-                    tls1_3Supported
-                    scanStatus
-                    status
-                    error
-                    durationSeconds
-                    buildRefs {
-                      nasslCommit
-                      sslyzeCommit
-                    }
-                  }
-                }
               }
             }
           }
@@ -640,47 +623,6 @@ export const DOMAIN_GUIDANCE_PAGE = gql`
   }
   ${Status.fragments.requiredFields}
   ${Guidance.fragments.requiredFields}
-`
-
-export const GUIDANCE_ADDITIONAL_FINDINGS = gql`
-  query GuidanceAdditionalFindings($domain: DomainScalar!) {
-    findDomainByDomain(domain: $domain) {
-      id
-      ignoredCves
-      additionalFindings {
-        timestamp
-        headers
-        locations {
-          city
-          region
-          firstSeen
-          lastSeen
-        }
-        ports {
-          port
-          lastPortState
-          portStateFirstSeen
-          portStateLastSeen
-        }
-        webComponents {
-          webComponentCategory
-          webComponentName
-          webComponentVersion
-          webComponentFirstSeen
-          webComponentLastSeen
-          webComponentCves {
-            cve
-          }
-        }
-        vulnerabilities {
-          cve
-          cvss3Score
-          severity
-          confidenceLevel
-        }
-      }
-    }
-  }
 `
 
 export const ORG_DETAILS_PAGE = gql`
@@ -742,9 +684,15 @@ export const ORG_DETAILS_PAGE = gql`
 `
 
 export const GET_HISTORICAL_ORG_SUMMARIES = gql`
-  query GetOrgSummaries($orgSlug: Slug!, $startDate: String, $endDate: String, $sortDirection: OrderDirection) {
+  query GetOrgSummaries(
+    $orgSlug: Slug!
+    $startDate: String
+    $endDate: String
+    $sortDirection: OrderDirection
+    $source: SummarySourceEnums
+  ) {
     findOrganizationBySlug(orgSlug: $orgSlug) {
-      historicalSummaries(startDate: $startDate, endDate: $endDate, sortDirection: $sortDirection) {
+      historicalSummaries(startDate: $startDate, endDate: $endDate, sortDirection: $sortDirection, source: $source) {
         date
         https {
           ...RequiredSummaryFields
@@ -854,9 +802,18 @@ export const PAGINATED_ORG_DOMAINS = gql`
             wildcardEntry
             webScanPending
             userHasPermission
-            cveDetected
             cvdEnrollment {
               status
+            }
+            poweredByPHP
+            poweredByDotnet
+            ${pqcEnabled ? 'pqcReadiness' : ''}
+            phpResult {
+              status
+              version
+              advisories
+              cves
+              evidence
             }
           }
         }
@@ -927,9 +884,18 @@ export const PAGINATED_DOMAINS = gql`
           archived
           hasDMARCReport
           userHasPermission
-          cveDetected
           cvdEnrollment {
             status
+          }
+          poweredByPHP
+          poweredByDotnet
+          ${pqcEnabled ? 'pqcReadiness' : ''}
+          phpResult {
+            status
+            version
+            advisories
+            cves
+            evidence
           }
           __typename
         }
@@ -1399,6 +1365,43 @@ export const DOMAIN_TAGS = gql`
         id
         name
         acronym
+      }
+    }
+  }
+`
+
+export const DOMAIN_ADDITIONAL_FINDINGS = gql`
+  query DomainAdditionalFindings(
+    $domain: DomainScalar!
+    $first: Int
+    $after: String
+    $orderBy: AdditionalFindingOrder
+  ) {
+    findDomainByDomain(domain: $domain) {
+      id
+      additionalFindings(first: $first, after: $after, orderBy: $orderBy) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          hasPreviousPage
+          startCursor
+          endCursor
+        }
+        edges {
+          cursor
+          node {
+            id
+            source
+            subject
+            findingType
+            confidence
+            reasonCode
+            firstSeen
+            lastSeen
+            evidence
+            attributes
+          }
+        }
       }
     }
   }

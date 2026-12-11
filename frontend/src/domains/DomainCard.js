@@ -1,6 +1,5 @@
 import React, { memo } from 'react'
-import { t } from "@lingui/core/macro"
-import { Trans } from "@lingui/react/macro"
+import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Badge,
   Box,
@@ -15,11 +14,11 @@ import {
   Tooltip,
   useToast,
 } from '@chakra-ui/react'
-import { Link as RouteLink, useLocation } from 'react-router-dom'
+import { Link as RouteLink, useLocation } from 'react-router'
 import { array, bool, object, string } from 'prop-types'
 import { StatusBadge } from './StatusBadge'
 import { ScanDomainButton } from './ScanDomainButton'
-import { LinkIcon, StarIcon } from '@chakra-ui/icons'
+import { StarIcon } from '@chakra-ui/icons'
 import { FAVOURITE_DOMAIN, UNFAVOURITE_DOMAIN } from '../graphql/mutations'
 import { useMutation } from '@apollo/client'
 import { useUserVar } from '../utilities/userState'
@@ -39,10 +38,15 @@ function DomainCard({
   wildcardEntry,
   webScanPending,
   userHasPermission,
-  cveDetected,
   cvdEnrollment,
+  poweredByPHP,
+  phpResult,
+  poweredByDotnet,
+  pqcReadiness,
+  isSuperAdmin,
   ...rest
 }) {
+  const { t } = useLingui()
   const location = useLocation()
   const toast = useToast()
   const { isLoggedIn, isEmailValidated } = useUserVar()
@@ -108,6 +112,14 @@ function DomainCard({
     my: { base: 2, md: 0 },
     bg: 'gray.100',
   }
+
+  const phpVersion = phpResult?.version
+  const phpEvidence = phpResult?.evidence?.join('; ')
+  const phpAdvisories = phpResult?.advisories?.join(', ')
+  const phpCves = phpResult?.cves?.join(', ')
+  const phpVulnerableText = t`Shows ${phpVersion}, affected by ${phpAdvisories} (${phpCves}).`
+  const phpUnknownVersionText = t`PHP is in use (${phpEvidence}), but its version is not shown in full, so it cannot be checked against the advisories Tracker tracks.`
+  const phpNotAffectedText = t`Shows ${phpVersion}, which is not affected by the advisories Tracker tracks.`
 
   const assetStateLabels = {
     APPROVED: t`Approved`,
@@ -181,26 +193,78 @@ function DomainCard({
                 )
               })}
 
-              {userHasPermission && cveDetected && (
-                <Tag
-                  my="1"
-                  bg="gray.50"
-                  borderWidth="1px"
-                  borderColor="gray.900"
-                  as={RouteLink}
-                  to={`/domains/${url}/additional-findings#vulnerabilities`}
-                >
-                  <TagLabel textColor="primary" fontWeight="bold" mx="auto">
-                    <Trans>SPIN Top 25</Trans> <LinkIcon />
-                  </TagLabel>
-                </Tag>
-              )}
-
               {userHasPermission && cvdEnrollment && cvdEnrollment.status !== 'NOT_ENROLLED' && (
                 <Tag my="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
                   <TagLabel textColor="primary" fontWeight="bold" mx="auto">
                     <Trans>CVD {cvdEnrollment.status}</Trans>
                   </TagLabel>
+                </Tag>
+              )}
+              {!isSuperAdmin && userHasPermission && poweredByPHP && (
+                <Tag my="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                    PHP
+                  </TagLabel>
+                </Tag>
+              )}
+              {userHasPermission && poweredByDotnet && (
+                <Tag my="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                    <Trans>.NET</Trans>
+                  </TagLabel>
+                </Tag>
+              )}
+              {userHasPermission && pqcReadiness === 'READY' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip
+                    label={t`Every scanned IP address supports post-quantum key exchange.`}
+                    fontSize="md"
+                    placement="top"
+                  >
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>PQC: ready</Trans>
+                    </TagLabel>
+                  </Tooltip>
+                </Tag>
+              )}
+              {userHasPermission && pqcReadiness === 'PARTIAL' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip
+                    label={t`Some, but not all, scanned IP addresses support post-quantum key exchange.`}
+                    fontSize="md"
+                    placement="top"
+                  >
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>PQC: partial</Trans>
+                    </TagLabel>
+                  </Tooltip>
+                </Tag>
+              )}
+              {isSuperAdmin && phpResult?.status === 'VULNERABLE' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip label={phpVulnerableText} fontSize="md" placement="top">
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>PHP: vulnerable</Trans>
+                    </TagLabel>
+                  </Tooltip>
+                </Tag>
+              )}
+              {isSuperAdmin && phpResult?.status === 'UNKNOWN_VERSION' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip label={phpUnknownVersionText} fontSize="md" placement="top">
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>PHP: unknown version</Trans>
+                    </TagLabel>
+                  </Tooltip>
+                </Tag>
+              )}
+              {isSuperAdmin && phpResult?.status === 'NOT_AFFECTED' && (
+                <Tag my="1" mr="1" bg="gray.50" borderWidth="1px" borderColor="gray.900">
+                  <Tooltip label={phpNotAffectedText} fontSize="md" placement="top">
+                    <TagLabel textColor="primary" fontWeight="bold" mx="auto">
+                      <Trans>PHP: not affected</Trans>
+                    </TagLabel>
+                  </Tooltip>
                 </Tag>
               )}
             </Flex>
@@ -236,7 +300,10 @@ function DomainCard({
               variant="primary"
               as={RouteLink}
               to={isLoggedIn() ? `/domains/${url}` : '/sign-in'}
-              state={{ from: location.pathname, searchParams: `?${searchParams.toString()}` }}
+              state={{
+                from: location.pathname,
+                searchParams: `?${searchParams.toString()}`,
+              }}
               px="10"
             >
               <Text whiteSpace="noWrap">
@@ -303,8 +370,12 @@ DomainCard.propTypes = {
   webScanPending: bool,
   userHasPermission: bool,
   assetState: string,
-  cveDetected: bool,
   cvdEnrollment: object,
+  poweredByPHP: bool,
+  phpResult: object,
+  poweredByDotnet: bool,
+  pqcReadiness: string,
+  isSuperAdmin: bool,
 }
 
 const memoizedDomainCard = memo(DomainCard, (prevProps, nextProps) => {

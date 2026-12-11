@@ -15,6 +15,11 @@ spec:
     metadata:
       labels:
         app: dns-processor
+      annotations:
+        sidecar.istio.io/proxyCPU: "10m"
+        sidecar.istio.io/proxyCPULimit: "2000m"
+        sidecar.istio.io/proxyMemory: "128Mi"
+        sidecar.istio.io/proxyMemoryLimit: "1024Mi"
     spec:
       securityContext:
         fsGroup: 1000
@@ -22,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: dns-processor
-          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/dns-processor:master-6d19f66-1781886145 # {"$imagepolicy": "flux-system:dns-processor"}
+          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/dns-processor:master-9491ae6-1796938139 # {"$imagepolicy": "flux-system:dns-processor"}
           env:
             - name: LOGGER_LEVEL
               value: INFO

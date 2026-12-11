@@ -1,4 +1,5 @@
 import { aql } from 'arangojs'
+import { pqcEnabled } from '../../feature-flags'
 
 // Maps filter categories to their AQL field paths
 const STATUS_FILTER_MAP = {
@@ -23,10 +24,20 @@ const TAG_FIELD_MAP = {
   'wildcard-entry': { field: 'v.wildcardEntry', value: true },
   'scan-pending': { field: 'v.webScanPending', value: true },
   'has-entrust-certificate': { field: 'v.hasEntrustCertificate', value: true },
-  'cve-detected': { field: 'v.cveDetected', value: true },
   'cvd-enrolled': { field: 'v.cvdEnrollment.status', value: 'enrolled' },
-  'cvd-pending': { field: 'v.cvdEnrollment.status', value: 'pending' },
   'cvd-deny': { field: 'v.cvdEnrollment.status', value: 'deny' },
+  'powered-by-php': { field: 'v.poweredByPHP', value: true },
+  'powered-by-dotnet': { field: 'v.poweredByDotnet', value: true },
+  'php-vulnerable': { field: 'v.phpResult.status', value: 'vulnerable' },
+  'php-unknown-version': { field: 'v.phpResult.status', value: 'unknown_version' },
+  'php-not-affected': { field: 'v.phpResult.status', value: 'not_affected' },
+  ...(pqcEnabled
+    ? {
+        'pqc-ready': { field: 'v.pqcReadiness', value: 'ready' },
+        'pqc-partial': { field: 'v.pqcReadiness', value: 'partial' },
+        'pqc-not-ready': { field: 'v.pqcReadiness', value: 'not_ready' },
+      }
+    : {}),
 }
 
 function buildComparison(comparison) {
@@ -85,8 +96,14 @@ function buildTagFilter(accumulated, comparison, filterValue) {
       return aql`${accumulated} FILTER v.webScanPending ${comparison} ${mapped.value}`
     case 'v.hasEntrustCertificate':
       return aql`${accumulated} FILTER v.hasEntrustCertificate ${comparison} ${mapped.value}`
-    case 'v.cveDetected':
-      return aql`${accumulated} FILTER v.cveDetected ${comparison} ${mapped.value}`
+    case 'v.poweredByPHP':
+      return aql`${accumulated} FILTER v.poweredByPHP ${comparison} ${mapped.value}`
+    case 'v.poweredByDotnet':
+      return aql`${accumulated} FILTER v.poweredByDotnet ${comparison} ${mapped.value}`
+    case 'v.phpResult.status':
+      return aql`${accumulated} FILTER v.phpResult.status ${comparison} ${mapped.value}`
+    case 'v.pqcReadiness':
+      return aql`${accumulated} FILTER v.pqcReadiness ${comparison} ${mapped.value}`
     case 'v.cvdEnrollment.status':
       return aql`${accumulated} FILTER v.cvdEnrollment.status ${comparison} ${mapped.value}`
     default:

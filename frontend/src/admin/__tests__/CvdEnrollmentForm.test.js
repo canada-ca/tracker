@@ -11,10 +11,7 @@ describe('<CvdEnrollmentForm>', () => {
     cvdEnrollment: {
       status: 'NOT_ENROLLED',
       description: '',
-      maxSeverity: '',
-      confidentialityRequirement: '',
-      integrityRequirement: '',
-      availabilityRequirement: '',
+      reference: '',
     },
   }
   const handleChange = jest.fn()
@@ -34,30 +31,16 @@ describe('<CvdEnrollmentForm>', () => {
   })
 
   it('renders the enrollment status select and info popover', () => {
-    renderForm({ values: baseValues, handleChange, permission: 'USER' })
+    renderForm({ values: baseValues, handleChange })
     expect(screen.getAllByText(/CVD Enrollment Status/i)[0]).toBeInTheDocument()
     expect(screen.getByText(/More Info/i)).toBeInTheDocument()
     expect(screen.getByText(/Not Enrolled/i)).toBeInTheDocument()
   })
 
-  it('shows Pending option for ADMIN permission', () => {
-    renderForm({
-      values: { cvdEnrollment: { ...baseValues.cvdEnrollment, status: 'PENDING' } },
-      handleChange,
-      permission: 'ADMIN',
-    })
-    // Use queryByText with fallback for option
-    const pendingOption = screen.queryByText((content, element) => {
-      return element.tagName && element.tagName.toLowerCase() === 'option' && /Pending/i.test(content)
-    })
-    expect(pendingOption).not.toBeNull()
-  })
-
-  it('shows Enrolled option for OWNER permission', () => {
+  it('shows the Enrolled option', () => {
     renderForm({
       values: { cvdEnrollment: { ...baseValues.cvdEnrollment, status: 'ENROLLED' } },
       handleChange,
-      permission: 'OWNER',
     })
     expect(screen.getAllByText(/Enrolled/i)[0]).toBeInTheDocument()
   })
@@ -69,28 +52,20 @@ describe('<CvdEnrollmentForm>', () => {
           ...baseValues.cvdEnrollment,
           status: 'ENROLLED',
           description: 'desc',
-          maxSeverity: 'HIGH',
-          confidentialityRequirement: 'LOW',
-          integrityRequirement: 'HIGH',
-          availabilityRequirement: 'LOW',
+          reference: 'ref',
         },
       },
       handleChange,
-      permission: 'OWNER',
     })
     expect(screen.getByLabelText(/Description/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Max Severity/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Confidentiality Requirement/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Integrity Requirement/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Availability Requirement/i)).toBeInTheDocument()
   })
 
   it('calls handleChange when status is changed', () => {
-    renderForm({ values: baseValues, handleChange, permission: 'ADMIN' })
+    renderForm({ values: baseValues, handleChange })
     // Use getByRole to select by combobox and name
     const select = screen.getByRole('combobox', { name: /CVD Enrollment Status/i })
     fireEvent.change(select, {
-      target: { value: 'PENDING' },
+      target: { value: 'DENY' },
     })
     expect(handleChange).toHaveBeenCalled()
   })
@@ -101,7 +76,6 @@ describe('<CvdEnrollmentForm>', () => {
         cvdEnrollment: { ...baseValues.cvdEnrollment, status: 'ENROLLED' },
       },
       handleChange,
-      permission: 'OWNER',
     })
     fireEvent.change(screen.getByLabelText(/Description/i), {
       target: { value: 'Test description' },
@@ -115,24 +89,15 @@ describe('<CvdEnrollmentForm>', () => {
         cvdEnrollment: {
           status: 'ENROLLED',
           description: '',
-          maxSeverity: '',
-          confidentialityRequirement: '',
-          integrityRequirement: '',
-          availabilityRequirement: '',
         },
       },
       handleChange,
-      permission: 'OWNER',
     })
-    expect(screen.getByLabelText(/Max Severity/i).value).toBe('')
-    expect(screen.getByLabelText(/Confidentiality Requirement/i).value).toBe('')
-    expect(screen.getByLabelText(/Integrity Requirement/i).value).toBe('')
-    expect(screen.getByLabelText(/Availability Requirement/i).value).toBe('')
+    expect(screen.getByLabelText(/Description/i).value).toBe('')
   })
 
   it('does not render additional fields when status is NOT_ENROLLED', () => {
-    renderForm({ values: baseValues, handleChange, permission: 'USER' })
+    renderForm({ values: baseValues, handleChange })
     expect(screen.queryByLabelText(/Description/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/Max Severity/i)).not.toBeInTheDocument()
   })
 })

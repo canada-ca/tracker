@@ -3,9 +3,9 @@ import { GraphQLBoolean, GraphQLInt, GraphQLList, GraphQLNonNull, GraphQLObjectT
 import { connectionArgs, globalIdField } from 'graphql-relay'
 
 import { domainStatus } from './domain-status'
-import { AssetStateEnums, PeriodEnums, DmarcPhaseEnum } from '../../enums'
+import { AssetStateEnums, PeriodEnums, DmarcPhaseEnum, PqcReadinessEnum } from '../../enums'
 import { nodeInterface } from '../../node'
-import { CveID, Domain, Selectors, Year } from '../../scalars'
+import { CveID, Domain, Selectors, Slug, Year } from '../../scalars'
 import { dmarcSummaryType } from '../../dmarc-summaries/objects'
 import { dnsScanConnection } from '../../dns-scan/objects/dns-scan-connection'
 import { webConnection } from '../../web-scan/objects'
@@ -14,9 +14,12 @@ import { organizationConnection } from '../../organization/objects'
 import { GraphQLDateTime } from 'graphql-scalars'
 import { dnsOrder } from '../../dns-scan/inputs'
 import { webOrder } from '../../web-scan/inputs/web-order'
-import { additionalFinding } from '../../additional-findings/objects/additional-finding'
+import { additionalFindingConnection } from '../../additional-findings/objects/additional-finding-connection'
+import { additionalFindingOrder } from '../../additional-findings/inputs'
 import { tagType } from '../../tags/objects'
 import { cvdEnrollment } from '../../additional-findings/objects'
+import { phpResultType } from './php-result'
+import { pqcEnabled } from '../../feature-flags'
 
 export const domainType = new GraphQLObjectType({
   name: 'Domain',
@@ -213,11 +216,22 @@ export const domainType = new GraphQLObjectType({
       },
     },
     additionalFindings: {
-      type: additionalFinding,
-      description: 'Additional findings imported from an external ASM tool.',
+      type: additionalFindingConnection.connectionType,
+      description: 'Additional findings produced by the findings processor for this domain.',
+      args: {
+        orderBy: {
+          type: additionalFindingOrder,
+          description: 'Ordering options for additional finding connections.',
+        },
+        limit: {
+          type: GraphQLInt,
+          description: 'Number of additional findings to retrieve.',
+        },
+        ...connectionArgs,
+      },
       resolve: async (
         { _id },
-        _,
+        args,
         { userKey, auth: { userRequired }, dataSources: { auth: authDS, additionalFindings } },
       ) => {
         await userRequired()
@@ -229,8 +243,9 @@ export const domainType = new GraphQLObjectType({
           throw new Error(t`Cannot query additional findings without permission.`)
         }
 
-        return await additionalFindings.getByDomainId({
+        return await additionalFindings.getConnectionsByDomainId({
           domainId: _id,
+          ...args,
         })
       },
     },
@@ -280,6 +295,8 @@ export const domainType = new GraphQLObjectType({
           domainId: _id,
           startDate,
         })
+
+        if (!dmarcSummaryEdge) return null
 
         return {
           domainKey: _key,
@@ -360,11 +377,6 @@ export const domainType = new GraphQLObjectType({
       description: `Whether or not the certificate chain contains an Entrust certificate.`,
       resolve: ({ hasEntrustCertificate }) => hasEntrustCertificate,
     },
-    cveDetected: {
-      type: GraphQLBoolean,
-      description: `Whether or not a CVE has been detected in the domain's additional findings.`,
-      resolve: ({ cveDetected }) => cveDetected,
-    },
     cvdEnrollment: {
       type: cvdEnrollment,
       description:
@@ -382,6 +394,57 @@ export const domainType = new GraphQLObjectType({
         const isSuperAdmin = await checkSuperAdmin()
         if (isSuperAdmin) return highAvailability
         return false
+      },
+    },
+    orgHasOwnership: {
+      type: GraphQLBoolean,
+      args: {
+        orgSlug: {
+          type: new GraphQLNonNull(Slug),
+          description: 'The slug of the organization to check ownership for.',
+        },
+      },
+      description: 'Whether the specified organization has ownership of this domain.',
+      resolve: async (
+        { _id: domainId },
+        args,
+        { auth: { userRequired }, dataSources: { domain, organization }, validators: { cleanseInput } },
+      ) => {
+        await userRequired()
+        const org = await organization.bySlug.load(cleanseInput(args.orgSlug))
+        if (!org) return false
+        return await domain.organizationHasOwnership({ orgId: org._id, domainId })
+      },
+    },
+    poweredByPHP: {
+      type: GraphQLBoolean,
+      description: 'Domain returns a response header that includes PHP.',
+      resolve: ({ poweredByPHP }) => poweredByPHP,
+    },
+    poweredByDotnet: {
+      type: GraphQLBoolean,
+      description: 'Domain returns a response header that includes .NET Framework.',
+      resolve: ({ poweredByDotnet }) => poweredByDotnet,
+    },
+    ...(pqcEnabled
+      ? {
+          pqcReadiness: {
+            type: PqcReadinessEnum,
+            description:
+              "Whether the domain's web servers support post-quantum key exchange in the latest web scan. Null when no IP address could be checked.",
+            resolve: ({ pqcReadiness }) => pqcReadiness,
+          },
+        }
+      : {}),
+    phpResult: {
+      type: phpResultType,
+      description:
+        "PHP seen in the domain's own responses in the latest web scan, checked against the open PHP advisories. Null when no PHP was seen.",
+      resolve: async ({ _id, phpResult }, __, { auth: { userRequired }, dataSources: { auth: authDS } }) => {
+        await userRequired()
+        const permitted = await authDS.domainPermissionByDomainId.load(_id)
+        if (!permitted) return null
+        return phpResult
       },
     },
   }),

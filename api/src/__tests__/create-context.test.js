@@ -1,5 +1,6 @@
 const {createContext} = require('../create-context.js')
-const {tokenize} = require('../auth')
+const { createI18n } = require('../create-i18n')
+const { emailVerificationKey, passwordResetKey, tokenize } = require('../auth')
 
 describe('given the create context function', () => {
   describe('request authorization token is not set', () => {
@@ -52,6 +53,29 @@ describe('given the create context function', () => {
       expect(context.dataSources.affiliation.byKey).toBeDefined()
       expect(context.dataSources.affiliation.connectionsByUserId).toBeDefined()
       expect(context.dataSources.affiliation.connectionsByOrgId).toBeDefined()
+    })
+  })
+
+  describe('request authorization token was sent in an email', () => {
+    it.each([
+      ['password reset', passwordResetKey],
+      ['email verification', emailVerificationKey],
+    ])('rejects a %s token', async (_purpose, secret) => {
+      await expect(
+        createContext({
+          query: jest.fn(),
+          transaction: jest.fn(),
+          collections: [],
+          req: {
+            language: 'en',
+            headers: {
+              authorization: tokenize({ parameters: { userKey: '1234' }, secret }),
+            },
+          },
+          res: {},
+          i18n: createI18n('en'),
+        }),
+      ).rejects.toThrow('Invalid token, please sign in.')
     })
   })
 })

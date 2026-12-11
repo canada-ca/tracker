@@ -182,7 +182,7 @@ describe('invite user to org', () => {
                   request: {
                     language: 'en',
                     protocol: 'https',
-                    get: (text) => text,
+                    headers: { host: 'not-allowed.test' },
                   },
                   query,
                   collections: collectionNames,
@@ -218,6 +218,7 @@ describe('invite user to org', () => {
 
               expect(response).toEqual(expectedResponse)
               expect(consoleOutput).toEqual([
+                `Host "not-allowed.test" is not in FRONTEND_HOSTS, using tracker.test for email links.`,
                 `User: ${user._key} successfully requested invite to the org: treasury-board-secretariat.`,
               ])
               expect(sendInviteRequestEmail).toHaveBeenCalledWith({
@@ -230,7 +231,7 @@ describe('invite user to org', () => {
                 },
                 orgNameEN: 'Treasury Board of Canada Secretariat',
                 orgNameFR: 'Secrétariat du Conseil Trésor du Canada',
-                adminLink: 'https://host/admin/organizations',
+                adminLink: 'https://tracker.test/admin/organizations',
               })
             })
           })
@@ -340,7 +341,7 @@ describe('invite user to org', () => {
               request: {
                 language: 'fr',
                 protocol: 'https',
-                get: (text) => text,
+                headers: { host: 'suivi.test' },
               },
               query,
               collections: collectionNames,
@@ -568,7 +569,7 @@ describe('invite user to org', () => {
               request: {
                 language: 'fr',
                 protocol: 'https',
-                get: (text) => text,
+                headers: { host: 'suivi.test' },
               },
               query,
               collections: collectionNames,
@@ -623,7 +624,7 @@ describe('invite user to org', () => {
               request: {
                 language: 'fr',
                 protocol: 'https',
-                get: (text) => text,
+                headers: { host: 'suivi.test' },
               },
               query,
               collections: collectionNames,

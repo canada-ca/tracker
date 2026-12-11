@@ -16,6 +16,7 @@ import { GuidanceTagList } from './GuidanceTagList'
 import { t } from "@lingui/core/macro"
 import { Trans } from "@lingui/react/macro"
 import { DetailTooltip } from './DetailTooltip'
+import { pqcEnabled } from '../utilities/featureFlags'
 
 export function WebTLSResults({ tlsResult }) {
   const weakProtocolNames = {
@@ -44,6 +45,11 @@ export function WebTLSResults({ tlsResult }) {
     borderBottomColor: 'gray.300',
     py: '0.5',
     px: { base: '2', md: '4' },
+  }
+
+  const separatedRowStyleProps = {
+    ...cipherStyleProps,
+    _last: { borderBottomWidth: '0' },
   }
 
   const tlsProtocols = (
@@ -98,7 +104,7 @@ export function WebTLSResults({ tlsResult }) {
         </Text>
         <AccordionIcon boxSize="icons.xl" />
       </Flex>
-      <AccordionPanel>
+      <AccordionPanel pb="2">
         <Box px="2">
           {tls1_2?.length > 0 && (
             <Box>
@@ -107,7 +113,7 @@ export function WebTLSResults({ tlsResult }) {
               </Text>
               {tls1_2?.map(({ name, strength }, idx) => {
                 return (
-                  <Flex key={idx} {...cipherStyleProps}>
+                  <Flex key={idx} {...separatedRowStyleProps}>
                     <Flex align="center" minW="50%">
                       <Text color={cipherCurveTextColor(strength)}>{name}</Text>
                     </Flex>
@@ -118,13 +124,13 @@ export function WebTLSResults({ tlsResult }) {
             </Box>
           )}
           {tls1_3?.length > 0 && (
-            <Box>
+            <Box mt={tls1_2?.length > 0 ? '4' : '0'}>
               <Text fontSize="xl" as="u" fontWeight="bold" pb="2">
                 TLS 1.3
               </Text>
               {tls1_3?.map(({ name, strength }, idx) => {
                 return (
-                  <Flex key={idx} {...cipherStyleProps}>
+                  <Flex key={idx} {...separatedRowStyleProps}>
                     <Flex align="center" minW="50%">
                       <Text color={cipherCurveTextColor(strength)}>{name}</Text>
                     </Flex>
@@ -148,11 +154,11 @@ export function WebTLSResults({ tlsResult }) {
         </Text>
         <AccordionIcon boxSize="icons.xl" />
       </Flex>
-      <AccordionPanel>
+      <AccordionPanel pb="2">
         <Box px="2">
           {tlsResult.acceptedEllipticCurves?.map(({ name, strength }, idx) => {
             return (
-              <Flex key={idx} {...cipherStyleProps}>
+              <Flex key={idx} {...separatedRowStyleProps}>
                 <Flex align="center" minW="50%">
                   <Text color={cipherCurveTextColor(strength)}>{name}</Text>
                 </Flex>
@@ -160,6 +166,39 @@ export function WebTLSResults({ tlsResult }) {
               </Flex>
             )
           })}
+        </Box>
+      </AccordionPanel>
+    </>
+  )
+
+  const { supportsPostQuantumKeyExchange, acceptedPostQuantumGroups } = tlsResult
+
+  let postQuantumText
+  if (supportsPostQuantumKeyExchange === true) {
+    postQuantumText = t`This server supports post-quantum key exchange with the following groups:`
+  } else if (supportsPostQuantumKeyExchange === false) {
+    postQuantumText = t`This server does not support post-quantum key exchange.`
+  } else {
+    postQuantumText = t`Post-quantum key exchange support could not be checked for this server.`
+  }
+
+  const tlsPostQuantum = (
+    <>
+      <Flex as={AccordionButton}>
+        <StatusIcon status={supportsPostQuantumKeyExchange ? 'pass' : 'info'} />
+        <Text ml="2" mr="1" fontSize="xl">
+          <Trans>Post-Quantum Key Exchange</Trans>
+        </Text>
+        <AccordionIcon boxSize="icons.xl" />
+      </Flex>
+      <AccordionPanel pb="2">
+        <Box px="2">
+          <Text mb="2">{postQuantumText}</Text>
+          {acceptedPostQuantumGroups?.map((group) => (
+            <Flex key={group} {...separatedRowStyleProps} py="1">
+              <Text>{group}</Text>
+            </Flex>
+          ))}
         </Box>
       </AccordionPanel>
     </>
@@ -241,10 +280,11 @@ export function WebTLSResults({ tlsResult }) {
           </Flex>
         </Box>
 
-        <Accordion allowMultiple defaultIndex={[0, 1, 2, 3]}>
+        <Accordion allowMultiple defaultIndex={[0, 1, 2, 3, 4]}>
           <AccordionItem>{tlsProtocols}</AccordionItem>
           <AccordionItem>{tlsCiphers}</AccordionItem>
           <AccordionItem>{tlsCurves}</AccordionItem>
+          {pqcEnabled && <AccordionItem>{tlsPostQuantum}</AccordionItem>}
 
           <AccordionItem>
             <Flex as={AccordionButton}>

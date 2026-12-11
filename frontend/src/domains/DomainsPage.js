@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from 'react'
-import { t } from "@lingui/core/macro"
-import { Trans } from "@lingui/react/macro"
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import {
   Box,
   Code,
   Divider,
+  Button,
   Flex,
   Heading,
   ListItem,
@@ -27,10 +28,10 @@ import { usePaginatedCollection } from '../utilities/usePaginatedCollection'
 import {
   GET_ALL_ORGANIZATION_DOMAINS_STATUSES_CSV,
   PAGINATED_DOMAINS as FORWARD,
-  GET_TOP_25_REPORT,
+  IS_USER_SUPER_ADMIN,
 } from '../graphql/queries'
 import { SearchBox } from '../components/SearchBox'
-import { useLazyQuery } from '@apollo/client'
+import { useLazyQuery, useQuery } from '@apollo/client'
 import { ExportButton } from '../components/ExportButton'
 import { AffiliationFilterSwitch } from '../components/AffiliationFilterSwitch'
 import { useUserVar } from '../utilities/userState'
@@ -39,6 +40,7 @@ import { FilterList } from './FilterList'
 import withSuperAdmin from '../app/withSuperAdmin'
 import { TourComponent } from '../userOnboarding/components/TourComponent'
 import useSearchParam from '../utilities/useSearchParam'
+import { pqcEnabled } from '../utilities/featureFlags'
 
 export default function DomainsPage() {
   const { hasAffiliation, isLoggedIn } = useUserVar()
@@ -53,6 +55,8 @@ export default function DomainsPage() {
     name: 'domain-filters',
     defaultValue: [],
   })
+  const { data: superAdminData } = useQuery(IS_USER_SUPER_ADMIN)
+  const isSuperAdmin = Boolean(superAdminData?.isUserSuperAdmin)
 
   const [getAllOrgDomainStatuses, { loading: allOrgDomainStatusesLoading }] = useLazyQuery(
     GET_ALL_ORGANIZATION_DOMAINS_STATUSES_CSV,
@@ -71,21 +75,6 @@ export default function DomainsPage() {
       },
     },
   )
-
-  const [getTop25Report, { loading: top25ReportLoading }] = useLazyQuery(GET_TOP_25_REPORT, {
-    variables: { filters },
-    fetchPolicy: 'no-cache',
-    onError(error) {
-      toast({
-        title: error.message,
-        description: t`An error occurred when you attempted to download all domain statuses.`,
-        status: 'error',
-        duration: 9000,
-        isClosable: true,
-        position: 'top-left',
-      })
-    },
-  })
 
   const memoizedSetDebouncedSearchTermCallback = useCallback(() => {
     setDebouncedSearchTerm(searchTerm)
@@ -142,7 +131,21 @@ export default function DomainsPage() {
     { value: `WILDCARD_SIBLING`, text: t`Wildcard` },
     { value: `WILDCARD_ENTRY`, text: t`Wildcard Entry` },
     { value: `SCAN_PENDING`, text: t`Scan Pending` },
-    { value: `CVE_DETECTED`, text: t`SPIN Top 25` },
+    ...(isSuperAdmin
+      ? [
+          { value: 'PHP_VULNERABLE', text: t`PHP: vulnerable` },
+          { value: 'PHP_UNKNOWN_VERSION', text: t`PHP: unknown version` },
+          { value: 'PHP_NOT_AFFECTED', text: t`PHP: not affected` },
+        ]
+      : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
+    { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
+    ...(pqcEnabled
+      ? [
+          { value: 'PQC_READY', text: t`PQC: ready` },
+          { value: 'PQC_PARTIAL', text: t`PQC: partial` },
+          { value: 'PQC_NOT_READY', text: t`PQC: not ready` },
+        ]
+      : []),
   ]
 
   const StatusExportButton = withSuperAdmin(() => {
@@ -178,37 +181,6 @@ export default function DomainsPage() {
           isLoading={allOrgDomainStatusesLoading}
           mr="2"
         />
-        <ExportButton
-          fileName={`Tracker_top_25_report_${new Date().toLocaleDateString('en-CA')}`}
-          dataFunction={async () => {
-            toast({
-              title: t`Getting top 25 report`,
-              description: t`Request successfully sent to get top 25 report.`,
-              status: 'info',
-              duration: 9000,
-              isClosable: true,
-              position: 'top-left',
-            })
-            const result = await getTop25Report()
-            if (result.data?.getTop25Reports === undefined) {
-              toast({
-                title: t`No data found`,
-                description: t`No data found when retrieving top 25 report.`,
-                status: 'error',
-                duration: 9000,
-                isClosable: true,
-                position: 'top-left',
-              })
-
-              throw t`No data found`
-            }
-
-            return result.data?.getTop25Reports
-          }}
-          isLoading={top25ReportLoading}
-        >
-          <Trans>Export SPIN Top 25</Trans>
-        </ExportButton>
       </Flex>
     )
   })
@@ -249,8 +221,11 @@ export default function DomainsPage() {
             wildcardEntry,
             webScanPending,
             userHasPermission,
-            cveDetected,
             cvdEnrollment,
+            poweredByPHP,
+            phpResult,
+            poweredByDotnet,
+            pqcReadiness,
           },
           index,
         ) => (
@@ -268,8 +243,12 @@ export default function DomainsPage() {
               wildcardEntry={wildcardEntry}
               webScanPending={webScanPending}
               userHasPermission={userHasPermission}
-              cveDetected={cveDetected}
               cvdEnrollment={cvdEnrollment}
+              poweredByPHP={poweredByPHP}
+              phpResult={phpResult}
+              poweredByDotnet={poweredByDotnet}
+              pqcReadiness={pqcEnabled ? pqcReadiness : null}
+              isSuperAdmin={isSuperAdmin}
               mb="3"
             />
           </ErrorBoundary>
@@ -319,7 +298,6 @@ export default function DomainsPage() {
         />
         <InfoBox title={t`WILDCARD ENTRY`} info={t`Tag used to show domains resolve to a wildcard entry.`} />
         <InfoBox title={t`SCAN PENDING`} info={t`Tag used to show domains that have a pending web scan.`} />
-        <InfoBox title={t`SPIN Top 25`} info={t`SPIN Top 25 vulnerability detected in additional findings.`} />
       </InfoPanel>
 
       <ErrorBoundary FallbackComponent={ErrorFallbackMessage}>
@@ -343,6 +321,39 @@ export default function DomainsPage() {
           searchTip={domainSearchTip}
           totalRecords={totalCount}
         />
+
+        <Flex gap="2" flexWrap="wrap" mb="2">
+          {isSuperAdmin ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'PHP_VULNERABLE' }])
+                resetToFirstPage()
+              }}
+            >
+              <Trans>Filter By PHP: vulnerable</Trans>
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_PHP' }])
+                resetToFirstPage()
+              }}
+            >
+              <Trans>Filter By PHP</Trans>
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            onClick={() => {
+              setFilters([{ filterCategory: 'TAGS', comparison: 'EQUAL', filterValue: 'POWERED_BY_DOTNET' }])
+              resetToFirstPage()
+            }}
+          >
+            <Trans>Filter By .NET</Trans>
+          </Button>
+        </Flex>
 
         <Flex align="center" mb="2">
           <Text mr="2" fontWeight="bold" fontSize="lg">

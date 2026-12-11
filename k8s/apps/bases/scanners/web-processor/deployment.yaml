@@ -15,6 +15,11 @@ spec:
     metadata:
       labels:
         app: web-processor
+      annotations:
+        sidecar.istio.io/proxyCPU: "10m"
+        sidecar.istio.io/proxyCPULimit: "2000m"
+        sidecar.istio.io/proxyMemory: "128Mi"
+        sidecar.istio.io/proxyMemoryLimit: "1024Mi"
     spec:
       securityContext:
         fsGroup: 1000
@@ -22,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web-processor
-          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/web-processor:master-11426a9-1785350733 # {"$imagepolicy": "flux-system:web-processor"}
+          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/web-processor:master-9491ae6-1796938185 # {"$imagepolicy": "flux-system:web-processor"}
           env:
             - name: LOGGER_LEVEL
               value: INFO
@@ -45,8 +50,6 @@ spec:
                 secretKeyRef:
                   name: scanners
                   key: DB_USER
-            - name: PQC_SCAN_ENABLED
-              value: "true"
             - name: NATS_SERVERS
               value: nats://nats.pubsub:4222
           securityContext:

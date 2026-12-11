@@ -16,6 +16,10 @@ spec:
         app: web-scanner
       annotations:
         traffic.sidecar.istio.io/includeOutboundIPRanges: 10.0.0.0/8,192.168.0.0/16
+        sidecar.istio.io/proxyCPU: "10m"
+        sidecar.istio.io/proxyCPULimit: "2000m"
+        sidecar.istio.io/proxyMemory: "128Mi"
+        sidecar.istio.io/proxyMemoryLimit: "1024Mi"
     spec:
       terminationGracePeriodSeconds: 90
       securityContext:
@@ -24,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web-scanner
-          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/web-scanner:master-11426a9-1785350734 # {"$imagepolicy": "flux-system:web-scanner"}
+          image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/web-scanner:master-9491ae6-1796938140 # {"$imagepolicy": "flux-system:web-scanner"}
           env:
             - name: LOGGER_LEVEL
               value: INFO
@@ -32,8 +36,6 @@ spec:
               value: "4"
             - name: MAX_SLOTS_PER_IP
               value: "10"
-            - name: PQC_SCAN_ENABLED
-              value: "true"
             - name: PYTHONWARNINGS
               value: ignore
             - name: NATS_SERVERS

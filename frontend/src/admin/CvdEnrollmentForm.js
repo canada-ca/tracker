@@ -21,9 +21,9 @@ import {
   PopoverFooter,
   Link,
 } from '@chakra-ui/react'
-import { func, object, string } from 'prop-types'
+import { func, object } from 'prop-types'
 
-export function CvdEnrollmentForm({ handleChange, values, permission, ...rest }) {
+export function CvdEnrollmentForm({ handleChange, values, ...rest }) {
   return (
     <Box {...rest}>
       <FormControl mb="2">
@@ -78,7 +78,7 @@ export function CvdEnrollmentForm({ handleChange, values, permission, ...rest })
                     variant="primary"
                     size="lg"
                     as={Link}
-                    href={'mailto:zzTBSCybers@tbs-sct.gc.ca?subject=GC%CVD%Support'}
+                    href={'mailto:zzTBSCybers@tbs-sct.gc.ca?subject=GC%20CVD%20Support'}
                     isExternal={true}
                   >
                     <Trans>Contact Us</Trans>
@@ -98,21 +98,12 @@ export function CvdEnrollmentForm({ handleChange, values, permission, ...rest })
           <option value="NOT_ENROLLED">
             <Trans>Not Enrolled</Trans>
           </option>
-          {(permission === 'ADMIN' || values.cvdEnrollment.status === 'PENDING') && (
-            <option value="PENDING">
-              <Trans>Pending</Trans>
-            </option>
-          )}
-          {['OWNER', 'SUPER_ADMIN'].includes(permission) && (
-            <>
-              <option value="ENROLLED">
-                <Trans>Enrolled</Trans>
-              </option>
-              <option value="DENY">
-                <Trans>Denied</Trans>
-              </option>
-            </>
-          )}
+          <option value="ENROLLED">
+            <Trans>Enrolled</Trans>
+          </option>
+          <option value="DENY">
+            <Trans>Denied</Trans>
+          </option>
         </Select>
       </FormControl>
 
@@ -137,120 +128,24 @@ export function CvdEnrollmentForm({ handleChange, values, permission, ...rest })
               placeholder={t`Add details about the enrollment (optional)`}
             />
           </FormControl>
-
           <FormControl mb="2">
-            <FormLabel htmlFor="cvdEnrollment.maxSeverity" fontWeight="bold">
+            <FormLabel htmlFor="cvdEnrollment.reference" fontWeight="bold">
               <Flex align="center">
-                <Trans>Max Severity</Trans>
+                <Trans>Reference</Trans>
               </Flex>
             </FormLabel>
-            <Select
-              name="cvdEnrollment.maxSeverity"
-              id="cvdEnrollment.maxSeverity"
-              borderColor="black"
+            <Input
+              type="text"
+              name="cvdEnrollment.reference"
+              id="cvdEnrollment.reference"
+              value={values.cvdEnrollment.reference || ''}
               onChange={handleChange}
-              value={values.cvdEnrollment.maxSeverity || ''}
-            >
-              <option value="">
-                <Trans>Select severity</Trans>
-              </option>
-              <option value="LOW">
-                <Trans>Low</Trans>
-              </option>
-              <option value="MEDIUM">
-                <Trans>Medium</Trans>
-              </option>
-              <option value="HIGH">
-                <Trans>High</Trans>
-              </option>
-              <option value="CRITICAL">
-                <Trans>Critical</Trans>
-              </option>
-            </Select>
-          </FormControl>
-
-          <FormControl mb="2">
-            <FormLabel htmlFor="cvdEnrollment.confidentialityRequirement" fontWeight="bold">
-              <Flex align="center">
-                <Trans>Confidentiality Requirement</Trans>
-              </Flex>
-            </FormLabel>
-            <Select
-              name="cvdEnrollment.confidentialityRequirement"
-              id="cvdEnrollment.confidentialityRequirement"
               borderColor="black"
-              onChange={handleChange}
-              value={values.cvdEnrollment.confidentialityRequirement || ''}
-            >
-              <option value="">
-                <Trans>Select requirement</Trans>
-              </option>
-              <option value="NONE">
-                <Trans>None</Trans>
-              </option>
-              <option value="LOW">
-                <Trans>Low</Trans>
-              </option>
-              <option value="HIGH">
-                <Trans>High</Trans>
-              </option>
-            </Select>
-          </FormControl>
-
-          <FormControl mb="2">
-            <FormLabel htmlFor="cvdEnrollment.integrityRequirement" fontWeight="bold">
-              <Flex align="center">
-                <Trans>Integrity Requirement</Trans>
-              </Flex>
-            </FormLabel>
-            <Select
-              name="cvdEnrollment.integrityRequirement"
-              id="cvdEnrollment.integrityRequirement"
-              borderColor="black"
-              onChange={handleChange}
-              value={values.cvdEnrollment.integrityRequirement || ''}
-            >
-              <option value="">
-                <Trans>Select requirement</Trans>
-              </option>
-              <option value="NONE">
-                <Trans>None</Trans>
-              </option>
-              <option value="LOW">
-                <Trans>Low</Trans>
-              </option>
-              <option value="HIGH">
-                <Trans>High</Trans>
-              </option>
-            </Select>
-          </FormControl>
-
-          <FormControl mb="2">
-            <FormLabel htmlFor="cvdEnrollment.availabilityRequirement" fontWeight="bold">
-              <Flex align="center">
-                <Trans>Availability Requirement</Trans>
-              </Flex>
-            </FormLabel>
-            <Select
-              name="cvdEnrollment.availabilityRequirement"
-              id="cvdEnrollment.availabilityRequirement"
-              borderColor="black"
-              onChange={handleChange}
-              value={values.cvdEnrollment.availabilityRequirement || ''}
-            >
-              <option value="">
-                <Trans>Select requirement</Trans>
-              </option>
-              <option value="NONE">
-                <Trans>None</Trans>
-              </option>
-              <option value="LOW">
-                <Trans>Low</Trans>
-              </option>
-              <option value="HIGH">
-                <Trans>High</Trans>
-              </option>
-            </Select>
+              borderRadius={4}
+              padding={2}
+              width="100%"
+              placeholder={t`Add reference identifier or tag of the asset`}
+            />
           </FormControl>
         </>
       )}
@@ -260,6 +155,5 @@ export function CvdEnrollmentForm({ handleChange, values, permission, ...rest })
 
 CvdEnrollmentForm.propTypes = {
   values: object,
-  permission: string,
   handleChange: func,
 }

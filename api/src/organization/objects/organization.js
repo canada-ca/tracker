@@ -10,9 +10,10 @@ import { affiliationUserOrder } from '../../affiliation/inputs'
 import { affiliationConnection } from '../../affiliation/objects'
 import { domainOrder, domainFilter } from '../../domain/inputs'
 import { domainConnection } from '../../domain/objects'
-import { OrderDirection } from '../../enums'
+import { OrderDirection, SummarySourceEnums } from '../../enums'
 import { tagType } from '../../tags/objects'
 import ac from '../../access-control'
+import { pqcEnabled } from '../../feature-flags'
 
 export const organizationType = new GraphQLObjectType({
   name: 'Organization',
@@ -140,19 +141,29 @@ export const organizationType = new GraphQLObjectType({
           type: GraphQLInt,
           description: 'The maximum amount of summaries to be returned.',
         },
+        source: {
+          type: SummarySourceEnums,
+          description: 'Which collection to read from. Rebuild is restricted to super admins. Defaults to live.',
+        },
       },
       resolve: async (
         { _id },
         args,
         {
           userKey,
-          auth: { userRequired, loginRequiredBool, verifiedRequired },
+          auth: { checkSuperAdmin, userRequired, loginRequiredBool, verifiedRequired, superAdminRequired },
           dataSources: { organization: organizationDS },
         },
       ) => {
         if (loginRequiredBool) {
           const user = await userRequired()
           verifiedRequired({ user })
+        }
+
+        if (args.source === 'rebuild') {
+          const user = await userRequired()
+          const isSuperAdmin = await checkSuperAdmin()
+          superAdminRequired({ user, isSuperAdmin })
         }
 
         const historicalSummaries = await organizationDS.summariesByPeriod({
@@ -225,14 +236,18 @@ export const organizationType = new GraphQLObjectType({
           'wildcardSibling',
           'wildcardEntry',
           'hasEntrustCertificate',
-          'top25Vulnerabilities',
           'cvdEnrollmentStatus',
+          'poweredByPHP',
+          'phpStatus',
+          'phpVersion',
+          'poweredByDotnet',
+          ...(pqcEnabled ? ['pqcReadiness'] : []),
         ]
         let csvOutput = headers.join(',')
         domains.forEach((domainDoc) => {
           const csvLine = headers
             .map((header) => {
-              if (['ipAddresses', 'tags', 'top25Vulnerabilities'].includes(header)) {
+              if (['ipAddresses', 'tags'].includes(header)) {
                 return `"${domainDoc[header]?.join('|') || []}"`
               } else if (
                 ['https', 'hsts', 'certificates', 'protocols', 'ciphers', 'curves', 'spf', 'dkim', 'dmarc'].includes(
@@ -353,11 +368,7 @@ export const organizationType = new GraphQLObjectType({
       resolve: async (
         { _id },
         args,
-        {
-          i18n,
-          auth: { loginRequiredBool },
-          dataSources: { auth: authDS, affiliation },
-        },
+        { i18n, auth: { loginRequiredBool }, dataSources: { auth: authDS, affiliation } },
       ) => {
         const permission = await authDS.permissionByOrgId.load(_id)
         if (!ac.can(permission).readOwn('affiliation').granted && loginRequiredBool) {

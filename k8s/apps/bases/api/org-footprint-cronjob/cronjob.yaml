@@ -5,11 +5,12 @@ metadata:
   namespace: api
 spec:
   timeZone: America/Toronto
-  schedule: "00 9 * * *"
+  schedule: '00 9 * * *'
   concurrencyPolicy: Replace
   startingDeadlineSeconds: 180
   jobTemplate:
     spec:
+      backoffLimit: 0
       template:
         metadata:
           labels:
@@ -21,7 +22,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: org-footprint
-              image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/services/org-footprint:master-4f897bb-1784574747 # {"$imagepolicy": "flux-system:org-footprint"}
+              image: northamerica-northeast1-docker.pkg.dev/track-compliance/tracker/services/org-footprint:master-5d45058-1796750856 # {"$imagepolicy": "flux-system:org-footprint"}
               env:
                 - name: DB_PASS
                   valueFrom:
@@ -68,11 +69,13 @@ spec:
                     secretKeyRef:
                       name: api
                       key: NOTIFICATION_PENDING_USERS
-                - name: NOTIFICATION_PENDING_CVD_ENROLLMENT
+                - name: NOTIFICATION_NEW_CVD_ENROLLMENTS
                   valueFrom:
                     secretKeyRef:
                       name: api
-                      key: NOTIFICATION_PENDING_CVD_ENROLLMENT
+                      key: NOTIFICATION_NEW_CVD_ENROLLMENTS
+                - name: NOTIFICATION_ADMIN_LINK
+                  value: https://tracker.canada.ca/admin/organizations
               securityContext:
                 runAsUser: 1000
                 runAsGroup: 1000
@@ -83,4 +86,4 @@ spec:
                     - ALL
                 readOnlyRootFilesystem: true
                 allowPrivilegeEscalation: false
-          restartPolicy: OnFailure
+          restartPolicy: Never
