@@ -40,6 +40,7 @@ import { FilterList } from './FilterList'
 import withSuperAdmin from '../app/withSuperAdmin'
 import { TourComponent } from '../userOnboarding/components/TourComponent'
 import useSearchParam from '../utilities/useSearchParam'
+import { pqcEnabled } from '../utilities/featureFlags'
 
 export default function DomainsPage() {
   const { hasAffiliation, isLoggedIn } = useUserVar()
@@ -138,9 +139,13 @@ export default function DomainsPage() {
         ]
       : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
     { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
-    { value: 'PQC_READY', text: t`PQC: ready` },
-    { value: 'PQC_PARTIAL', text: t`PQC: partial` },
-    { value: 'PQC_NOT_READY', text: t`PQC: not ready` },
+    ...(pqcEnabled
+      ? [
+          { value: 'PQC_READY', text: t`PQC: ready` },
+          { value: 'PQC_PARTIAL', text: t`PQC: partial` },
+          { value: 'PQC_NOT_READY', text: t`PQC: not ready` },
+        ]
+      : []),
   ]
 
   const StatusExportButton = withSuperAdmin(() => {
@@ -242,7 +247,7 @@ export default function DomainsPage() {
               poweredByPHP={poweredByPHP}
               phpResult={phpResult}
               poweredByDotnet={poweredByDotnet}
-              pqcReadiness={pqcReadiness}
+              pqcReadiness={pqcEnabled ? pqcReadiness : null}
               isSuperAdmin={isSuperAdmin}
               mb="3"
             />

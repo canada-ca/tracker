@@ -285,9 +285,9 @@ describe('given getAllOrganizationDomainStatuses', () => {
 
         const expectedResponse = {
           data: {
-            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,poweredByDotnet,pqcReadiness
-"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","true","partial"
-"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","false","null"`,
+            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,poweredByDotnet
+"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","true"
+"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","false"`,
           },
         }
 
@@ -295,13 +295,13 @@ describe('given getAllOrganizationDomainStatuses', () => {
         expect(consoleOutput).toEqual([`User ${user._key} successfully retrieved all domain statuses.`])
       })
 
-      it('filters domain status results by PQC readiness', async () => {
+      it.each(['PQC_PARTIAL', 'pqc-partial'])('ignores the PQC readiness filter %s', async (filterValue) => {
         const response = await graphql({
           schema,
           source: `
             query {
               getAllOrganizationDomainStatuses(
-                filters: [{ filterCategory: TAGS, comparison: EQUAL, filterValue: "PQC_PARTIAL" }]
+                filters: [{ filterCategory: TAGS, comparison: EQUAL, filterValue: "${filterValue}" }]
               )
             }
           `,
@@ -342,8 +342,7 @@ describe('given getAllOrganizationDomainStatuses', () => {
         })
 
         const rows = response.data.getAllOrganizationDomainStatuses.split('\n').slice(1)
-        expect(rows).toHaveLength(1)
-        expect(rows[0]).toMatch(/^"domain.one",.*,"partial"$/)
+        expect(rows.map((row) => row.split(',')[0])).toEqual(['"domain.one"', '"domain.two"'])
       })
     })
   })
@@ -458,9 +457,9 @@ describe('given getAllOrganizationDomainStatuses', () => {
         })
         const expectedResponse = {
           data: {
-            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,poweredByDotnet,pqcReadiness
-"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","true","partial"
-"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","false","null"`,
+            getAllOrganizationDomainStatuses: `domain,orgNames,orgAcronyms,orgExternalIDs,ipAddresses,https,hsts,certificates,ciphers,curves,protocols,spf,dkim,dmarc,phase,rcode,blocked,wildcardSibling,wildcardEntry,hasEntrustCertificate,poweredByPHP,phpStatus,phpVersion,poweredByDotnet
+"domain.one","Org One","OO","ORG123","","fail","pass","pass","pass","pass","pass","pass","pass","pass",Assess,"NOERROR","false","false","false","false","false","vulnerable","PHP/8.1.2-1ubuntu2.19","true"
+"domain.two","Org One","OO","ORG123","","pass","fail","pass","fail","pass","fail","pass","pass","fail",Deploy,"NOERROR","false","false","false","false","false","null","null","false"`,
           },
         }
         expect(response).toEqual(expectedResponse)

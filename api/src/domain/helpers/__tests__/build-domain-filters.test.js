@@ -95,9 +95,6 @@ describe('buildDomainFilters – tags filter (mapped fields)', () => {
     ['php-unknown-version', 'v.phpResult.status', 'unknown_version'],
     ['php-not-affected', 'v.phpResult.status', 'not_affected'],
     ['powered-by-dotnet', 'v.poweredByDotnet', true],
-    ['pqc-ready', 'v.pqcReadiness', 'ready'],
-    ['pqc-partial', 'v.pqcReadiness', 'partial'],
-    ['pqc-not-ready', 'v.pqcReadiness', 'not_ready'],
   ]
 
   test.each(TAG_CASES)('tag value "%s" filters on field %s', (filterValue, aqlField) => {
@@ -151,6 +148,16 @@ describe('buildDomainFilters – tags filter (unmapped / free-form)', () => {
     )
     expect(query).toContain('POSITION(e.tags,')
     expect(query).toContain('!= true')
+  })
+
+  test.each(['pqc-ready', 'pqc-partial', 'pqc-not-ready'])('ignores the PQC tag "%s"', (filterValue) => {
+    const { query } = parse(
+      buildDomainFilters({
+        filters: [{ filterCategory: 'tags', comparison: '==', filterValue }],
+      }),
+    )
+    expect(query).toContain('FILTER POSITION(e.tags,')
+    expect(query).not.toContain('v.pqcReadiness')
   })
 })
 

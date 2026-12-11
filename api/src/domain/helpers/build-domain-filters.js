@@ -1,4 +1,5 @@
 import { aql } from 'arangojs'
+import { pqcEnabled } from '../../feature-flags'
 
 // Maps filter categories to their AQL field paths
 const STATUS_FILTER_MAP = {
@@ -30,9 +31,13 @@ const TAG_FIELD_MAP = {
   'php-vulnerable': { field: 'v.phpResult.status', value: 'vulnerable' },
   'php-unknown-version': { field: 'v.phpResult.status', value: 'unknown_version' },
   'php-not-affected': { field: 'v.phpResult.status', value: 'not_affected' },
-  'pqc-ready': { field: 'v.pqcReadiness', value: 'ready' },
-  'pqc-partial': { field: 'v.pqcReadiness', value: 'partial' },
-  'pqc-not-ready': { field: 'v.pqcReadiness', value: 'not_ready' },
+  ...(pqcEnabled
+    ? {
+        'pqc-ready': { field: 'v.pqcReadiness', value: 'ready' },
+        'pqc-partial': { field: 'v.pqcReadiness', value: 'partial' },
+        'pqc-not-ready': { field: 'v.pqcReadiness', value: 'not_ready' },
+      }
+    : {}),
 }
 
 function buildComparison(comparison) {

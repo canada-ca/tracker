@@ -16,6 +16,7 @@ import { GuidanceTagList } from './GuidanceTagList'
 import { t } from "@lingui/core/macro"
 import { Trans } from "@lingui/react/macro"
 import { DetailTooltip } from './DetailTooltip'
+import { pqcEnabled } from '../utilities/featureFlags'
 
 export function WebTLSResults({ tlsResult }) {
   const weakProtocolNames = {
@@ -283,7 +284,7 @@ export function WebTLSResults({ tlsResult }) {
           <AccordionItem>{tlsProtocols}</AccordionItem>
           <AccordionItem>{tlsCiphers}</AccordionItem>
           <AccordionItem>{tlsCurves}</AccordionItem>
-          <AccordionItem>{tlsPostQuantum}</AccordionItem>
+          {pqcEnabled && <AccordionItem>{tlsPostQuantum}</AccordionItem>}
 
           <AccordionItem>
             <Flex as={AccordionButton}>
