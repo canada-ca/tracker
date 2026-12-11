@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { I18nProvider } from '@lingui/react'
 import { i18n } from '@lingui/core'
 import { ChakraProvider, theme } from '@chakra-ui/react'
+import { MemoryRouter } from 'react-router'
 
 import { FindingCard } from '../FindingCard'
 
@@ -122,6 +123,30 @@ describe('<FindingCard />', () => {
       renderCard({ findingType: 'brand-new-type' })
 
       expect(screen.queryByText('Recommended action')).not.toBeInTheDocument()
+    })
+  })
+  describe('domain link', () => {
+    it('links to the domain findings when a domain is given', () => {
+      render(
+        <MemoryRouter>
+          <ChakraProvider theme={theme}>
+            <I18nProvider i18n={i18n}>
+              <FindingCard {...baseFinding} domain="app.example.ca" />
+            </I18nProvider>
+          </ChakraProvider>
+        </MemoryRouter>,
+      )
+
+      expect(screen.getByRole('link', { name: 'app.example.ca' })).toHaveAttribute(
+        'href',
+        '/domains/app.example.ca/additional-findings',
+      )
+    })
+
+    it('shows no link when no domain is given', () => {
+      renderCard()
+
+      expect(screen.queryByRole('link', { name: 'app.example.ca' })).not.toBeInTheDocument()
     })
   })
 })

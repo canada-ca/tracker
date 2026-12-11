@@ -1,7 +1,9 @@
 import React from 'react'
-import { Badge, Box, Flex, Heading, Text, Wrap, WrapItem } from '@chakra-ui/react'
+import { Badge, Box, Flex, Heading, Link, Text, Wrap, WrapItem } from '@chakra-ui/react'
 import { useLingui } from '@lingui/react/macro'
+import { Link as RouteLink } from 'react-router'
 import { explainFinding, remediateFinding } from './findingExplainers'
+import { useFindingLabels } from './useFindingLabels'
 import { node, object, string } from 'prop-types'
 
 const confidenceColours = { suspected: 'yellow', probable: 'orange', confirmed: 'red' }
@@ -36,20 +38,11 @@ export function FindingCard({
   lastSeen,
   evidence,
   attributes,
+  domain,
 }) {
   const { t, i18n } = useLingui()
+  const { confidenceLabels, findingTypeLabels } = useFindingLabels()
   const timestampPlaceholder = t`Not available`
-
-  const confidenceLabels = {
-    suspected: t`Suspected`,
-    probable: t`Probable`,
-    confirmed: t`Confirmed`,
-  }
-
-  const findingTypeLabels = {
-    'subdomain-takeover-cname': t`Dangling CNAME`,
-    'subdomain-takeover-ns': t`Lame Delegation (Sitting Duck)`,
-  }
 
   const remediation = remediateFinding({ subject, findingType, evidence, attributes })
 
@@ -76,6 +69,19 @@ export function FindingCard({
           </Badge>
         </Flex>
       </Flex>
+      {domain && (
+        <Link
+          as={RouteLink}
+          to={`/domains/${domain}/additional-findings`}
+          display="inline-block"
+          mb="2"
+          fontWeight="bold"
+          color="blue.600"
+          wordBreak="break-all"
+        >
+          {domain}
+        </Link>
+      )}
       <Box mb="3">{explainFinding({ subject, source, evidence, attributes })}</Box>
       <Wrap spacing="6">
         <WrapItem>
@@ -118,4 +124,5 @@ FindingCard.propTypes = {
   lastSeen: string,
   evidence: object,
   attributes: object,
+  domain: string,
 }

@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MockedProvider } from '@apollo/client/testing'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { theme, ChakraProvider } from '@chakra-ui/react'
@@ -9,7 +9,7 @@ import matchMediaPolyfill from 'mq-polyfill'
 import { makeVar } from '@apollo/client'
 import OrganizationDetails from '../OrganizationDetails'
 import { UserVarProvider } from '../../utilities/userState'
-import { ORG_DETAILS_PAGE } from '../../graphql/queries'
+import { ORG_DETAILS_PAGE, PAGINATED_ORG_FINDINGS } from '../../graphql/queries'
 import { TourProvider } from '../../userOnboarding/contexts/TourContext'
 matchMediaPolyfill(window)
 
@@ -400,6 +400,128 @@ describe('<OrganizationDetails />', () => {
       await waitFor(() => {
         expect(queryByRole('tab', { name: 'Users' })).toBeInTheDocument()
       })
+    })
+  })
+  describe('the findings tab', () => {
+    const slug = 'findings-org'
+    const orgName = 'Findings Organization'
+
+    const orgMock = (userHasPermission) => ({
+      request: { query: ORG_DETAILS_PAGE, variables: { slug } },
+      result: {
+        data: {
+          organization: {
+            id: 'org-findings',
+            name: orgName,
+            acronym: 'FO',
+            verified: false,
+            userHasPermission,
+            policies: null,
+            summaries: null,
+            availableTags: [],
+          },
+        },
+      },
+    })
+
+    const findingsMock = {
+      request: {
+        query: PAGINATED_ORG_FINDINGS,
+        variables: {
+          first: 10,
+          orgSlug: slug,
+          orderBy: { field: 'LAST_SEEN', direction: 'DESC' },
+          search: '',
+          filters: {},
+        },
+      },
+      result: jest.fn(() => ({
+        data: {
+          findOrganizationBySlug: {
+            id: 'org-findings',
+            findings: {
+              totalCount: 0,
+              pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+              edges: [],
+            },
+          },
+        },
+      })),
+    }
+
+    const renderAt = ({ path, userHasPermission, loginRequired = true }) => {
+      const router = createMemoryRouter(
+        [
+          {
+            path: '/organizations/:orgSlug/:activeTab?',
+            element: <OrganizationDetails loginRequired={loginRequired} />,
+          },
+        ],
+        { initialEntries: [path], initialIndex: 0 },
+      )
+      render(
+        <ChakraProvider theme={theme}>
+          <I18nProvider i18n={i18n}>
+            <MockedProvider mocks={[orgMock(userHasPermission), findingsMock]} addTypename={false}>
+              <UserVarProvider userVar={makeVar({ jwt: 'asdf1234', tfaSendMethod: null, userName: 'justauser' })}>
+                <TourProvider>
+                  <RouterProvider router={router} />
+                </TourProvider>
+              </UserVarProvider>
+            </MockedProvider>
+          </I18nProvider>
+        </ChakraProvider>,
+      )
+      return router
+    }
+
+    beforeEach(() => {
+      findingsMock.result.mockClear()
+    })
+
+    it('is not shown to users without permission', async () => {
+      renderAt({ path: `/organizations/${slug}/summary`, userHasPermission: false })
+
+      expect(await screen.findByText(orgName)).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'Domains' })).toBeInTheDocument()
+      expect(screen.queryByRole('tab', { name: 'Findings' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('tab', { name: 'Users' })).not.toBeInTheDocument()
+    })
+
+    it('is shown between Domains and Users for users with permission, without fetching findings', async () => {
+      renderAt({ path: `/organizations/${slug}/summary`, userHasPermission: true })
+
+      expect(await screen.findByRole('tab', { name: 'Findings' })).toBeInTheDocument()
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+        'Summaries',
+        'DMARC Phases',
+        'Domains',
+        'Findings',
+        'Users',
+      ])
+      expect(findingsMock.result).not.toHaveBeenCalled()
+    })
+
+    it('keeps a deep link to the findings tab and loads the findings', async () => {
+      const router = renderAt({ path: `/organizations/${slug}/findings`, userHasPermission: true })
+
+      expect(await screen.findByText('No findings for this organization.')).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'Findings' })).toHaveAttribute('aria-selected', 'true')
+      expect(router.state.location.pathname).toBe(`/organizations/${slug}/findings`)
+    })
+
+    it('selects the users tab by its own index when the findings tab is hidden', async () => {
+      renderAt({ path: `/organizations/${slug}/users`, userHasPermission: false, loginRequired: false })
+
+      expect(await screen.findByRole('tab', { name: 'Users' })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.queryByRole('tab', { name: 'Findings' })).not.toBeInTheDocument()
+    })
+
+    it('redirects a deep link to the findings tab to the summary for users without permission', async () => {
+      const router = renderAt({ path: `/organizations/${slug}/findings`, userHasPermission: false })
+
+      await waitFor(() => expect(router.state.location.pathname).toBe(`/organizations/${slug}/summary`))
+      expect(findingsMock.result).not.toHaveBeenCalled()
     })
   })
 })

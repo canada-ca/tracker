@@ -46,6 +46,7 @@ export function createCache() {
         fields: {
           affiliations: relayStylePagination(),
           domains: relayStylePagination(),
+          findings: relayStylePagination(['orderBy', 'search', 'filters']),
         },
       },
       MyTrackerResult: {

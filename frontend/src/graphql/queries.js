@@ -1406,3 +1406,46 @@ export const DOMAIN_ADDITIONAL_FINDINGS = gql`
     }
   }
 `
+
+export const PAGINATED_ORG_FINDINGS = gql`
+  query PaginatedOrgFindings(
+    $orgSlug: Slug!
+    $first: Int
+    $after: String
+    $orderBy: AdditionalFindingOrder
+    $search: String
+    $filters: FindingFilter
+  ) {
+    findOrganizationBySlug(orgSlug: $orgSlug) {
+      id
+      findings(first: $first, after: $after, orderBy: $orderBy, search: $search, filters: $filters) {
+        totalCount
+        pageInfo {
+          hasNextPage
+          hasPreviousPage
+          startCursor
+          endCursor
+        }
+        edges {
+          cursor
+          node {
+            id
+            source
+            subject
+            findingType
+            confidence
+            reasonCode
+            firstSeen
+            lastSeen
+            evidence
+            attributes
+            domain {
+              id
+              domain
+            }
+          }
+        }
+      }
+    }
+  }
+`

@@ -23,6 +23,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 
 import { OrganizationDomains } from './OrganizationDomains'
 import { OrganizationAffiliations } from './OrganizationAffiliations'
+import { OrganizationFindings } from './OrganizationFindings'
 import { TieredSummaries } from '../summaries/TieredSummaries'
 
 import { ErrorFallbackMessage } from '../components/ErrorFallbackMessage'
@@ -45,8 +46,7 @@ export default function OrganizationDetails({ loginRequired }) {
   const { orgSlug, activeTab } = useParams()
   const navigate = useNavigate()
   const { isOpen, onOpen, onClose } = useDisclosure()
-  const tabNames = ['summary', 'dmarc_phases', 'domains', 'users']
-  const defaultActiveTab = tabNames[0]
+  const defaultActiveTab = 'summary'
   const { searchValue: progressChartRangeParam, setSearchParams: setProgressChartRangeParam } = useSearchParam({
     name: 'summary-range',
     validOptions: ['last30days', 'lastyear', 'ytd', 'all'],
@@ -61,6 +61,17 @@ export default function OrganizationDetails({ loginRequired }) {
   useDocumentTitle(`${orgSlug}`)
 
   const { loading, error, data } = useQuery(ORG_DETAILS_PAGE, { variables: { slug: orgSlug } })
+  const userHasPermission = Boolean(data?.organization?.userHasPermission)
+  const showFindingsTab = userHasPermission
+  const showUsersTab = userHasPermission || !loginRequired
+  // Tabs are addressed by index, so this list must match the order of the rendered <Tab>s below.
+  const tabNames = [
+    'summary',
+    'dmarc_phases',
+    'domains',
+    ...(showFindingsTab ? ['findings'] : []),
+    ...(showUsersTab ? ['users'] : []),
+  ]
   const { startDate, endDate } = getRangeDates(progressChartRangeParam)
 
   const { data: superAdminData } = useQuery(IS_USER_SUPER_ADMIN)
@@ -90,11 +101,14 @@ export default function OrganizationDetails({ loginRequired }) {
   }
   const histSummariesLoading = (showLive && orgSummariesLoading) || (showBackfill && backfillLoading)
 
+  const activeTabIsValid = Boolean(activeTab) && tabNames.includes(activeTab)
   useEffect(() => {
-    if (!activeTab || !tabNames.includes(activeTab)) {
+    // Wait for the organization to load: which tabs exist depends on the user's permission.
+    if (loading) return
+    if (!activeTabIsValid) {
       navigate(`/organizations/${orgSlug}/${defaultActiveTab}`, { replace: true })
     }
-  }, [activeTab, navigate, orgSlug, defaultActiveTab])
+  }, [loading, activeTabIsValid, navigate, orgSlug, defaultActiveTab])
 
   if (loading) {
     return (
@@ -175,7 +189,12 @@ export default function OrganizationDetails({ loginRequired }) {
           <Tab borderTopWidth="4px">
             <Trans>Domains</Trans>
           </Tab>
-          {(data?.organization?.userHasPermission || !loginRequired) && (
+          {showFindingsTab && (
+            <Tab borderTopWidth="4px">
+              <Trans>Findings</Trans>
+            </Tab>
+          )}
+          {showUsersTab && (
             <Tab borderTopWidth="4px">
               <Trans>Users</Trans>
             </Tab>
@@ -232,7 +251,15 @@ export default function OrganizationDetails({ loginRequired }) {
               />
             </ErrorBoundary>
           </TabPanel>
-          {(data?.organization?.userHasPermission || !loginRequired) && (
+          {showFindingsTab && (
+            <TabPanel>
+              <ErrorBoundary FallbackComponent={ErrorFallbackMessage}>
+                {/* Only fetch findings once the tab is opened; panels are otherwise all mounted on load. */}
+                {activeTab === 'findings' && <OrganizationFindings orgSlug={orgSlug} />}
+              </ErrorBoundary>
+            </TabPanel>
+          )}
+          {showUsersTab && (
             <TabPanel>
               <ErrorBoundary FallbackComponent={ErrorFallbackMessage}>
                 <OrganizationAffiliations orgSlug={orgSlug} />
