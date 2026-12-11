@@ -2,6 +2,7 @@ import { GraphQLString, GraphQLList } from 'graphql'
 import { domainFilter } from '../../domain/inputs'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/macro'
+import { pqcEnabled } from '../../feature-flags'
 
 export const getAllOrganizationDomainStatuses = {
   type: GraphQLString,
@@ -58,7 +59,7 @@ export const getAllOrganizationDomainStatuses = {
       'phpStatus',
       'phpVersion',
       'poweredByDotnet',
-      'pqcReadiness',
+      ...(pqcEnabled ? ['pqcReadiness'] : []),
     ]
     let csvOutput = headers.join(',')
     domainStatuses.forEach((domainStatus) => {

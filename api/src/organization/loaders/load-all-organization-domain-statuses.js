@@ -1,5 +1,6 @@
 import { t } from '@lingui/macro'
 import { aql } from 'arangojs'
+import { pqcEnabled } from '../../feature-flags'
 
 export const loadAllOrganizationDomainStatuses =
   ({ query, userKey, i18n, language }) =>
@@ -112,17 +113,17 @@ export const loadAllOrganizationDomainStatuses =
             ${domainFilters}
             FILTER d.poweredByDotnet ${comparison} true
           `
-          } else if (filterValue === 'pqc-ready') {
+          } else if (pqcEnabled && filterValue === 'pqc-ready') {
             domainFilters = aql`
             ${domainFilters}
             FILTER d.pqcReadiness ${comparison} "ready"
           `
-          } else if (filterValue === 'pqc-partial') {
+          } else if (pqcEnabled && filterValue === 'pqc-partial') {
             domainFilters = aql`
             ${domainFilters}
             FILTER d.pqcReadiness ${comparison} "partial"
           `
-          } else if (filterValue === 'pqc-not-ready') {
+          } else if (pqcEnabled && filterValue === 'pqc-not-ready') {
             domainFilters = aql`
             ${domainFilters}
             FILTER d.pqcReadiness ${comparison} "not_ready"

@@ -26,6 +26,7 @@ import { DomainListFilters } from '../domains/DomainListFilters'
 import { FilterList } from '../domains/FilterList'
 import { domainSearchTip } from '../domains/DomainsPage'
 import useSearchParam from '../utilities/useSearchParam'
+import { pqcEnabled } from '../utilities/featureFlags'
 
 export function OrganizationDomains({
   orgSlug,
@@ -138,9 +139,13 @@ export function OrganizationDomains({
         ]
       : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
     { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
-    { value: 'PQC_READY', text: t`PQC: ready` },
-    { value: 'PQC_PARTIAL', text: t`PQC: partial` },
-    { value: 'PQC_NOT_READY', text: t`PQC: not ready` },
+    ...(pqcEnabled
+      ? [
+          { value: 'PQC_READY', text: t`PQC: ready` },
+          { value: 'PQC_PARTIAL', text: t`PQC: partial` },
+          { value: 'PQC_NOT_READY', text: t`PQC: not ready` },
+        ]
+      : []),
   ]
 
   const assetStateOptions = [
@@ -228,7 +233,7 @@ export function OrganizationDomains({
               poweredByPHP={poweredByPHP}
               phpResult={phpResult}
               poweredByDotnet={poweredByDotnet}
-              pqcReadiness={pqcReadiness}
+              pqcReadiness={pqcEnabled ? pqcReadiness : null}
               isSuperAdmin={isSuperAdmin}
               mb="3"
             />
