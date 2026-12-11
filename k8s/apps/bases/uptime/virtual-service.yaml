@@ -12,9 +12,7 @@ spec:
     - name: gateway-to-uptime
       match:
         - uri:
-            prefix: /uptime
-      rewrite:
-        uri: /
+            prefix: /
       route:
         - destination:
             host: tracker-uptime.uptime.svc.cluster.local
