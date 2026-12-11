@@ -620,7 +620,7 @@ msgstr "Il se peut aussi que votre domaine ne soit pas connecté à Internet."
 #: src/guidance/GuidancePage.js:353
 #: src/organizationDetails/OrganizationDomains.js:315
 msgid "Answered an HTTP request on port 80 or 443, with any status code, in the imported internet-facing scan. This is not a live Tracker check."
-msgstr "Une requête HTTP a été traitée sur le port 80 ou 443, avec n’importe quel code d’état, lors de l’analyse importée visant l’Internet. Il ne s’agit pas d’une vérification en temps réel par Tracker."
+msgstr "Une requête HTTP a été traitée sur le port 80 ou 443, avec n’importe quel code d’état, lors de l’analyse importée visant l’Internet. Il ne s’agit pas d’une vérification en temps réel par Suivi."
 
 #: src/termsConditions/TermsConditionsPage.js:226
 msgid "Any data or information disclosed to TBS will be used in a manner consistent with our"
