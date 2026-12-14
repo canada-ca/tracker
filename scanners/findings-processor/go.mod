@@ -70,7 +70,7 @@ require (
 
 require (
 	github.com/arangodb/go-driver/v2 v2.3.1
-	github.com/klauspost/compress v1.18.7 // indirect
+	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/nats-io/nkeys v0.4.15 // indirect
 	github.com/nats-io/nuid v1.0.1 // indirect
 	golang.org/x/crypto v0.54.0 // indirect
