@@ -2,7 +2,7 @@ query Domain($domain: DomainScalar!) {
   findDomainByDomain(domain: $domain) {
     id
     domain
-    reachability { value reason }
+    reachability { value system { value reason } override { value reason tbsReview { state } } }
     webPhase
     dmarcPhase
     nextSteps {

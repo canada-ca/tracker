@@ -21,7 +21,8 @@ const { expressMiddleware } = require('@as-integrations/express5');
 const { applyMocks } = require('./mocks');
 
 const SCHEMA_PATH = path.resolve(__dirname, '../tracker-ctem-schema.graphql');
-const ROLES = ['super_admin', 'gc_viewer', 'org_admin', 'org_user'];
+// gc_reviewer is a gc_viewer who also holds gc:review (TBS review queue, 1.3).
+const ROLES = ['super_admin', 'gc_viewer', 'gc_reviewer', 'org_admin', 'org_user'];
 const PORT = Number(process.env.PORT) || 4000;
 const SEED = process.env.SEED || 'tracker';
 
@@ -49,6 +50,8 @@ async function main() {
     context: async ({ req }) => ({
       role: parseRole(req.headers['x-mock-role']),
       mockError: String(req.headers['x-mock-error']).toLowerCase() === 'true',
+      // Reader's language for guidance resolved at read time (Finding.guidance, 1.1).
+      language: /^fr\b/i.test(String(req.headers['accept-language'] || '')) ? 'FRENCH' : 'ENGLISH',
       forbidden: false,
     }),
   }));

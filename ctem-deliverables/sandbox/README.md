@@ -35,7 +35,11 @@ npm start
 
 ### Request headers
 
-- `x-mock-role`: `super_admin` (default), `gc_viewer`, `org_admin` or `org_user`. Changes the result of `findMe`/`isUserSuperAdmin`. `gc_viewer` is also treated as read-only: every mutation returns the schema's error union member (for example `FindingError` with `code: 403`). Mutations whose payload has no error union fail with a GraphQL error with code `FORBIDDEN`. An unknown role is rejected.
+- `x-mock-role`: `super_admin` (default), `gc_viewer`, `gc_reviewer`, `org_admin` or `org_user`. Changes the result of `findMe`/`isUserSuperAdmin`. An unknown role is rejected.
+  - `gc_viewer` is read-only: every mutation returns the schema's error union member (for example `FindingError` with `code: 403`). Mutations whose payload has no error union fail with a GraphQL error with code `FORBIDDEN`.
+  - `gc_reviewer` is a `gc_viewer` who also holds `gc:review` (plan 1.3). It can read and decide the TBS review queue; its other mutations behave like `gc_viewer`.
+  - Restricted findings (plan, Classification) are returned to `super_admin`, `gc_viewer`, `gc_reviewer` and `org_admin` (who stands in for an `org:sensitive` holder), and hidden from `org_user`.
+- `accept-language`: `fr` or `fr-CA` returns French guidance text from `Finding.guidance` and `GuidanceTag`; anything else returns English.
 - `x-mock-error: true`: every result union (`XResult = X | XError`) returns its error member instead of the success member.
 
 ## How the mocks work
@@ -46,12 +50,15 @@ npm start
 
 Handwritten and filter-aware:
 
-- `findings`, `myQueue`: `category`, `statuses`, `severities`, `types`, `sources`, `detectors`, `reachability`, `kev` and `orderBy`.
+- `findings`, `myQueue`: `category`, `statuses`, `severities`, `types`, `sources`, `detectors`, `reachability`, `kev` and `orderBy`. Restricted findings follow the role rule above.
+- `Finding.guidance` and `Finding.title`: resolved by reference from the guidance catalogue in `data.js` (requirement tags and threat entries), never copied onto the finding. `Finding.orgs` returns the per-org overlay.
+- TBS review (plan 1.3, 4.3): `tbsReviewQueue` (`gc:review` only), `Organization.tbsReviews`, and the stateful `decideTbsReviews`. Setting a `gc-compliance` finding to false positive adds a pending review item.
+- `Organization.ipCandidates` (plan 2.3, domainless IPs), `Organization.scorecard` (department exec mode, 5.2), `Organization.primaryEmailDomain`, and `Domain.reachability` in the plan 1.2 shape.
 - `patchList`: `product` (substring), `versionRange` (comparators such as `< 8.2.20` or `>= 1.18.0, < 1.26.2`), `advisoryId`, and `scope` with `ORGANIZATION` plus `orgId`.
 - `findDomainByDomain`, `findMyDomains`, `Domain` (`reachability`, `webPhase`, `dmarcPhase`, `nextSteps`, `assets`, `components`).
 - Work item 2.25, untrusted-CA certificates: `untrustedCas` (`status`, `orderBy`, `listVersion`), `untrustedCa(caId)`, `certificates` (`untrusted`, `caId`, `issuer`, `expiresBefore`), `CertificateAsset.untrustedCa`, finding `F-10501` (type `UNTRUSTED_CERTIFICATE`) with typed evidence, and the `UntrustedCa` list entries (two active, one retired; the `matchingCertificates` counts are computed by matching the sample certificate chains, case-insensitive and exact on the `O=` value).
 - `gcSummary`, `gcScorecards`, `advisories`, `activeBanners`, `platformHealth`, `findMe`, `findMyOrganizations`, `findOrganizationBySlug`, `Organization.candidates`.
-- Stateful mutations (in memory, reset on restart): `updateFindingStatus` changes the finding, `reviewCandidates` removes reviewed candidates from `Organization.candidates`, and `createUntrustedCa`, `updateUntrustedCa` and `retireUntrustedCa` change the list (version and list version increase). An unknown `caId` returns a `PlatformError` with code 404. `gc_viewer` gets the `PlatformError` member (code 403), as for the other mutations. All mutations echo `clientMutationId`.
+- Stateful mutations (in memory, reset on restart): `updateFindingStatus` changes the finding, `overrideDueDate` sets the overlay's due date override, `setPrimaryEmailDomain` changes the org's primary email domain, `decideTbsReviews` approves or rejects review items, `reviewCandidates` removes reviewed candidates from `Organization.candidates`, and `createUntrustedCa`, `updateUntrustedCa` and `retireUntrustedCa` change the list (version and list version increase). An unknown `caId` returns a `PlatformError` with code 404. `gc_viewer` gets the `PlatformError` member (code 403), as for the other mutations. All mutations echo `clientMutationId`.
 
 Seeded handwritten data includes `forms.hc-sc.gc.ca`, finding `F-10482`, `CVE-2024-4577`, `AL26-026`, PHP `8.1.12`, and (2.25) list entry `UCA-0001` with finding `F-10501` on `booking.hc-sc.gc.ca`. The sample CA names are invented.
 
@@ -86,12 +93,14 @@ With the server running:
 NODE_PATH=../../api/node_modules node smoke.js   # honours PORT or URL
 ```
 
-It runs all examples, an introspection query, a generated query for every `Query` root field, and a generated mutation for every `Mutation` field (normal, `gc_viewer`, and `x-mock-error`).
+It runs all examples, an introspection query, a generated query for every `Query` root field, and a generated mutation for every `Mutation` field (normal, `gc_viewer`, and `x-mock-error`). It also checks `Finding.guidance` in English and French, restricted-finding visibility by role, and the TBS review queue.
+
+The TBS review checks change server state, so they print `SKIP` on a second run against the same server. Restart the server for a full run.
 
 ## Limitations
 
 - Subscriptions (`Subscription.scanStatus`) are not supported. `ws` and `graphql-ws` are not in `api/node_modules`, and Apollo Server serves HTTP only.
-- Permissions are only a simple check: `gc_viewer` cannot mutate. `org_admin` and `org_user` are not checked, and no organization-scoped visibility is enforced.
+- Permissions are only a simple check: `gc_viewer` cannot mutate, only `gc_reviewer` and `super_admin` can use the TBS review queue, and restricted findings are hidden from `org_user`. Other `org_admin` and `org_user` permissions are not checked, and no organization-scoped visibility is enforced.
 - Only the key fields listed above are realistic. All other fields hold plausible generated placeholders (for example `String` fields are `fieldName-123` unless the field name matches a heuristic).
 - Nested filters not listed above (for example `Domain.findings(filters)` or `tagFilter`) are ignored by the generic mocker.
 - `before`/`last` pagination is treated like `first`; only `first` and `after` move the window.

@@ -10,7 +10,7 @@ const {
 } = require('graphql');
 const D = require('./data');
 
-const BASE_TIME = Date.parse('2026-12-03T14:00:00.000Z');
+const BASE_TIME = Date.parse('2026-12-15T14:00:00.000Z');
 const DAY = 86400000;
 const LIST_LENGTH = 3;
 const CONNECTION_TOTAL = 12;
@@ -64,13 +64,64 @@ const isoDaysAgo = (days) => new Date(BASE_TIME - days * DAY).toISOString();
 const claimId = (domain) => `claim-${domain}`;
 const reviewedClaims = new Set();
 const findingState = new Map(D.FINDINGS.map((f) => [f.id, { ...f }]));
+const tbsState = new Map(D.TBS_REVIEWS.map((r) => [r.id, { ...r }]));
+const dueOverrides = new Map();
+const primaryEmailDomains = new Map(D.ORGS.map((o) => [o.id, o.primaryEmailDomain || null]));
+const TODAY = new Date(BASE_TIME).toISOString().slice(0, 10);
+const HOUR = 3600000;
+// Provisional VMG Table C.6 targets (4.2): Critical 48 hours, High 14 days, Medium 30 days, Low 90 days.
+const SLA_HOURS = { CRITICAL: 48, HIGH: 14 * 24, MEDIUM: 30 * 24, LOW: 90 * 24, INFO: 90 * 24 };
+// Roles that hold org:sensitive in the mock. org_user does not, so restricted findings are hidden from it.
+const SENSITIVE_ROLES = new Set(['super_admin', 'gc_viewer', 'gc_reviewer', 'org_admin']);
+const REVIEW_ROLES = new Set(['super_admin', 'gc_reviewer']);
+
+const sharedUser = (name) => ({ __typename: 'SharedUser', id: `user-${name.toLowerCase().replace(/[^a-z]+/g, '-')}`, displayName: name, userName: `${name.toLowerCase().replace(/[^a-z]+/g, '.').replace(/^\.|\.$/g, '')}@hc-sc.gc.ca` });
+const guidanceEntry = (tagId) => D.GUIDANCE.find((g) => g.tagId === tagId);
+
+/** Resolves a guidance catalogue entry in the reader's language (B1: by reference, at read time). */
+function guidanceObject(entry, ctx) {
+  if (!entry) return null;
+  const [tagName, guidance, nextSteps] = entry[ctx && ctx.language === 'FRENCH' ? 'fr' : 'en'];
+  const level = entry.level || null;
+  return {
+    __typename: 'GuidanceTag', id: `guidance-${entry.tagId}`, tagId: entry.tagId, kind: entry.kind, tagName, guidance, nextSteps,
+    refLinks: [], refLinksTech: [], polarity: entry.kind === 'GUIDANCE_TAG' ? 'NEGATIVE' : null,
+    requirement: entry.requirement || null, requirementLevel: level, effectiveLevel: level && entry.countsFrom > TODAY ? 'INFORMATIONAL' : level,
+    countsFrom: entry.countsFrom || null, defaultSeverity: entry.defaultSeverity, control: entry.control || null,
+    roadmapStep: entry.roadmap ? { roadmap: entry.roadmap[0], webStep: entry.roadmap[0] === 'WEB' ? entry.roadmap[1] : null, emailStep: entry.roadmap[0] === 'EMAIL' ? entry.roadmap[1] : null } : null,
+    replacedBy: null, retiredAt: null, findingType: entry.findingType,
+  };
+}
+
+// ───────── TBS review queue (1.3, 4.3) ─────────
+const tbsFor = (pred) => [...tbsState.values()].find(pred) || null;
+function tbsReviewObject(item) {
+  if (!item) return null;
+  return {
+    __typename: 'TbsReview', state: item.state, item: () => tbsItemObject(item), submittedAt: isoDaysAgo(item.submittedDays),
+    reviewedBy: item.reviewedBy ? sharedUser(item.reviewedBy) : null, reviewedAt: item.reviewedDays != null ? isoDaysAgo(item.reviewedDays) : null, reason: item.reviewReason || null,
+  };
+}
+function tbsItemObject(item) {
+  const org = D.ORGS.find((o) => o.id === item.org);
+  return {
+    __typename: 'TbsReviewItem', id: item.id, itemType: item.itemType, state: item.state, organization: orgObject(org), domain: domainObject(item.domain),
+    finding: item.finding ? () => findingObject(findingState.get(item.finding)) : null, submittedBy: sharedUser(item.submittedBy), submittedAt: isoDaysAgo(item.submittedDays),
+    departmentReason: item.reason, proposedChange: item.change, review: () => tbsReviewObject(item),
+  };
+}
+function matchesTbsFilter(item, f = {}) {
+  const states = f.states && f.states.length ? f.states : ['PENDING'];
+  return states.includes(item.state) && (!f.itemTypes || !f.itemTypes.length || f.itemTypes.includes(item.itemType)) && (!f.orgId || item.org === f.orgId);
+}
 
 function componentObject(c) {
   const key = `${c.product}@${c.version}`;
   return {
     __typename: 'ComponentAsset', id: `component-${key.replace(/\s+/g, '-').toLowerCase()}`, assetType: 'COMPONENT', key,
     vendor: c.vendor, product: c.product, version: c.version, cpe: `cpe:2.3:a:${c.vendor.toLowerCase().replace(/\s+/g, '_')}:${c.product.toLowerCase().replace(/\s+/g, '_')}:${c.version}`,
-    domainCount: D.COMPONENTS.filter((x) => x.product === c.product && x.version === c.version).length, endOfLife: false,
+    domainCount: D.COMPONENTS.filter((x) => x.product === c.product && x.version === c.version).length, endOfLife: c.product === 'Apache HTTP Server' && c.version === '2.4.54',
+    supportStatus: null,
   };
 }
 
@@ -81,7 +132,10 @@ function domainObject(d) {
   return {
     __typename: 'Domain', id: `domain-${spec.domain}`, domain: spec.domain, archived: false, lastRan: isoDaysAgo(0.1),
     webPhase: D.WEB_PHASES[spec.web], dmarcPhase: D.MAIL_PHASES[spec.mail], recommendedPracticesScore: Math.round((spec.web + spec.mail) / 6 * 1000) / 10,
-    reachability: { value: spec.reach, systemValue: spec.reach, reason: spec.reach === 'PUBLIC' ? 'Resolves on the public internet' : 'Only resolves on the GC network' },
+    reachability: () => reachabilityObject(spec),
+    compensatingControl: spec.control ? () => ({ kind: spec.control.kind, description: `${spec.control.kind} in front of the application`, setBy: sharedUser(spec.owner || 'A. Singh'), setAt: isoDaysAgo(20), tbsReview: tbsReviewObject(tbsFor((r) => r.domain === spec.domain && r.itemType === 'COMPENSATING_CONTROL')) }) : null,
+    edgeProvider: spec.edge ? { name: spec.edge, evidence: ['CNAME booking.hc-sc.gc.ca.cdn.example.net', 'X-Cache: HIT'], approved: true, detectedAt: isoDaysAgo(0.1) } : null,
+    lastActiveAt: isoDaysAgo(spec.web === 0 && spec.mail === 0 ? 200 : 0.1),
     nextSteps: { web: step(D.WEB_PHASES, spec.web), email: step(D.MAIL_PHASES, spec.mail) },
     assets: (args) => connection(comps(), args),
     components: (args) => connection(comps(), args),
@@ -89,10 +143,25 @@ function domainObject(d) {
   };
 }
 
+function reachabilityObject(spec) {
+  const review = spec.override ? tbsFor((r) => r.domain === spec.domain && r.itemType === 'REACHABILITY_OVERRIDE') : null;
+  const approved = spec.override && (!review || review.state === 'APPROVED');
+  return {
+    value: approved ? spec.override.value : spec.reach,
+    system: { value: spec.reach, reason: spec.reach === 'PUBLIC' ? 'Resolves in public DNS to a public IP' : 'Every resolved IP is private', setAt: isoDaysAgo(0.1) },
+    override: spec.override ? { value: spec.override.value, reason: spec.override.reason, setBy: sharedUser(spec.owner || 'J. Roy'), setAt: isoDaysAgo(4), tbsReview: tbsReviewObject(review) } : null,
+    overrideDisagrees: Boolean(spec.override && spec.override.value !== spec.reach),
+  };
+}
+
 function orgObject(o) {
   return {
     __typename: 'Organization', id: o.id, acronym: o.acronym, name: o.name, slug: o.slug, verified: o.verified,
     isAgentOfParliament: o.isAgentOfParliament, domainCount: o.domainCount,
+    primaryEmailDomain: () => primaryEmailDomains.get(o.id), suggestedPrimaryEmailDomain: o.primaryEmailDomain || null,
+    ipCandidates: (args) => connection(o.id === 'org-hc' ? D.IP_CANDIDATES.filter((c) => !reviewedClaims.has(assetClaimId(c.ip))).map((c) => assetClaimObject(c, o)) : [], args),
+    tbsReviews: (args) => connection([...tbsState.values()].filter((r) => r.org === o.id && matchesTbsFilter(r, { states: ['PENDING', 'APPROVED', 'REJECTED'], ...(args.filters || {}), orgId: null })).map(tbsItemObject), args),
+    scorecard: () => scorecardObject(o),
     candidates: (args) => {
       const f = args.filters || {};
       const rows = D.CANDIDATES.filter((c) => !reviewedClaims.has(claimId(c.domain))
@@ -163,13 +232,59 @@ function claimObject(c, org) {
   };
 }
 
+const assetClaimId = (ip) => `asset-claim-${ip}`;
+function assetClaimObject(c, org, confirmation = 'CANDIDATE') {
+  return {
+    __typename: 'AssetClaim', id: assetClaimId(c.ip), organization: orgObject(org), confirmation, scope: 'IN_SCOPE', ownerType: 'SELF',
+    asset: { __typename: 'IpAsset', id: `ip-${c.ip}`, assetType: 'IP', key: c.ip, ip: c.ip, asn: c.asn, isPrivate: false, domainless: true, reachability: 'PUBLIC', domains: (args) => connection([], args) },
+    discovery: { source: 'gc-ip-range', origin: 'TBS_DISCOVERED', confidence: c.confidence, firstSeen: isoDaysAgo(6), evidence: c.reason, reasons: [{ signal: 'GC_IP_RANGE', source: 'registry', weight: c.confidence, detail: c.reason }] },
+  };
+}
+
 function findingObject(f) {
   const d = D.DOMAINS.find((x) => x.domain === f.domain);
+  const org = orgOfDomain(f.domain);
+  const firstSeen = isoDaysAgo(f.firstSeenDays ?? 10);
+  const fpItem = f.falsePositive ? tbsFor((r) => r.finding === f.id && r.itemType === 'FALSE_POSITIVE') : null;
+  const accItem = tbsFor((r) => r.finding === f.id && r.itemType === 'ACCEPTANCE');
+  const overlay = () => {
+    const slaDue = new Date(Date.parse(firstSeen) + SLA_HOURS[f.sev] * HOUR).toISOString();
+    const override = dueOverrides.get(`${f.id}:${org.id}`) || null;
+    const due = override ? override.date : slaDue;
+    const left = Date.parse(due) - BASE_TIME;
+    return {
+      __typename: 'FindingOrgOverlay', organization: orgObject(org), criticality: f.risk >= 80 ? 'TIER_1' : f.risk >= 50 ? 'TIER_2' : 'TIER_3',
+      assignee: f.assignee ? sharedUser(f.assignee) : null, dueDate: due, dueDateOverride: override && { ...override, setBy: sharedUser(override.setBy) }, slaClass: f.sev,
+      slaState: left < 0 ? 'BREACHED' : left < 3 * 24 * HOUR ? 'DUE_SOON' : 'ON_TRACK',
+      acceptance: f.status === 'ACCEPTED' ? {
+        state: 'APPROVED', reason: 'Mail migration under way', compensatingControls: 'Domain sends no mail', requestedBy: sharedUser('A. Singh'), requestedAt: isoDaysAgo(3),
+        approvedBy: sharedUser('P. Leblanc'), approverAuthority: 'Delegated by the deputy head (sample)', approvedAt: isoDaysAgo(2), expiresAt: isoDaysAgo(2 - 182), reviewAt: isoDaysAgo(2 - 152),
+        tbsReview: f.category === 'GC_COMPLIANCE' ? tbsReviewObject(accItem) : { state: 'NOT_REQUIRED' },
+      } : null,
+      riskScore: f.risk, riskModelVersion: 'proposed-0.1',
+      riskFactors: [{ name: 'severity', value: SEVERITY_RANK[f.sev] / 4, explanation: `Severity ${f.sev}` }, { name: 'reachability', value: (d ? d.reach : 'PUBLIC') === 'PUBLIC' ? 1 : 0.5, explanation: 'Internal domains weigh lower, never zero' }],
+    };
+  };
   return {
-    __typename: 'Finding', id: f.id, findingKey: `${f.domain}:${f.type.toLowerCase()}`, category: f.category, source: f.source, detector: f.detector,
-    type: f.type, title: f.title, severity: f.sev, confidence: f.conf, status: f.status, riskScore: f.risk,
-    domain: domainObject(d || f.domain), evidence: { host: f.domain, proof: f.proof, untrustedCertificate: f.untrustedCertificate ? { __typename: 'UntrustedCertificateEvidence', ...f.untrustedCertificate, ca: untrustedCaObject(caState.get(f.untrustedCertificate.caId)) } : null }, cve: f.cve || null,
+    __typename: 'Finding', id: f.id, findingKey: `${f.domain}:${f.guidanceTag}:${f.port || 443}`, category: f.category, source: f.source, detector: f.detector,
+    type: f.type, guidanceTag: f.guidanceTag, subject: f.subject || null,
+    guidance: (_a, ctx) => guidanceObject(guidanceEntry(f.guidanceTag), ctx),
+    title: (_a, ctx) => { const g = guidanceObject(guidanceEntry(f.guidanceTag), ctx); return g ? (f.subject ? `${g.tagName}: ${f.subject}` : g.tagName) : f.type; },
+    severity: f.sev, severitySource: f.sevSource || 'TAG_DEFAULT', confidence: f.conf, status: f.status, riskScore: f.risk,
+    endpoint: { host: f.domain, ip: null, port: f.port || 443 },
+    domain: domainObject(d || f.domain),
+    evidence: { host: f.domain, port: f.port || 443, observed: f.observed || null, proof: f.proof, untrustedCertificate: f.untrustedCertificate ? { __typename: 'UntrustedCertificateEvidence', ...f.untrustedCertificate, ca: untrustedCaObject(caState.get(f.untrustedCertificate.caId)) } : null },
+    cve: f.cve || null,
     enrichment: { kev: Boolean(f.kev), epss: f.epss ?? 0.02 },
+    firstSeen, lastSeen: isoDaysAgo(0.1), occurrenceCount: (f.firstSeenDays ?? 10) + 1,
+    statusHistory: [{ openedAt: firstSeen, closedAt: f.status === 'RESOLVED' ? isoDaysAgo(1) : null, resolution: f.status === 'RESOLVED' ? (f.resolution || 'RESCAN') : null, changes: [] }],
+    resolvedAt: f.status === 'RESOLVED' ? isoDaysAgo(1) : null, resolution: f.status === 'RESOLVED' ? (f.resolution || 'RESCAN') : null,
+    consecutiveMisses: f.status === 'RESOLVED' ? 2 : 0, backfilled: Boolean(f.backfilled),
+    falsePositiveReview: f.status === 'FALSE_POSITIVE' ? (f.category === 'GC_COMPLIANCE' ? tbsReviewObject(fpItem) : { state: 'NOT_REQUIRED' }) : null,
+    purgeOverdueAt: f.purgeOverdueDays != null ? isoDaysAgo(f.purgeOverdueDays) : null,
+    restricted: Boolean(f.restricted),
+    externalRefs: { hackerone: null, itsm: [], cccsReferral: f.type === 'LOOKALIKE' ? { status: 'NOT_REFERRED', referredAt: null, reference: null, referredBy: null } : null },
+    orgs: (args) => (args.orgId && args.orgId !== org.id ? [] : [overlay()]),
   };
 }
 
@@ -180,22 +295,33 @@ function scorecardObject(o) {
     controls: ['HTTPS', 'HSTS', 'TLS', 'Certificates', 'SPF', 'DKIM', 'DMARC'].map((control, i) => ({ control, passPercentage: pct(Math.min(99.9, o.web + ((i * 7) % 15) - 6)) })),
     webPhaseMix: D.WEB_PHASES.map((step, i) => ({ step, count: [3, 4, 6, 8][i], percentage: [14.3, 19.0, 28.6, 38.1][i] })),
     domainsByReachability: [{ reachability: 'PUBLIC', count: Math.max(1, o.domainCount - 1) }, { reachability: 'INTERNAL', count: 1 }],
+    findingCounts: () => {
+      const open = [...findingState.values()].filter((f) => orgOfDomain(f.domain).id === o.id && ['OPEN', 'IN_PROGRESS'].includes(f.status));
+      const n = (pred) => open.filter(pred).length;
+      return {
+        deprecatedTechnology: n((f) => f.guidanceTag === 'atr1'), liveLookalikesWithMx: n((f) => f.guidanceTag === 'dns3'), danglingPurgeOverdue: n((f) => f.purgeOverdueDays != null),
+        highAvailabilityUnprotected: n((f) => ['web3', 'web4'].includes(f.guidanceTag)), exposedPrinters: n((f) => f.type === 'EXPOSED_PRINTER'), remoteAccessPortalsWithKev: n((f) => f.guidanceTag === 'ra2' && f.kev),
+        untrustedCertificates: n((f) => f.type === 'UNTRUSTED_CERTIFICATE'), acceptedRisk: [...findingState.values()].filter((f) => orgOfDomain(f.domain).id === o.id && f.status === 'ACCEPTED').length,
+        acceptancesOverdueForReview: 0, hackerOne: n((f) => f.type === 'HACKERONE_REPORT'), leakedCredentialsAndSecrets: n((f) => ['LEAKED_CREDENTIAL', 'EXPOSED_SECRET'].includes(f.type)), nonSanctionedRepositories: 0,
+      };
+    },
   };
 }
 
-const ROLE_MAP = { super_admin: 'SUPER_ADMIN', gc_viewer: 'GC_VIEWER', org_admin: 'ADMIN', org_user: 'USER' };
+const ROLE_MAP = { super_admin: 'SUPER_ADMIN', gc_viewer: 'GC_VIEWER', gc_reviewer: 'GC_VIEWER', org_admin: 'ADMIN', org_user: 'USER' };
 function personalUser(role) {
-  const orgs = role === 'super_admin' ? D.ORGS : role === 'gc_viewer' ? [] : D.ORGS.slice(0, 2);
+  const orgs = role === 'super_admin' ? D.ORGS : role === 'gc_viewer' || role === 'gc_reviewer' ? [] : D.ORGS.slice(0, 2);
   return {
     __typename: 'PersonalUser', id: 'user-1001', userName: `${role.replace('_', '.')}@hc-sc.gc.ca`, displayName: 'Mock Tester', insideUser: true,
-    isSuperAdmin: role === 'super_admin', isGcViewer: role === 'gc_viewer',
-    orgRoles: orgs.map((o, i) => ({ organization: orgObject(o), role: role === 'super_admin' ? 'OWNER' : ROLE_MAP[role], riskAuthority: i === 0 && role === 'org_admin' })),
+    isSuperAdmin: role === 'super_admin', isGcViewer: role === 'gc_viewer' || role === 'gc_reviewer', isGcReviewer: role === 'gc_reviewer',
+    orgRoles: orgs.map((o, i) => ({ organization: orgObject(o), role: role === 'super_admin' ? 'OWNER' : ROLE_MAP[role], riskAuthority: i === 0 && role === 'org_admin', execAccess: i === 0 && role === 'org_admin' })),
   };
 }
 
 // ───────── filters ─────────
 const SEVERITY_RANK = { INFO: 0, LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
-function matchesFindingFilter(f, flt) {
+function matchesFindingFilter(f, flt, ctx) {
+  if (f.restricted && ctx && !SENSITIVE_ROLES.has(ctx.role)) return false; // restricted types need org:sensitive (Classification)
   if (!flt) return true;
   const inList = (list, v) => !list || list.length === 0 || list.includes(v);
   const reach = (D.DOMAINS.find((d) => d.domain === f.domain) || { reach: 'PUBLIC' }).reach;
@@ -203,7 +329,13 @@ function matchesFindingFilter(f, flt) {
     && inList(flt.statuses, f.status) && inList(flt.severities, f.sev) && inList(flt.types, f.type)
     && inList(flt.sources, f.source) && inList(flt.detectors, f.detector)
     && (!flt.reachability || reach === flt.reachability)
-    && (flt.kev == null || Boolean(f.kev) === flt.kev);
+    && (flt.kev == null || Boolean(f.kev) === flt.kev)
+    && inList(flt.guidanceTags, f.guidanceTag)
+    && (!flt.requirementLevels || !flt.requirementLevels.length || flt.requirementLevels.includes((guidanceEntry(f.guidanceTag) || {}).level))
+    && (flt.restricted == null || Boolean(f.restricted) === flt.restricted)
+    && (flt.purgeOverdue == null || (f.purgeOverdueDays != null) === flt.purgeOverdue)
+    && (flt.backfilled == null || Boolean(f.backfilled) === flt.backfilled)
+    && (!flt.tbsReviewState || [...tbsState.values()].some((r) => r.finding === f.id && r.state === flt.tbsReviewState));
 }
 
 function sortFindings(rows, orderBy) {
@@ -243,8 +375,12 @@ const FIELD_MOCKS = {
     .filter((o) => (!a.search || o.name.toLowerCase().includes(a.search.toLowerCase()) || o.acronym.toLowerCase() === a.search.toLowerCase()) && (a.isVerified == null || o.verified === a.isVerified))
     .map(orgObject), a),
   'Query.findOrganizationBySlug': (_s, a) => { const o = D.ORGS.find((x) => x.slug === a.orgSlug); return o ? orgObject(o) : null; },
-  'Query.findings': (_s, a) => connection(sortFindings([...findingState.values()].filter((f) => matchesFindingFilter(f, a.filters)), a.orderBy).map(findingObject), a),
-  'Query.myQueue': (_s, a) => connection(sortFindings([...findingState.values()].filter((f) => ['OPEN', 'IN_PROGRESS'].includes(f.status) && matchesFindingFilter(f, a.filters)), a.orderBy).map(findingObject), a),
+  'Query.findings': (_s, a, ctx) => connection(sortFindings([...findingState.values()].filter((f) => matchesFindingFilter(f, a.filters, ctx)), a.orderBy).map(findingObject), a),
+  'Query.myQueue': (_s, a, ctx) => connection(sortFindings([...findingState.values()].filter((f) => ['OPEN', 'IN_PROGRESS'].includes(f.status) && matchesFindingFilter(f, a.filters, ctx)), a.orderBy).map(findingObject), a),
+  'Query.tbsReviewQueue': (_s, a, ctx) => {
+    if (!REVIEW_ROLES.has(ctx.role)) throw new GraphQLError(`Forbidden: tbsReviewQueue needs gc:review (role ${ctx.role})`, { extensions: { code: 'FORBIDDEN' } });
+    return connection([...tbsState.values()].filter((r) => matchesTbsFilter(r, a.filters || {})).sort((x, y) => y.submittedDays - x.submittedDays).map(tbsItemObject), a);
+  },
   'Query.untrustedCas': (_s, a) => {
     const rows = [...caState.values()].filter((c) => !a.status || c.status === a.status);
     const { field = 'ADDED_AT', direction = 'DESC' } = a.orderBy || {};
@@ -289,7 +425,8 @@ const FIELD_MOCKS = {
     webPhaseMix: D.WEB_PHASES.map((step, i) => ({ step, count: [41, 128, 212, 97][i], percentage: [8.6, 26.8, 44.4, 20.3][i] })),
     domainsByReachability: [{ reachability: 'PUBLIC', count: 389 }, { reachability: 'INTERNAL', count: 89 }],
   }),
-  'Query.gcScorecards': (_s, a) => connection(D.ORGS.filter((o) => !(a.excludeAgentsOfParliament && o.isAgentOfParliament)).map(scorecardObject), a),
+  // Agents of Parliament are included and labelled (organization.isAgentOfParliament); there is no exclude argument.
+  'Query.gcScorecards': (_s, a) => connection(D.ORGS.map(scorecardObject), a),
   'Query.platformHealth': () => ({
     __typename: 'PlatformHealth', generatedAt: new Date(BASE_TIME).toISOString(),
     scanners: D.SCANNERS.map((s, i) => ({ ...s, lastRunAt: isoDaysAgo(0.01 * (i + 1)), lastSuccessAt: isoDaysAgo(0.02 * (i + 1) + (s.failureCount24h > 5 ? 0.5 : 0)) })),
@@ -300,7 +437,18 @@ const FIELD_MOCKS = {
 // Stateful mutations. Each returns the *success* member of the result union.
 const MUTATION_MOCKS = {
   updateFindingStatus: (input) => {
-    const updated = input.findingIds.map((id) => { const f = findingState.get(id); if (f) f.status = input.status; return f; }).filter(Boolean);
+    const updated = input.findingIds.map((id) => {
+      const f = findingState.get(id);
+      if (!f) return null;
+      f.status = input.status;
+      if (input.status === 'FALSE_POSITIVE' && f.category === 'GC_COMPLIANCE' && !tbsFor((r) => r.finding === f.id && r.itemType === 'FALSE_POSITIVE' && r.state === 'PENDING')) {
+        // A false positive on a gc-compliance finding waits for TBS review before it changes compliance numbers (1.3).
+        const id2 = `TBSR-${String(tbsState.size + 1).padStart(4, '0')}`;
+        tbsState.set(id2, { id: id2, itemType: 'FALSE_POSITIVE', state: 'PENDING', org: orgOfDomain(f.domain).id, domain: f.domain, finding: f.id, submittedBy: 'Mock Tester', submittedDays: 0, reason: input.reason || null, change: `${f.guidanceTag} finding marked false positive` });
+        f.falsePositive = { tbs: 'PENDING' };
+      }
+      return f;
+    }).filter(Boolean);
     return { result: { __typename: 'FindingBulkResult', status: `UPDATED_${updated.length}`, findings: updated.map(findingObject) } };
   },
   createUntrustedCa: (input) => {
@@ -327,9 +475,40 @@ const MUTATION_MOCKS = {
     return { result: untrustedCaObject(ca) };
   },
   reviewCandidates: (input) => {
-    input.claimIds.forEach((id) => reviewedClaims.add(id));
-    const rows = input.claimIds.map((id) => D.CANDIDATES.find((c) => claimId(c.domain) === id)).filter(Boolean);
-    return { result: { __typename: 'CandidateReviewResult', status: input.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED', claims: rows.map((c) => ({ ...claimObject(c, D.ORGS[0]), confirmation: input.decision === 'APPROVE' ? 'CONFIRMED' : 'REJECTED' })) } };
+    // Decision mapping (2.1): APPROVE -> CONFIRMED + IN_SCOPE + SELF; REJECT -> REJECTED; DEPENDENCY -> CONFIRMED + IN_SCOPE + THIRD_PARTY.
+    const decided = { APPROVE: ['CONFIRMED', 'SELF'], REJECT: ['REJECTED', 'SELF'], DEPENDENCY: ['CONFIRMED', 'THIRD_PARTY'] }[input.decision];
+    const claimIds = input.claimIds || [];
+    const assetClaimIds = input.assetClaimIds || [];
+    [...claimIds, ...assetClaimIds].forEach((id) => reviewedClaims.add(id));
+    const rows = claimIds.map((id) => D.CANDIDATES.find((c) => claimId(c.domain) === id)).filter(Boolean);
+    const ips = assetClaimIds.map((id) => D.IP_CANDIDATES.find((c) => assetClaimId(c.ip) === id)).filter(Boolean);
+    return { result: { __typename: 'CandidateReviewResult', status: input.decision === 'REJECT' ? 'REJECTED' : 'APPROVED',
+      claims: rows.map((c) => ({ ...claimObject(c, D.ORGS[0]), confirmation: decided[0], ownerType: decided[1] })),
+      assetClaims: ips.map((c) => ({ ...assetClaimObject(c, D.ORGS[0], decided[0]), ownerType: decided[1] })) } };
+  },
+  decideTbsReviews: (input) => {
+    const items = input.itemIds.map((id) => tbsState.get(id)).filter(Boolean);
+    for (const item of items) {
+      Object.assign(item, { state: input.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED', reviewedBy: 'J. Lavoie', reviewedDays: 0, reviewReason: input.reason || null });
+      const f = item.finding && findingState.get(item.finding);
+      if (f && item.itemType === 'FALSE_POSITIVE') f.falsePositive = { tbs: item.state };
+    }
+    return { result: { __typename: 'TbsReviewResult', status: `DECIDED_${items.length}`, items: items.map(tbsItemObject) } };
+  },
+  overrideDueDate: (input) => {
+    const updated = input.findingIds.map((id) => findingState.get(id)).filter(Boolean);
+    for (const f of updated) {
+      const key = `${f.id}:${input.orgId}`;
+      if (input.dueDate) dueOverrides.set(key, { date: input.dueDate, reason: input.reason || null, setBy: 'Mock Tester', setAt: new Date(BASE_TIME).toISOString() });
+      else dueOverrides.delete(key);
+    }
+    return { result: { __typename: 'FindingBulkResult', status: `UPDATED_${updated.length}`, findings: updated.map(findingObject) } };
+  },
+  setPrimaryEmailDomain: (input) => {
+    const o = D.ORGS.find((x) => x.id === input.orgId);
+    if (!o) return { result: { __typename: 'OrganizationError', code: 404, description: `No organization ${input.orgId}` } };
+    primaryEmailDomains.set(o.id, input.domain || null);
+    return { result: orgObject(o) };
   },
 };
 
@@ -345,6 +524,9 @@ const TYPE_MOCKS = {
   Advisory: (i) => { const x = pick(D.ADVISORIES, i); return { id: `advisory-${x.advisoryId}`, ...x }; },
   SharedUser: (i) => ({ id: `user-${1001 + (i % 5)}`, displayName: pick(['A. Singh', 'M. Tremblay', 'J. Roy', 'K. Nguyen', 'P. Leblanc'], i), userName: `${pick(['a.singh', 'm.tremblay', 'j.roy', 'k.nguyen', 'p.leblanc'], i)}@hc-sc.gc.ca` }),
   Claim: (i) => claimObject(pick(D.CANDIDATES, i), D.ORGS[0]),
+  AssetClaim: (i) => assetClaimObject(pick(D.IP_CANDIDATES, i), D.ORGS[0]),
+  GuidanceTag: (i, g) => guidanceObject(pick(D.GUIDANCE, i), g.ctx),
+  TbsReviewItem: (i) => tbsItemObject(pick([...tbsState.values()], i)),
   PageInfo: () => ({ hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null }),
 };
 
@@ -437,9 +619,13 @@ const isError = (t) => t.name.endsWith('Error');
 function mockMutation(schema, info, args, ctx) {
   const payloadType = getNamedType(info.returnType);
   const input = args.input || {};
-  if (ctx.role === 'gc_viewer') {
+  // gc_viewer and gc_reviewer are read-only, except that gc_reviewer (gc:review) may decide TBS reviews.
+  // decideTbsReviews needs gc:review: only gc_reviewer and super_admin may call it.
+  const reviewCall = info.fieldName === 'decideTbsReviews';
+  const forbidden = reviewCall ? !REVIEW_ROLES.has(ctx.role) : (ctx.role === 'gc_viewer' || ctx.role === 'gc_reviewer');
+  if (forbidden) {
     const hasErrorUnion = Object.values(payloadType.getFields()).some((f) => isUnionType(getNamedType(f.type)) && schema.getPossibleTypes(getNamedType(f.type)).some(isError));
-    if (!hasErrorUnion) throw new GraphQLError('Forbidden: role gc_viewer is read-only', { extensions: { code: 'FORBIDDEN' } });
+    if (!hasErrorUnion) throw new GraphQLError(`Forbidden: role ${ctx.role} cannot call ${info.fieldName}`, { extensions: { code: 'FORBIDDEN' } });
     ctx.forbidden = true;
   }
   const payload = { __typename: payloadType.name };

@@ -10,8 +10,10 @@
 #
 # Sources
 #   - ctem-deliverables/CTEM_PLAN_v2.md, plan version v2, 2 December 2026,
-#     updated 7 December 2026 (Part B1, B2, B4 and the API bullet of every
-#     work item in Part D).
+#     updated 15 December 2026: "Decisions, 15 December 2026"; Mandate
+#     (Classification and Exclusions); Part B1 (the finding model, the schema
+#     of record), B2, B4 and B7; Appendix B (finding catalogue); and the Data
+#     and API bullets of every work item in Part D.
 #   - ctem-deliverables/tracker-ctem-system-model.html, built by
 #     ctem-deliverables/scripts/build_uml.py (target data model, NATS events,
 #     roles and permissions table, collection catalogue).
@@ -29,7 +31,62 @@
 #   - Enum names end in Enum or Enums as in the existing modules. Enum values
 #     are never translated.
 #
-# New in this revision (7 December 2026)
+# New in this revision (15 December 2026)
+#   - Scope: Tracker runs no active checks. The dropped active-check items
+#     are listed under "Removed elements". ServiceAsset stays, sourced from
+#     passive datasets (2.8).
+#   - Guidance catalogue (B1, B7): GuidanceTag is reference data for both
+#     requirement tags and threat guidance entries (threat-cve and so on). It
+#     carries requirement, requirementLevel, effectiveLevel, countsFrom,
+#     defaultSeverity, control, roadmapStep, replacedBy and EN/FR content.
+#     A finding references it by guidanceTag and never copies its text;
+#     Finding.guidance resolves it at read time in the reader's language
+#     (1.1). FindingCompliance is removed.
+#   - Finding follows B1: detector, endpoint, subject, evidence.observed,
+#     severitySource, resolution, consecutiveMisses, backfilled, statusHistory
+#     as open intervals, the per-org overlay orgs[] (criticality, assignee,
+#     dueDate, dueDateOverride, slaClass, acceptance, riskScore, riskFactors),
+#     purgeOverdueAt (2.16), externalRefs {hackerone, itsm, cccsReferral},
+#     and a restricted indicator (Classification). overrideDueDate is the
+#     only due-date mutation; due dates are set by the system from SLA
+#     policy (4.2).
+#   - Finding types: DANGLING_RECORD (2.15), EXPOSED_PRINTER (2.23) and
+#     REMOTE_ACCESS_PORTAL (2.24) are added; VULNERABILITY_REPORT is renamed
+#     HACKERONE_REPORT; CERTIFICATE_WEAK and CERTIFICATE_DISTRUSTED fold into
+#     COMPLIANCE (ssl26, ssl27) and UNTRUSTED_CERTIFICATE (2.25).
+#   - Appendix G checks (0.12 to 0.15, 2.15 to 2.18, 2.20 to 2.24): the
+#     29 planned tags listed in the guidance catalogue comment; security
+#     headers and security.txt status; certificate publicKey; supportStatus;
+#     SRV records; the DNSSEC object; lastActiveAt and edgeProvider on
+#     domains; registry on claims; Organization.primaryEmailDomain; service
+#     role, product and version. A minimal WebScan chain is shown so these
+#     fields have a home.
+#   - Roles: the gc:review permission and the TBS review queue (1.3, 4.3)
+#     for department false positives, acceptances, reachability overrides
+#     and compensating controls; gc:read reads restricted findings,
+#     audit-logged; riskAuthority is granted by an owner or admin, never to
+#     themselves; department exec mode (5.2).
+#   - Reachability keeps the system value and the override apart (1.2).
+#   - Domainless IPs come in through candidate review with an orgClaimsAsset
+#     edge (AssetClaim, 2.3). Discovery reasons include passive DNS and
+#     reverse WHOIS (2.2). EASM-added domains keep origin TBS_DISCOVERED with
+#     source easm (0.11).
+#   - Interim findings view: Domain.additionalFindings is shown again as
+#     "Existing; removed in 1.1" until findings replace it.
+#   - Rollups (B1, 1.5, 5.1): MTTR is the median; SLA % is the share closed
+#     by the due date; the exposure score formula is Open; rollups count only
+#     confirmed, in-scope domains, with accepted findings counted apart;
+#     per-org finding counts by type on scorecards; Agents of Parliament are
+#     included and labelled (the excludeAgentsOfParliament arguments are
+#     removed).
+#   - Integrations (4.4): STIX/TAXII and SIEM integration types, and a
+#     ticket-content language on each integration.
+#   - Saved views: built-in presets ship in 0.8; user-saved and shared views
+#     come in 5.4. UserPreferences gains viewMode (0.8).
+#   - 2.25 is in Phase 2. Retention is 7 years for findings, comments,
+#     rollups and asset history (changeEvents 13 months).
+#
+# Earlier revision (7 December 2026)
 #   - Work item 2.25, untrusted-CA certificate detection: the finding type
 #     UNTRUSTED_CERTIFICATE, the super-admin managed UntrustedCa list with its
 #     queries and mutations, the UntrustedCaMatch on CertificateAsset, typed
@@ -40,31 +97,77 @@
 #   - "Existing; changed in X.Y." The element exists and work item X.Y
 #     changes it. Only the CTEM-relevant fields of existing types are shown;
 #     other existing fields stay as they are.
+#   - "Existing; removed in X.Y." The element exists today and stays until
+#     work item X.Y removes it.
 #   - "New in X.Y." Work item X.Y adds the element.
 #   - "Work item X.Y" cites the plan's Part D work item number.
 #   - "Proposed" or "Open" marks names or behaviour that the plan leaves to be
-#     agreed during Phase 1.
+#     agreed, or lists under Open items.
 #   - Fields that external clients may still read are kept for one release
 #     with @deprecated. Elements removed outright (EASM-only data, 0.11) are
 #     listed as comments under "Removed elements" and do not appear as fields.
 #
 # Permissions
 #   - Query and Mutation fields state the permission they need:
-#     org:read, org:admin, riskAuthority, gc:read, super_admin or
-#     org:sensitive (see the roles and permissions table in the system model).
+#     org:read, org:admin, org:sensitive, riskAuthority, gc:read, gc:review
+#     or super_admin (see the roles and permissions table in the system
+#     model).
+#   - gc:read (gc_viewer, 1.3) reads every verified organization, domain,
+#     finding and summary, with no mutations. It includes restricted findings
+#     in full; every view of a restricted finding is audit-logged.
+#   - gc:review is granted by super admins to TBS compliance reviewers (1.3).
+#     It approves or rejects department false positives, acceptances,
+#     reachability overrides and compensating controls. Until a change is
+#     reviewed it shows as pending TBS review and the finding still counts.
+#   - org:sensitive lets org members read restricted finding types. Without
+#     it, restricted findings are hidden from lists and counted only in
+#     aggregates.
+#   - riskAuthority is an affiliation flag granted by an org owner or admin,
+#     never to themselves (4.3).
 #   - The API enforces every permission in api/src/access-control.js and in
 #     the loaders. The frontend can() hook only decides what the UI shows.
 #
+# Restricted finding types (Classification)
+#   - Until a classification assessment decides (Open), these are restricted:
+#     LEAKED_CREDENTIAL, EXPOSED_SECRET, HACKERONE_REPORT, CVE findings with a
+#     KEV match or confirmed exploitability, and findings referencing ra2.
+#     Finding.restricted marks them. They keep minimal evidence (no exploit
+#     detail, redacted proofs), are visible to org:sensitive, gc:read and
+#     super_admin, and are left out of exports, webhooks and tickets unless
+#     the receiving system is approved for them.
+#
+# Retention
+#   - 7 years for findings, comments, rollups and asset history, to back Risk
+#     and Compliance Process evidence. Exceptions: changeEvents (13 months)
+#     and data whose PIA sets a shorter period (2.9).
+#
 # Removed elements (not present in this schema)
-#   - Mutation.ignoreCve and Mutation.unignoreCve: removed in 0.11.
-#   - Domain.ignoredCves and Domain.additionalFindings, and the
-#     additional-findings module with its AdditionalFinding types: removed in
-#     0.11 and 1.1. Findings replace them (1.1).
+#   - Work item 2.13 (Tracker-run port and service scanning): the
+#     Organization.scanPolicy field, the ScanPolicy type, the
+#     updateScanPolicy mutation with its input, payload and ScanPolicyUnion,
+#     and scanner-sourced services. Services come from passive datasets
+#     (2.8).
+#   - Work item 2.14 (sensitive-artifact and admin-panel probing): the
+#     EXPOSED_ARTIFACT finding type and OrgScorecard.exposedArtifactCount.
+#   - Work item 2.19 (zone-transfer checks): never in the schema; nothing
+#     replaces it.
+#   - Mutation.setDueDate: replaced by overrideDueDate (4.2).
+#   - Mutation.ignoreCve and Mutation.unignoreCve, Domain.ignoredCves and
+#     Domain.cveDetected: removed in 0.11 with the EASM integration. They
+#     are archived to the audit log, not migrated into acceptance (4.3).
+#   - The additional-findings module (Domain.additionalFindings and its
+#     AdditionalFinding types) is not removed yet: it serves the interim
+#     findings view until 1.1, and is shown below as "Existing; removed in
+#     1.1".
+#   - FindingCompliance: tag content is read through Finding.guidance (1.1).
+#   - CertificateAsset.distrusted: the untrusted-CA match (2.25) covers it.
 #   - The deprecated organization grouping fields (0.10) are removed from the
 #     create and update organization mutations and from the organization,
 #     affiliation and verified-organization order-field enums. Only the
 #     @deprecated read fields on Organization and VerifiedOrganization remain
 #     for one release.
+#   - The excludeAgentsOfParliament arguments on gcSummary and gcScorecards:
+#     Agents of Parliament are included and labelled.
 #   - The tiered summaries (1.8) are retired from summary types.
 # =============================================================================
 
@@ -142,7 +245,7 @@ interface Node {
 }
 
 """
-New in 1.1. An asset derived from a GC domain and stored in the domainAssets collection. A derived asset has no claims; its organizations, scope and reachability come from the domains that link to it. Storage choice (one collection with a type field, or one per type) is open until 1.1 decides it; the API shape is the same either way.
+New in 1.1. An asset derived from a GC domain and stored in the domainAssets collection. A derived asset has no claims: its organizations, scope and reachability come from the domains that link to it, and when they disagree it takes the highest criticality and the most-public reachability. The one exception is a domainless IP in a GC-attributed range, approved through candidate review with an orgClaimsAsset edge (IpAsset.claims, 2.3). Storage choice (one collection with a type field, or one per type) is open until 1.1 decides it; the API shape is the same either way.
 """
 interface DomainAsset implements Node {
   """
@@ -193,10 +296,14 @@ interface DomainAsset implements Node {
   ): DomainConnection
 
   """
-  Reachability inherited from the linked domains: public if any linked domain is public. New in 1.2.
+  Reachability inherited from the linked domains: the most-public value (public if any linked domain is public). New in 1.2.
   """
   reachability: ReachabilityEnum
 
+  """
+  The highest criticality of the linked domains' claims (B1). New in 1.2.
+  """
+  criticality: CriticalityEnum
   """
   The highest risk score of the asset's open findings. New in 3.2.
   """
@@ -294,7 +401,7 @@ enum RoleEnums {
   """
   SERVICE
   """
-  New in 1.3. A TBS executive with read-only access to every verified organization, domain and summary (gc:read), and no mutations. Open: stored as a role on a TBS affiliation or as a user-level flag; it must never count as org membership.
+  New in 1.3. A TBS executive with read-only access to every verified organization, domain, finding and summary (gc:read), and no mutations. Sees restricted findings in full; every view is audit-logged. TBS compliance reviewers are gc_viewer users who also hold gc:review (granted by super admins). Open: stored as a role on a TBS affiliation or as a user-level flag; it must never count as org membership.
   """
   GC_VIEWER
 }
@@ -506,15 +613,15 @@ enum AssetStateEnums {
   """
   DEPENDENCY
   """
-  Migrates to CONFIRMED + MONITOR_ONLY.
+  Migrates to CONFIRMED + MONITOR_ONLY + SELF.
   """
   MONITOR_ONLY
   """
-  Migrates to CANDIDATE.
+  Migrates to CANDIDATE + IN_SCOPE + SELF.
   """
   CANDIDATE
   """
-  Migrates to REQUIRES_INVESTIGATION.
+  Migrates to REQUIRES_INVESTIGATION + IN_SCOPE + SELF.
   """
   REQUIRES_INVESTIGATION
 }
@@ -542,7 +649,7 @@ enum ConfirmationEnum {
 }
 
 """
-New in 1.2. Whether a claimed domain is in the organization's scope. The shared scope policy decides what each value means for scanning, risk scoring and rollups.
+New in 1.2. Whether a claimed domain is in the organization's scope. The shared scope policy decides, for each scope, owner type and reachability value, whether a domain is scanned, risk-scored and counted in rollups. Rollups count only CONFIRMED + IN_SCOPE domains and their derived assets (B1).
 """
 enum ScopeEnum {
   """
@@ -586,7 +693,7 @@ New in 1.2. Business criticality tier of a claimed domain. Tier 1 is the most cr
 """
 enum CriticalityEnum {
   """
-  Tier 1, most critical.
+  Tier 1, most critical. Proposed: the plan leaves the tier direction open (Open items, risk score).
   """
   TIER_1
   """
@@ -644,7 +751,7 @@ enum DiscoveryOriginEnum {
   """
   DEPARTMENT_DECLARED
   """
-  Tracker discovery (weekly enumeration, CT monitor) found the domain.
+  Tracker discovery (weekly enumeration, CT monitor, passive DNS, reverse WHOIS) found the domain. Domains the retired EASM integration added keep this origin, with Discovery.source easm, for history (0.11).
   """
   TBS_DISCOVERED
   """
@@ -654,19 +761,19 @@ enum DiscoveryOriginEnum {
 }
 
 """
-New in 2.1. A decision on a discovery candidate.
+New in 2.1. A decision on a discovery candidate: a candidate domain claim (2.1) or a domainless IP candidate (2.3). The same mapping applies to both.
 """
 enum CandidateDecisionEnum {
   """
-  Confirm the candidate as an in-scope domain operated by the organization.
+  Maps to CONFIRMED + IN_SCOPE + SELF.
   """
   APPROVE
   """
-  Reject the candidate.
+  Maps to REJECTED.
   """
   REJECT
   """
-  Confirm the candidate as an in-scope third-party dependency.
+  Maps to CONFIRMED + IN_SCOPE + THIRD_PARTY.
   """
   DEPENDENCY
 }
@@ -684,7 +791,7 @@ enum DomainAssetTypeEnum {
   """
   CERTIFICATE
   """
-  A network service, ip:port (2.8, 2.13).
+  A network service, ip:port, from a commercial passive dataset or an agreed partner extract (2.8). Tracker does not scan ports.
   """
   SERVICE
   """
@@ -734,27 +841,27 @@ enum AssetRelationEnum {
   """
   REFERENCED_BY
   """
-  An IP exposes a service, on an assetLinks edge (2.8, 2.13). Proposed: the plan does not name assetLinks relations.
+  An IP exposes a service, on an assetLinks edge (2.8). Proposed: the plan does not name assetLinks relations.
   """
   EXPOSES_SERVICE
 }
 
 """
-New in 1.1. The two finding categories. Rollups always count them separately.
+New in 1.1. The two finding categories. The category follows the guidance entry the finding references. Rollups always count them separately. Informational (neutral) and positive tags raise no findings.
 """
 enum FindingCategoryEnum {
   """
-  A failed GC requirement, raised from a negative guidance tag by dns-processor or web-processor.
+  A finding that references a negative guidance tag whose level is REQUIRED or RECOMMENDED. Covers the processors' tags and any other detector whose result breaks an Appendix G or H requirement, for example takeovers (dns5, dns6), lookalikes (dns2, dns3) and exposed printers (prn1) (B1, B7).
   """
   GC_COMPLIANCE
   """
-  Every other exposure: CVEs, takeovers, lookalikes, cloud endpoints, management interfaces, leaked credentials and partner findings.
+  Every other finding: it has no GC requirement behind it and references a threat guidance entry for its type (threat-cve and so on), for example CVEs, advisories, cloud storage endpoints, leaked credentials, exposed secrets, untrusted-CA certificates, HackerOne reports and partner findings.
   """
   THREAT_EXPOSURE
 }
 
 """
-New in 1.1. A finding's lifecycle status.
+New in 1.1. A finding's lifecycle status (B1). FIXED is not a status: it is a validation result (4.1) that triggers a rescan.
 """
 enum FindingStatusEnum {
   """
@@ -766,27 +873,23 @@ enum FindingStatusEnum {
   """
   IN_PROGRESS
   """
-  A risk authority approved a risk acceptance (4.3). Reopens when the acceptance expires.
+  Two consecutive scans that covered the check no longer saw it, or another resolution applies (see Finding.resolution). A recurrence reopens the same finding with a new statusHistory interval.
+  """
+  RESOLVED
+  """
+  A risk authority approved a risk acceptance (4.3). On gc-compliance findings it changes compliance numbers only after TBS review (1.3). An expired acceptance returns to OPEN with a fresh SLA. Accepted findings still auto-resolve when fixed.
   """
   ACCEPTED
   """
-  An operator marked the finding as a false positive.
+  An operator marked the finding as a false positive; on gc-compliance findings only org admins can, and it changes compliance numbers only after TBS review (1.3).
   """
   FALSE_POSITIVE
-  """
-  A scan that covered the check did not reproduce the finding. Reopens if reproduced again.
-  """
-  RESOLVED
 }
 
 """
-New in 1.1. The statuses an operator can set directly with updateFindingStatus. ACCEPTED comes only from approveAcceptance and RESOLVED only from a scan.
+New in 1.1. The statuses an operator can set directly with updateFindingStatus (1.1). ACCEPTED comes only from approveAcceptance and RESOLVED only from the lifecycle job. Open: whether operators can move a finding back to OPEN; the plan names in_progress and false_positive only.
 """
 enum FindingStatusUpdateEnum {
-  """
-  Back to open.
-  """
-  OPEN
   """
   Work has started.
   """
@@ -795,6 +898,46 @@ enum FindingStatusUpdateEnum {
   Not a real exposure. On gc-compliance findings only org admins can set it.
   """
   FALSE_POSITIVE
+}
+
+"""
+New in 1.1. How a finding was resolved (B1).
+"""
+enum FindingResolutionEnum {
+  """
+  Two consecutive covering scans no longer saw it (auto-resolve).
+  """
+  RESCAN
+  """
+  A feed or partner source reported it closed. Open: what resolves findings that no scan covers (B1).
+  """
+  FEED
+  """
+  Closed by hand. Open: who may do this and for which types (B1).
+  """
+  MANUAL
+  """
+  Its guidance tag was retired with no replacedBy. Excluded from MTTR.
+  """
+  TAG_RETIRED
+}
+
+"""
+New in 1.1. Where a finding's severity came from (B1).
+"""
+enum SeveritySourceEnum {
+  """
+  The guidance entry's defaultSeverity.
+  """
+  TAG_DEFAULT
+  """
+  The detector set it, for example from takeover confidence.
+  """
+  DETECTOR
+  """
+  The enrichment stage set it, for example from CVSS (3.1).
+  """
+  ENRICHMENT
 }
 
 """
@@ -838,95 +981,127 @@ enum FindingSourceEnum {
 }
 
 """
-New in 1.1 and Phase 2. The finding type. Proposed: the plan names most types in prose; the exact identifiers are to be agreed.
+New in 1.1 and Phase 2. The finding type. The category follows the guidance entry the finding references (B1): a REQUIRED or RECOMMENDED tag gives GC_COMPLIANCE, a threat guidance entry gives THREAT_EXPOSURE. Proposed: the plan names most types in prose; the exact identifiers are to be agreed. Appendix B is the catalogue.
 """
 enum FindingTypeEnum {
   """
-  A negative guidance tag (gc-compliance). Work item 1.1.
+  GC_COMPLIANCE. A negative REQUIRED or RECOMMENDED tag raised by dns-processor, web-processor or services/summaries from scan results, for example https9, ssl6, dmarc2, web1, web2, web5, web6, ssl26, ssl27, atr1, dns1, dns4, dns9 to dns13, email1, email2, web3 and web4. The tag is Finding.guidanceTag. Work items 1.1, 0.12 to 0.15, 2.1, 2.6, 2.17, 2.18, 2.20 to 2.22.
   """
   COMPLIANCE
   """
-  A subdomain takeover. Migrated from additionalFindings in 1.1.
+  GC_COMPLIANCE, tag dns5 (dangling CNAME) or dns6 (lame or exploitable NS delegation). Migrated from additionalFindings in 1.1 with its confidence unchanged.
   """
   SUBDOMAIN_TAKEOVER
   """
-  A lookalike domain. Work item 2.7.
+  New in 2.15. GC_COMPLIANCE, tag dns7 (A/AAAA record points to a released cloud IP) or dns8 (PTR record is not forward-confirmed). Published on scans.findings.dns-hygiene. Carries purgeOverdueAt (2.16).
+  """
+  DANGLING_RECORD
+  """
+  GC_COMPLIANCE, tag dns2 (unregistered: consider defensive registration) or dns3 (registered by a third party with live MX or web: refer to CCCS). Both RECOMMENDED. Work item 2.7.
   """
   LOOKALIKE
   """
-  A known vulnerability matched by CPE. Work item 2.8.
+  THREAT_EXPOSURE, entry threat-cve. A CVE matched to a service or component by CPE. Work item 2.8, enriched in 3.1. Restricted when it has a KEV match or confirmed exploitability (Classification).
   """
   CVE
   """
-  A component or service past end of life. Work items 2.8 and 3.1.
+  GC_COMPLIANCE, tag sys2 (end-of-life software visible). Work item 2.8; live once 3.1 supplies end-of-life data.
   """
   END_OF_LIFE
   """
-  An exposed management interface. Work items 2.10, 2.13 and 2.14.
+  GC_COMPLIANCE, tag sys1 (management interface exposed to the Internet). Found passively from 2.8 data and pages Tracker already fetches. Work item 2.10.
   """
   EXPOSED_MANAGEMENT_INTERFACE
   """
-  A cloud storage endpoint. Work item 2.10.
+  New in 2.23. GC_COMPLIANCE, tag prn1. A printing service (IPP 631, JetDirect 9100, LPD 515 or a printer web interface) on a GC-attributed IP or claimed host, from 2.8 service data. No scanning of its own.
+  """
+  EXPOSED_PRINTER
+  """
+  New in 2.24. GC_COMPLIANCE, tag ra1 (portal TLS below ITSP.40.062) or ra2 (product version with a KEV-listed flaw or out of support; live with 3.1). A host classified as a remote-access portal from pages Tracker already fetches and 2.8 banners. Findings referencing ra2 are restricted (Classification).
+  """
+  REMOTE_ACCESS_PORTAL
+  """
+  THREAT_EXPOSURE, entry threat-cloud-storage-endpoint. A cloud storage or hosting endpoint under a GC name; contents are never read. A dangling endpoint is a DANGLING_RECORD (dns7) instead. Work item 2.10.
   """
   CLOUD_STORAGE_ENDPOINT
   """
-  A leaked credential. Sensitive (org:sensitive). Work item 2.9.
+  THREAT_EXPOSURE, entry threat-leaked-credential. A GC account in breach data: identifier, source, date and hash only. Restricted (Classification). Work item 2.9, gated on a PIA and legal opinion.
   """
   LEAKED_CREDENTIAL
   """
-  An exposed secret in public code. Sensitive (org:sensitive). Work item 2.9.
+  THREAT_EXPOSURE, entry threat-exposed-secret. A secret in a public code repository that references GC domains; the value is never stored. Restricted (Classification). Work item 2.9.
   """
   EXPOSED_SECRET
   """
-  An exposed artifact such as .env, .git, a backup or debug endpoint. Work item 2.14.
-  """
-  EXPOSED_ARTIFACT
-  """
-  A component matched by a CCCS advisory. Work item 3.3.
+  THREAT_EXPOSURE, entry threat-advisory. A CCCS advisory or alert matched to the component inventory. Work item 3.3.
   """
   ADVISORY
   """
-  A certificate close to expiry. Work item 2.4.
+  New in 2.4. THREAT_EXPOSURE, entry threat-certificate-expiring, detector web-processor. A served certificate that expires within 30 days; default severity LOW, MEDIUM within 7 days. Resolves when a renewed certificate is served. An expired certificate is COMPLIANCE with ssl10; weak keys and signatures are COMPLIANCE with ssl26 and ssl27 (0.14); untrusted CAs are UNTRUSTED_CERTIFICATE (2.25).
   """
   CERTIFICATE_EXPIRING
   """
-  A certificate with weak algorithms or keys. Work item 2.4.
-  """
-  CERTIFICATE_WEAK
-  """
-  A certificate from a distrusted CA. Work item 2.4.
-  """
-  CERTIFICATE_DISTRUSTED
-  """
-  New in 2.25. The certificate chain a domain serves in its latest scan has an issuer or subject whose O= value is on the untrusted-CA list. Category threat-exposure, source tracker, detector web-processor. Proposed default severity HIGH. Proposed confidence: CONFIRMED when the value matches the issuer of any certificate in the chain, PROBABLE when it matches only a subject. Resolves when a later scan that covered the check no longer sees a match. Basis: DSD-G Web 1.3 (to confirm that untrusted-CA use is itself a requirement). Evidence: FindingEvidence.untrustedCertificate.
+  New in 2.25. THREAT_EXPOSURE, entry threat-untrusted-certificate, source tracker, detector web-processor. The chain a domain serves in its latest scan has an issuer or subject whose O= value is on the untrusted-CA list. Proposed default severity HIGH. Proposed confidence: CONFIRMED when the value matches the issuer of any certificate in the chain, PROBABLE when it matches only a subject. Resolves after two consecutive covering scans no longer see a match (B1). Basis: DSD-G Web 1.3, to confirm; if TBS confirms it breaks Web 1.3 it moves to GC_COMPLIANCE with the next free ssl ID (not assigned now). Evidence: FindingEvidence.untrustedCertificate.
   """
   UNTRUSTED_CERTIFICATE
   """
-  A HackerOne vulnerability report. Work item 4.5.
+  THREAT_EXPOSURE, entry threat-hackerone, source HACKERONE. A researcher report for an enrolled asset, already validated. Restricted (Classification). Work item 4.5, gated on a PIA and contract review.
   """
-  VULNERABILITY_REPORT
+  HACKERONE_REPORT
   """
-  A partner finding with no Tracker equivalent. Work item 2.11.
+  THREAT_EXPOSURE, entry threat-partner, source CCCS or SSC. A finding from an unclassified partner extract, only if one is agreed. Work item 2.11.
   """
   PARTNER_FINDING
 }
 
 """
-New in 2.6. What governs a guidance tag, and so how it is scored.
+New in 0.12 (the field arrives with the 0.12 tags; 2.6 uses it for the DNS extras). The level of a guidance tag, and so whether it raises findings and how it is scored (B7).
 """
 enum RequirementLevelEnum {
   """
-  A DSD-G requirement. Counts toward the policy verdict (3.4).
+  A negative tag for a DSD-G or DSD-H requirement. Raises a gc-compliance finding and fails the policy verdict (3.4).
   """
   REQUIRED
   """
-  A CCCS recommendation. Counts toward recommended practices, never a policy failure.
+  A negative tag for an Appendix G "should" clause or a recommendation that appears only in CCCS guidance. Raises a gc-compliance finding and shows in compliance views, but never fails the verdict.
   """
   RECOMMENDED
   """
-  No GC requirement. Shown as information and never scored.
+  A neutral tag. Shown on scan results as information; raises no finding. A new tag acts as INFORMATIONAL until its countsFrom date.
   """
   INFORMATIONAL
+}
+
+"""
+New in 1.1. The two kinds of entry in the guidance catalogue (services/guidance/guidance.json, B1).
+"""
+enum GuidanceEntryKindEnum {
+  """
+  A guidance tag on scan results. Negative tags at REQUIRED or RECOMMENDED level are the requirement tags that gc-compliance findings reference (B7); positive and neutral tags raise no findings.
+  """
+  GUIDANCE_TAG
+  """
+  A threat guidance entry keyed by finding type, for example threat-cve. Same reference content, with no requirement or level. Threat-exposure findings reference it.
+  """
+  THREAT_ENTRY
+}
+
+"""
+Existing (implied today by which list a processor uses); made explicit in 0.12. Whether a tag records a pass, information or a failure.
+"""
+enum GuidanceTagPolarityEnum {
+  """
+  The check passed.
+  """
+  POSITIVE
+  """
+  Information only; INFORMATIONAL level.
+  """
+  NEUTRAL
+  """
+  The check failed. Raises a gc-compliance finding at REQUIRED or RECOMMENDED level.
+  """
+  NEGATIVE
 }
 
 """
@@ -978,7 +1153,7 @@ enum ValidationResultEnum {
   """
   NOT_REPRODUCIBLE
   """
-  The exposure is fixed. Triggers a Tracker rescan to confirm closure.
+  The tester reports the exposure fixed. This is a validation result, not a finding status: it triggers a Tracker rescan (0.5), and the finding resolves when the rescans confirm the fix.
   """
   FIXED
 }
@@ -1017,6 +1192,64 @@ enum AcceptanceDecisionEnum {
   Proposed: decline the request.
   """
   DECLINE
+}
+
+"""
+New in 1.3. Where a department change stands in the TBS review queue. Until it is APPROVED the change shows as pending TBS review and the finding or domain still counts as before (1.3).
+"""
+enum TbsReviewStateEnum {
+  """
+  Waiting for a gc:review holder.
+  """
+  PENDING
+  """
+  A TBS reviewer approved it; compliance and exposure numbers now reflect it.
+  """
+  APPROVED
+  """
+  A TBS reviewer rejected it; numbers are unchanged. The department can resubmit.
+  """
+  REJECTED
+  """
+  Not reviewed because it does not affect compliance or exposure numbers (for example a false positive on a threat-exposure finding).
+  """
+  NOT_REQUIRED
+}
+
+"""
+New in 1.3 and 4.3. The kinds of department change that wait for TBS review before they change compliance or exposure numbers.
+"""
+enum TbsReviewItemTypeEnum {
+  """
+  A false positive on a gc-compliance finding (1.1, 1.3).
+  """
+  FALSE_POSITIVE
+  """
+  An approved risk acceptance on a gc-compliance finding (4.3).
+  """
+  ACCEPTANCE
+  """
+  A reachability override that takes a domain out of public KPIs (1.2).
+  """
+  REACHABILITY_OVERRIDE
+  """
+  A department-declared compensating control, used by the risk score once reviewed (1.2, 3.2).
+  """
+  COMPENSATING_CONTROL
+}
+
+"""
+New in 1.3. A TBS reviewer's decision.
+"""
+enum TbsReviewDecisionEnum {
+  """
+  Approve the change.
+  """
+  APPROVE
+  """
+  Reject the change.
+  """
+  REJECT
 }
 
 """
@@ -1064,15 +1297,15 @@ New in 2.7. The outcome of a lookalike check.
 """
 enum LookalikeOutcomeEnum {
   """
-  Unregistered: consider defensive registration.
+  Unregistered: consider defensive registration. Raises a LOOKALIKE finding with tag dns2.
   """
   UNREGISTERED
   """
-  Registered by a third party with live MX or web: refer to CCCS.
+  Registered by a third party with live MX or web: refer to CCCS. Raises a LOOKALIKE finding with tag dns3.
   """
   REGISTERED_LIVE
   """
-  Registered by a third party with no live MX or web. Assumption: the plan names two outcomes; this third value covers registered but inactive names.
+  Registered by a third party with no live MX or web. Assumption: the plan names two outcomes; this third value covers registered but inactive names and raises no finding.
   """
   REGISTERED_INACTIVE
 }
@@ -1108,7 +1341,7 @@ enum ChangeTypeEnum {
   """
   IP_CHANGE
   """
-  An open port changed.
+  An open port changed in the passive service data (2.8).
   """
   PORT_CHANGE
   """
@@ -1172,7 +1405,7 @@ enum WebhookEventEnum {
 }
 
 """
-New in 4.4. ITSM connector types.
+New in 4.4. Connector types. Each is set up and controlled by the department under a written arrangement (PGS 4.1.9).
 """
 enum IntegrationTypeEnum {
   """
@@ -1183,6 +1416,22 @@ enum IntegrationTypeEnum {
   Jira.
   """
   JIRA
+  """
+  A STIX/TAXII feed of findings.events.* and changes.* (4.4).
+  """
+  STIX_TAXII
+  """
+  A SIEM export as a syslog/CEF stream (4.4).
+  """
+  SYSLOG_CEF
+  """
+  A Microsoft Sentinel SIEM connector (4.4).
+  """
+  SENTINEL
+  """
+  A Splunk SIEM connector (4.4).
+  """
+  SPLUNK
 }
 
 """
@@ -1420,6 +1669,82 @@ enum ColorModeEnum {
 }
 
 """
+Existing. A user's or integration's language. Used for integration content in 4.4.
+"""
+enum LanguageEnums {
+  """
+  English.
+  """
+  ENGLISH
+  """
+  French.
+  """
+  FRENCH
+}
+
+"""
+New in 0.8. How data pages render their sections. A per-user preference; ?view=scroll|tabbed overrides it for one link (B4, B5).
+"""
+enum ViewModeEnum {
+  """
+  Sections as tabs. Proposed default.
+  """
+  TABBED
+  """
+  Sections as one scrolling page with a section index.
+  """
+  SCROLL
+}
+
+"""
+New in 2.23 and 2.24. The role of a service or endpoint, set from passive banners and pages Tracker already fetches.
+"""
+enum AssetRoleEnum {
+  """
+  A printer or multi-function device (2.23, prn1).
+  """
+  PRINTER
+  """
+  A remote-access portal such as a VPN or VDI gateway (2.24, ra1 and ra2).
+  """
+  REMOTE_ACCESS
+  """
+  Proposed: a management interface (2.10, sys1). The plan names printer and remote-access roles only.
+  """
+  MANAGEMENT_INTERFACE
+}
+
+"""
+New in 2.2. An attribution signal behind a discovery candidate's confidence.
+"""
+enum DiscoverySignalEnum {
+  """
+  The name sits under a department apex.
+  """
+  APEX_MATCH
+  """
+  A certificate (CT log) names the organization.
+  """
+  CERTIFICATE_ORGANIZATION
+  """
+  Reverse WHOIS: the registrant organization or contact matches the department.
+  """
+  REGISTRANT
+  """
+  The name shares an IP or ASN with claimed domains.
+  """
+  SHARED_IP_ASN
+  """
+  DNS linkage, for example a CNAME, MX or NS shared with claimed domains, including passive DNS history.
+  """
+  DNS_LINKAGE
+  """
+  Proposed: the IP sits in a GC-attributed range by ASN or registry record (2.3).
+  """
+  GC_IP_RANGE
+}
+
+"""
 New in 0.9. Status of a scan run.
 """
 enum ScanRunStatusEnum {
@@ -1550,7 +1875,7 @@ enum DomainOrderField {
 }
 
 """
-Existing; changed in 0.4, 1.2, 1.8, 2.1 and 3.4. Category of a DomainFilter.
+Existing; changed in 0.4, 0.12, 0.13, 0.15, 1.2, 1.8, 2.1, 2.20, 2.22 and 3.4. Category of a DomainFilter.
 """
 enum DomainFilterCategory {
   """
@@ -1642,7 +1967,7 @@ enum DomainFilterCategory {
   """
   ORIGIN
   """
-  New in 2.1. Not listed in the Central Domain Registry Service (filterValue true).
+  New in 2.1. Not listed in the Central Domain Registry Service (filterValue true). Backed by Claim.registry.
   """
   NOT_IN_REGISTRY
   """
@@ -1653,6 +1978,30 @@ enum DomainFilterCategory {
   New in 3.4. A policy requirement's status (filterValue is the requirement ID).
   """
   POLICY_REQUIREMENT
+  """
+  New in 0.12. Security headers status (CSP and framing; filterValue PASS or FAIL).
+  """
+  SECURITY_HEADERS
+  """
+  New in 0.13. security.txt status (filterValue PASS, INFO or FAIL).
+  """
+  SECURITY_TXT
+  """
+  New in 0.15. Deprecated GC technology in use (filterValue true, or a technology name).
+  """
+  DEPRECATED_TECHNOLOGY
+  """
+  New in 2.20. Candidates for de-registration: no web response, no MX and no subdomains in use for 180 days, excluding defensive-registration (filterValue true).
+  """
+  DEREGISTRATION_CANDIDATE
+  """
+  New in 2.22. Edge provider name from CNAME, ASN and headers (filterValue, for example a CDN name, or none).
+  """
+  EDGE_PROVIDER
+  """
+  New in 2.22. High-availability domains without approved DoS or CDN protection (filterValue true).
+  """
+  HIGH_AVAILABILITY_UNPROTECTED
 }
 
 """
@@ -1695,6 +2044,10 @@ enum FindingOrderField {
   EPSS score (3.1).
   """
   EPSS
+  """
+  New in 2.16. When the 24-hour purge rule became overdue.
+  """
+  PURGE_OVERDUE_AT
 }
 
 """
@@ -1798,7 +2151,7 @@ enum ScorecardOrderField {
   """
   COMPLIANCE_GAP
   """
-  Exposure score (5.1).
+  Exposure score (5.1). Open: the formula.
   """
   EXPOSURE_SCORE
   """
@@ -1806,11 +2159,11 @@ enum ScorecardOrderField {
   """
   OPEN_KEV_COUNT
   """
-  Mean time to remediate (5.1).
+  Median time to remediate (5.1).
   """
   MTTR
   """
-  SLA compliance percent (5.1).
+  SLA %: the share of findings resolved in the period that closed by their due date (5.1).
   """
   SLA_COMPLIANCE_PERCENT
   """
@@ -1905,6 +2258,20 @@ type TagError {
 New in 1.1. An error returned by finding, acceptance and validation mutations.
 """
 type FindingError {
+  """
+  Error code to inform user what the issue is related to.
+  """
+  code: Int
+  """
+  Description of the issue that was encountered.
+  """
+  description: String
+}
+
+"""
+New in 1.3. An error returned by TBS review mutations.
+"""
+type TbsReviewError {
   """
   Error code to inform user what the issue is related to.
   """
@@ -2082,7 +2449,7 @@ type Scope {
 # -----------------------------------------------------------------------------
 
 """
-Existing; changed in 0.10, 1.2, 1.5, 2.1, 4.2, 4.4, 4.5 and 5.1. A department or agency.
+Existing; changed in 0.10, 1.2, 1.3, 1.5, 2.1, 2.3, 2.21, 4.2, 4.4, 4.5, 5.1 and 5.2. A department or agency.
 """
 type Organization implements Node {
   """
@@ -2106,7 +2473,7 @@ type Organization implements Node {
   """
   verified: Boolean
   """
-  New in 1.5. Agents of Parliament are labelled so GC views can exclude them; PSD 4.3.1 monitoring does not apply to them (PSD 6.4.3).
+  New in 1.5. Agents of Parliament are included in every GC view and labelled on every scorecard and report, because PSD 4.3.1 monitoring does not apply to them (PSD 6.4.3).
   """
   isAgentOfParliament: Boolean
   """
@@ -2122,6 +2489,14 @@ type Organization implements Node {
   """
   domainCount: Int
 
+  """
+  New in 2.21. The organization's primary email domain, set by org admins (setPrimaryEmailDomain). dns-processor builds the reversed bilingual alias from it (email1, email2). Departments with a single bilingual suffix are exempt. Permission: org:read.
+  """
+  primaryEmailDomain: DomainScalar
+  """
+  New in 2.21. The pre-filled suggestion: the domain with the most MX traffic in DMARC data. Permission: org:admin.
+  """
+  suggestedPrimaryEmailDomain: DomainScalar
   """
   Existing; changed in 1.2, 1.4 and 1.10. The domains claimed by this organization. Permission: org:read.
   """
@@ -2165,7 +2540,7 @@ type Organization implements Node {
   ): DomainConnection
 
   """
-  New in 2.1. Domains claimed as candidates or requiring investigation, waiting for review. Permission: org:admin to review; org:read to list.
+  New in 2.1. Domains claimed as candidates or requiring investigation, waiting for review. Permission: org:read to list; org:admin to review (reviewCandidates).
   """
   candidates(
     """
@@ -2195,12 +2570,37 @@ type Organization implements Node {
   ): ClaimConnection
 
   """
+  New in 2.3. Domainless IP candidates: IPs in a GC-attributed range held by this organization (by ASN or registry record) that no claimed domain resolves to. Reviewed like candidate domains; an approved IP gets an orgClaimsAsset edge (AssetClaim). Permission: org:read to list; org:admin to review.
+  """
+  ipCandidates(
+    """
+    Filters for candidates. search matches the IP; notInRegistry does not apply.
+    """
+    filters: CandidateFilter
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): AssetClaimConnection
+  """
   New in 2.1. Weekly discovery status for this organization. Permission: org:read.
   """
   discovery: DiscoveryStatus
 
   """
-  New in 1.1. Findings on this organization's domains and derived assets. Permission: org:read; sensitive types need org:sensitive.
+  New in 1.1. Findings on this organization's domains and derived assets, with this organization's overlay in Finding.orgs. Permission: org:read; restricted types need org:sensitive (gc:read and super_admin read them in full; every view of a restricted finding is audit-logged).
   """
   findings(
     """
@@ -2307,10 +2707,30 @@ type Organization implements Node {
   slaPolicy: SlaPolicy
 
   """
-  New in 2.13. Active scanning policy and opt-out. Permission: org:admin.
+  New in 1.3. This organization's changes waiting for, or decided in, TBS review, so departments can see what is pending TBS review. Permission: org:read.
   """
-  scanPolicy: ScanPolicy
-
+  tbsReviews(
+    """
+    Filters for review items. orgId is ignored.
+    """
+    filters: TbsReviewFilter
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): TbsReviewItemConnection
   """
   New in 4.4. API tokens. Permission: org:admin.
   """
@@ -2322,7 +2742,7 @@ type Organization implements Node {
   webhooks: [Webhook]
 
   """
-  New in 4.4. ITSM connectors. Permission: org:admin.
+  New in 4.4. ITSM, SIEM and STIX/TAXII connectors. Permission: org:admin.
   """
   integrations: [Integration]
 
@@ -2356,7 +2776,24 @@ type Organization implements Node {
   ): PeerBenchmark
 
   """
-  Existing; changed in 4.3. Affiliations of users to this organization. Permission: org:admin.
+  New in 5.2. Department exec mode (/o/:org/exec): this organization's scorecard row, with its percentile against peers. Computed by the 5.1 rollup, counting only confirmed, in-scope domains. Permission: org:read for affiliations with the exec flag (Affiliation.execAccess); gc:read; super_admin.
+  """
+  scorecard(
+    """
+    The reporting period.
+    """
+    period: PeriodEnums!
+    """
+    The year, with a monthly period.
+    """
+    year: Year
+    """
+    Restrict metrics to domains with this reachability.
+    """
+    reachability: ReachabilityEnum
+  ): OrgScorecard
+  """
+  Existing; changed in 4.3 and 5.2. Affiliations of users to this organization, with the riskAuthority and execAccess flags. Permission: org:admin.
   """
   affiliations(
     """
@@ -2462,7 +2899,7 @@ type OrganizationEdge {
 }
 
 """
-Existing; changed in 1.2, 1.8, 1.9, 1.10, 2.5, 3.2, 3.4 and 5.5. A GC domain: the anchor for every asset and finding.
+Existing; changed in 0.4, 0.12 to 0.15, 1.2, 1.8, 1.9, 1.10, 2.5, 2.20, 2.22, 3.2, 3.4 and 5.5. A GC domain: the anchor for every asset and finding. Ownership, scope, criticality and reachability are decided at the domain and its claims, and every derived asset inherits them.
 """
 type Domain implements Node {
   """
@@ -2507,7 +2944,7 @@ type Domain implements Node {
   recommendedPracticesScore: Float
 
   """
-  New in 1.2. Whether the domain is public, internal or unknown, with the system value and any operator override.
+  New in 1.2. Whether the domain is public, internal or unknown. The system value and the operator override are kept apart; value is the effective label. It lives on the domain, not the claim, because it describes the name.
   """
   reachability: Reachability
   """
@@ -2519,7 +2956,7 @@ type Domain implements Node {
   """
   dataClassification: String
   """
-  New in 1.2. A department-declared compensating control (WAF, CDN or other). Overrides passive CDN/WAF detection in the risk score (3.2).
+  New in 1.2. A department-declared compensating control (WAF, CDN or other). The risk score (3.2) uses it as an override of passive CDN/WAF detection only once TBS has reviewed it (1.3).
   """
   compensatingControl: CompensatingControl
   """
@@ -2527,6 +2964,22 @@ type Domain implements Node {
   """
   registration: DomainRegistration
 
+  """
+  New in 2.20. The last time the domain had a web response, MX or a subdomain in use. Registered apexes with none for 180 days are de-registration candidates (dns4), unless tagged defensive-registration. Open: whether that tag is a system or an operator tag.
+  """
+  lastActiveAt: DateTime
+  """
+  New in 2.22. The edge provider detected from the CNAME chain, the ASN (2.3) and response headers. Also feeds compensating-control awareness in the risk score (3.2). Open: the detection method and the GC-approved CDN list.
+  """
+  edgeProvider: EdgeProvider
+  """
+  Existing; read by 2.22. Whether the service has a high-availability requirement (today shown to super admins only). 2.22 checks these domains, or those whose criticality (1.2) implies it, for DoS mitigation and a GC-approved CDN (web3, web4).
+  """
+  highAvailability: Boolean
+  """
+  New in 0.15. Deprecated GC technologies detected on the domain from the latest web scan, with the TBS list date. Moves to the component inventory (ComponentAsset.supportStatus) when 1.9 ships. Raises atr1.
+  """
+  deprecatedTechnologies: [SupportStatus]
   """
   New in 1.2. The organizations' claims on this domain, limited to claims the user can read.
   """
@@ -2620,7 +3073,7 @@ type Domain implements Node {
   ): DomainAssetConnection
 
   """
-  New in 1.1. Findings on this domain and its derived assets. Permission: org:read; sensitive types need org:sensitive.
+  New in 1.1. Findings on this domain and its derived assets. Permission: org:read; restricted types need org:sensitive (gc:read and super_admin read them in full, audit-logged).
   """
   findings(
     """
@@ -2648,6 +3101,35 @@ type Domain implements Node {
     """
     last: Int
   ): FindingConnection
+  """
+  Existing; removed in 1.1. The interim findings view (AdditionalFindingsList, #7815): findings written by findings-processor to additionalFindings. findings-processor is the only writer once 0.2 and 0.11 retire the EASM import. 1.1 moves these documents into findings and removes the additional-findings module. Permission: org:read on the domain.
+  """
+  additionalFindings(
+    """
+    Ordering options for additional finding connections.
+    """
+    orderBy: AdditionalFindingOrder
+    """
+    Number of additional findings to retrieve.
+    """
+    limit: Int
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): AdditionalFindingConnection
   """
   New in 3.2. The highest risk score of the domain's open findings.
   """
@@ -2717,7 +3199,44 @@ type Domain implements Node {
   scanRequests: [ScanRequestStatus]
 
   """
-  Existing; changed in 0.4 and 2.6. DNS scan results.
+  Existing; changed in 0.12 to 0.15. HTTPS and TLS scan results. Only the CTEM-relevant path to security headers, security.txt, certificate keys and support status is shown.
+  """
+  web(
+    """
+    Start date for date filter.
+    """
+    startDate: DateTime
+    """
+    End date for date filter.
+    """
+    endDate: DateTime
+    """
+    Number of web scans to retrieve.
+    """
+    limit: Int
+    """
+    Exclude web scans which have pending status.
+    """
+    excludePending: Boolean
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): WebConnection
+  """
+  Existing; changed in 0.4, 2.6, 2.17 and 2.18. DNS scan results.
   """
   dnsScan(
     """
@@ -2798,7 +3317,7 @@ type DomainEdge {
 }
 
 """
-Existing; changed in 3.4. Per-control status of a domain.
+Existing; changed in 0.12, 0.13, 2.6 and 3.4. Per-control status of a domain.
 """
 type DomainStatus {
   """
@@ -2849,40 +3368,80 @@ type DomainStatus {
   New in 2.6. DNSSEC signing and validation, a compliance control (DSD-G DNS 3.1.3, 3.1.7).
   """
   dnssec: StatusEnum
+  """
+  New in 0.12. Security response headers: PASS when a Content-Security-Policy is present (web1) and framing is controlled by X-Frame-Options or CSP frame-ancestors (web2). A CSP that allows unsafe-inline scripts or has no default-src gives a neutral tag, not a failure. HSTS stays in hsts.
+  """
+  securityHeaders: StatusEnum
+  """
+  New in 0.13. security.txt per RFC 9116: FAIL when missing at /.well-known/security.txt (web5, REQUIRED); INFO when invalid or expired, served only over HTTP, or with no Contact field (web6, RECOMMENDED).
+  """
+  securityTxt: StatusEnum
 }
 
 """
-New in 1.2. Reachability of a domain. The system value keeps updating under an operator override; a disagreement is flagged for review.
+New in 1.2. Reachability of a domain: reachability {value, system {value, reason, setAt}, override {value, reason, setBy, setAt, tbsReview}}. The system value keeps updating underneath an override. Derived assets take the most-public reachability of their domains.
 """
 type Reachability {
   """
-  The effective value: the override when set, else the system value.
+  The effective label: the override when one is approved, otherwise the system value. An override that takes a domain out of public KPIs counts only after TBS review (1.3); until then value stays the system value.
   """
   value: ReachabilityEnum
   """
-  Whether the effective value comes from the system or an operator.
+  The value dns-processor sets on each scan.
   """
-  source: AssignmentSourceEnum
+  system: ReachabilitySystemValue
   """
-  The value dns-processor computed on the latest scan.
+  The operator override, or null.
   """
-  systemValue: ReachabilityEnum
+  override: ReachabilityOverride
   """
-  The reason for an operator override.
+  True when an override is set and the system value now differs. The disagreement is flagged for review (1.2).
+  """
+  overrideDisagrees: Boolean
+}
+
+"""
+New in 1.2. The reachability dns-processor computed. PUBLIC: resolves in public DNS to at least one public IP. INTERNAL: every resolved IP is private (all_ips_private). UNKNOWN: the name does not resolve publicly. Open: the exact rules for internal and unknown.
+"""
+type ReachabilitySystemValue {
+  """
+  The system value.
+  """
+  value: ReachabilityEnum
+  """
+  Why, for example "all resolved IPs are private".
   """
   reason: String
   """
-  The user who set the override.
+  When dns-processor last set it.
+  """
+  setAt: DateTime
+}
+
+"""
+New in 1.2. An operator override of reachability, for example a name that resolves publicly but is firewalled to GC networks.
+"""
+type ReachabilityOverride {
+  """
+  The override value.
+  """
+  value: ReachabilityEnum
+  """
+  The reason, required.
+  """
+  reason: String
+  """
+  Who set it.
   """
   setBy: SharedUser
   """
-  When the effective value was set.
+  When it was set.
   """
   setAt: DateTime
   """
-  True when the override and the system value disagree and need review.
+  TBS review of the override (1.3). NOT_REQUIRED when the override does not take the domain out of public KPIs.
   """
-  needsReview: Boolean
+  tbsReview: TbsReview
 }
 
 """
@@ -2905,6 +3464,62 @@ type CompensatingControl {
   When it was declared.
   """
   setAt: DateTime
+  """
+  New in 1.3. TBS review of the declared control. The risk score uses the control only once it is APPROVED.
+  """
+  tbsReview: TbsReview
+}
+
+"""
+New in 1.3. The TBS review state of one department change: a false positive or acceptance on a gc-compliance finding, a reachability override, or a compensating control. Until it is approved the change shows as pending TBS review and the finding or domain still counts. Open: who holds gc:review, the target turnaround, and what happens to an item left unreviewed.
+"""
+type TbsReview {
+  """
+  The review state.
+  """
+  state: TbsReviewStateEnum
+  """
+  The queue item, for gc:review holders. Null when state is NOT_REQUIRED.
+  """
+  item: TbsReviewItem
+  """
+  When the change entered the queue.
+  """
+  submittedAt: DateTime
+  """
+  The TBS reviewer.
+  """
+  reviewedBy: SharedUser
+  """
+  When it was reviewed.
+  """
+  reviewedAt: DateTime
+  """
+  The reviewer's reason, shown to the department.
+  """
+  reason: String
+}
+
+"""
+New in 2.22. The edge provider in front of a domain (edgeProvider {name, evidence}).
+"""
+type EdgeProvider {
+  """
+  The provider name, for example a CDN or DoS mitigation service.
+  """
+  name: String
+  """
+  The evidence, for example a CNAME target, an ASN or a CF-Ray, X-Azure-Ref, X-Cache or Via header.
+  """
+  evidence: [String]
+  """
+  Whether the provider is on the GC-approved CDN list (configuration). Open: where the list is published and who maintains it.
+  """
+  approved: Boolean
+  """
+  When it was last detected.
+  """
+  detectedAt: DateTime
 }
 
 """
@@ -2938,7 +3553,7 @@ type DomainRegistration {
 }
 
 """
-New in 1.2. An organization's claim on a domain (the claims edge). Holds the department's view of the domain.
+New in 1.2. An organization's claim on a domain (the claims edge). Holds the department's view of the domain: the asset-state split (confirmation, scope, owner type), criticality, owner, vendor, discovery and operator tags.
 """
 type Claim implements Node {
   """
@@ -2994,7 +3609,7 @@ type Claim implements Node {
   """
   discovery: Discovery
   """
-  Central Domain Registry Service reconciliation. New in 2.1; empty until registry access is agreed.
+  Central Domain Registry Service reconciliation (registry {listed, checkedAt}). New in 2.1; empty until registry access is agreed. A name the registry does not list raises dns1.
   """
   registry: RegistryStatus
   """
@@ -3094,11 +3709,11 @@ type ScopeDecision {
 }
 
 """
-New in 2.1 and 2.2. How a claimed domain was discovered.
+New in 2.1 and 2.2. How a claimed domain or IP was discovered (discovery {source, firstSeen, evidence, origin, runId}).
 """
 type Discovery {
   """
-  The discovery source, for example findomain, ct-monitor or operator. Values recorded by retired integrations are kept as history (0.11).
+  The discovery source, for example findomain, ct-monitor, passive-dns, reverse-whois, operator, cccs or ssc. Domains the retired EASM integration added keep source easm, with origin TBS_DISCOVERED, as history (0.11).
   """
   source: String
   """
@@ -3122,7 +3737,7 @@ type Discovery {
   """
   confidence: Float
   """
-  Why Tracker thinks the name belongs to the organization. New in 2.2.
+  Why Tracker thinks the name belongs to the organization ("Why we think this is yours"). New in 2.2.
   """
   reasons: [DiscoveryReason]
 }
@@ -3132,9 +3747,13 @@ New in 2.2. One attribution signal behind a discovery confidence.
 """
 type DiscoveryReason {
   """
-  The signal, for example apex match, certificate organization, shared IP/ASN or DNS linkage.
+  The signal: apex match, certificate organization, registrant (reverse WHOIS), shared IP/ASN or DNS linkage (including passive DNS).
   """
-  signal: String
+  signal: DiscoverySignalEnum
+  """
+  The passive source behind the signal, for example certificate-transparency, passive-dns or reverse-whois. Open: the passive DNS and reverse WHOIS sources.
+  """
+  source: String
   """
   The signal's contribution to the confidence.
   """
@@ -3160,7 +3779,93 @@ type RegistryStatus {
 }
 
 """
-Existing; changed in 0.4 and 2.6. A DNS scan result. Only CTEM-relevant fields are shown.
+New in 2.3. An orgClaimsAsset edge: an organization's claim on a derived asset that no claimed domain links to, today only a domainless IP in a GC-attributed range. Created as a candidate and reviewed like a candidate domain (reviewCandidates). Once approved it gives the IP an org, scope and owner.
+"""
+type AssetClaim implements Node {
+  """
+  The ID of an object.
+  """
+  id: ID!
+  """
+  The claiming organization.
+  """
+  organization: Organization
+  """
+  The claimed asset.
+  """
+  asset: DomainAsset
+  """
+  Confirmation state. CANDIDATE until reviewed.
+  """
+  confirmation: ConfirmationEnum
+  """
+  Scope.
+  """
+  scope: ScopeEnum
+  """
+  Owner type.
+  """
+  ownerType: OwnerTypeEnum
+  """
+  The user who last changed the state.
+  """
+  stateReviewedBy: SharedUser
+  """
+  The reason for the last state change.
+  """
+  stateReason: String
+  """
+  When the state last changed.
+  """
+  stateChangedAt: DateTime
+  """
+  Criticality tier.
+  """
+  criticality: CriticalityEnum
+  """
+  The owner.
+  """
+  owner: ClaimOwner
+  """
+  How the asset was found, for example the ASN or registry record of the range.
+  """
+  discovery: Discovery
+}
+
+"""
+New in 2.3. A relay connection of asset claims.
+"""
+type AssetClaimConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  A list of edges.
+  """
+  edges: [AssetClaimEdge]
+  """
+  The total amount of asset claims.
+  """
+  totalCount: Int
+}
+
+"""
+New in 2.3. An edge in an asset claim connection.
+"""
+type AssetClaimEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: AssetClaim
+  """
+  A cursor for use in pagination.
+  """
+  cursor: String!
+}
+
+"""
+Existing; changed in 0.4, 2.6, 2.17 and 2.18. A DNS scan result. Only CTEM-relevant fields are shown.
 """
 type DNSScan implements Node {
   """
@@ -3180,7 +3885,7 @@ type DNSScan implements Node {
   """
   registration: DomainRegistration
   """
-  New in 2.6. DNSSEC signing and validation.
+  New in 2.6; extended in 2.18. DNSSEC signing (dns10), chain validation (dns11), algorithms and key sizes (dns12) and DS digests (dns13).
   """
   dnssec: DnssecResult
   """
@@ -3203,6 +3908,10 @@ type DNSScan implements Node {
   New in 2.6. DANE/TLSA records. Recommended.
   """
   dane: DnsRecordResult
+  """
+  New in 2.17. SRV records for a fixed list of common names (for example _autodiscover._tcp, _sip._tls, _sipfederationtls._tcp, _xmpp-server._tcp) on the apex and mail domains. A record whose target does not resolve, or resolves to a released cloud IP, raises dns9.
+  """
+  srvRecords: [SrvRecord]
 }
 
 """
@@ -3238,21 +3947,487 @@ type DNSScanEdge {
 }
 
 """
-New in 2.6. DNSSEC result.
+New in 2.6; extended in 2.18. DNSSEC result: dnssec {signed, validated, algorithms[], keySizes[], dsDigestTypes[], rrsigExpiry}. dns-scanner validates DS at the parent, then DNSKEY, then RRSIG, replacing minimal_dnssec_check and its reliance on a resolver AD flag.
 """
 type DnssecResult {
   """
-  Whether the DNS records are signed.
+  Whether the zone is signed. False raises dns10.
   """
   signed: Boolean
   """
-  Whether the chain validates.
+  Whether the chain validates. False (bogus) raises dns11.
   """
   validated: Boolean
+  """
+  New in 2.18. DNSKEY algorithm numbers. Algorithms 1, 3, 5, 6 and 7 (RSAMD5, DSA, RSASHA1) raise dns12.
+  """
+  algorithms: [Int]
+  """
+  New in 2.18. DNSKEY key sizes in bits. RSA keys below 2048 bits raise dns12.
+  """
+  keySizes: [Int]
+  """
+  New in 2.18. DS digest types. SHA-1 (type 1) raises dns13.
+  """
+  dsDigestTypes: [Int]
+  """
+  New in 2.18. The earliest RRSIG expiry. Within 7 days gives a neutral tag and no finding.
+  """
+  rrsigExpiry: DateTime
   """
   Guidance tags raised.
   """
   guidanceTags: [GuidanceTag]
+}
+
+"""
+New in 2.17. One SRV record. Basis: DSD-G DNS 2.5. Publicly published SRV records for directory services (_ldap, _kerberos) get a neutral tag and raise no finding.
+"""
+type SrvRecord {
+  """
+  The owner name, for example _autodiscover._tcp.hc-sc.gc.ca.
+  """
+  name: String
+  """
+  The target host.
+  """
+  target: String
+  """
+  The target port.
+  """
+  port: Int
+  """
+  The priority.
+  """
+  priority: Int
+  """
+  The weight.
+  """
+  weight: Int
+  """
+  Whether the target resolves.
+  """
+  targetResolves: Boolean
+  """
+  Whether the target resolves to a released cloud IP (2.15).
+  """
+  targetIsReleasedCloudIp: Boolean
+  """
+  Guidance tags raised (dns9, or a neutral tag).
+  """
+  guidanceTags: [GuidanceTag]
+}
+
+"""
+Existing. A relay connection of web scans.
+"""
+type WebConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  A list of edges.
+  """
+  edges: [WebEdge]
+  """
+  The total amount of web scans.
+  """
+  totalCount: Int
+}
+
+"""
+Existing. An edge in a web scan connection.
+"""
+type WebEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: Web
+  """
+  A cursor for use in pagination.
+  """
+  cursor: String!
+}
+
+"""
+Existing. Results of TLS and HTTP connection scans on a domain. Only CTEM-relevant fields are shown.
+"""
+type Web implements Node {
+  """
+  The ID of an object.
+  """
+  id: ID!
+  """
+  Existing. The domain the scan ran on.
+  """
+  domain: String
+  """
+  Existing. When the scan was initiated.
+  """
+  timestamp: DateTime
+  """
+  Existing. Results at each IP address.
+  """
+  results: [WebScan]
+}
+
+"""
+Existing. The TLS and HTTP connection scans at one IP address.
+"""
+type WebScan {
+  """
+  Existing. IP address of the scan target.
+  """
+  ipAddress: String
+  """
+  Existing. The status of the scan.
+  """
+  status: String
+  """
+  Existing. Whether the IP address is private. Feeds reachability (1.2).
+  """
+  isPrivateIp: Boolean
+  """
+  Existing. The scan results.
+  """
+  results: WebScanResult
+}
+
+"""
+Existing; changed in 0.15. TLS and HTTP connection results for one server.
+"""
+type WebScanResult {
+  """
+  Existing. When the scan was initiated.
+  """
+  timestamp: DateTime
+  """
+  Existing; changed in 0.14. The TLS result.
+  """
+  tlsResult: TLSResult
+  """
+  Existing; changed in 0.12. The HTTP connection result.
+  """
+  connectionResults: WebConnectionResult
+  """
+  New in 0.15. Deprecated GC technologies matched from headers already collected (for example Server: Microsoft-IIS/8.5, MicrosoftSharePointTeamServices) against guidance/deprecated-technologies.json. Header-based results are PROBABLE. Moves to ComponentAsset.supportStatus when 1.9 ships.
+  """
+  supportStatus: [SupportStatus]
+}
+
+"""
+Existing; changed in 0.14. TLS result for one server. Only CTEM-relevant fields are shown.
+"""
+type TLSResult {
+  """
+  Existing; changed in 0.14. The certificate chain.
+  """
+  certificateChainInfo: CertificateChainInfo
+  """
+  Existing. Positive guidance tags.
+  """
+  positiveTags: [GuidanceTag]
+  """
+  Existing. Neutral guidance tags.
+  """
+  neutralTags: [GuidanceTag]
+  """
+  Existing; changed in 0.14. Negative guidance tags, now including ssl26 and ssl27.
+  """
+  negativeTags: [GuidanceTag]
+}
+
+"""
+Existing; changed in 0.14. The certificate chain the server presented. 2.4 and 2.25 reuse it; no second chain collection is added.
+"""
+type CertificateChainInfo {
+  """
+  Existing; changed in 0.14. The chain used to create the TLS connection, leaf first.
+  """
+  certificateChain: [Certificate]
+  """
+  Existing. Whether the chain passed validation.
+  """
+  passedValidation: Boolean
+  """
+  Existing; generalized by the certificate inventory (2.4) and the untrusted-CA list (2.25).
+  """
+  hasEntrustCertificate: Boolean
+}
+
+"""
+Existing; changed in 0.14. One certificate in the served chain. Only CTEM-relevant fields are shown.
+"""
+type Certificate {
+  """
+  Existing. The issuer.
+  """
+  issuer: String
+  """
+  Existing. The subject.
+  """
+  subject: String
+  """
+  Existing. Start of validity.
+  """
+  notValidBefore: String
+  """
+  Existing. End of validity.
+  """
+  notValidAfter: String
+  """
+  Existing; changed in 0.14. The signature hash algorithm, now checked on every certificate except the self-signed trust anchor. SHA-1 or MD5 raises ssl27.
+  """
+  signatureHashAlgorithm: String
+  """
+  New in 0.14. The public key. Recorded for every certificate in the chain.
+  """
+  publicKey: CertificatePublicKey
+}
+
+"""
+New in 0.14. A certificate public key (publicKey {type, size, curve}). Basis: DSD-G Web 1.4.2 and PKI 4.1 (ITSP.40.111).
+"""
+type CertificatePublicKey {
+  """
+  The key type, for example RSA, DSA or EC.
+  """
+  type: String
+  """
+  The key size in bits.
+  """
+  size: Int
+  """
+  The curve, for EC keys.
+  """
+  curve: String
+  """
+  False for RSA or DSA keys below 2048 bits or curves outside ITSP.40.111 (ssl26).
+  """
+  meetsMinimum: Boolean
+  """
+  True for RSA-2048, shown as phase-out on the ITSP.40.111 transition timeline.
+  """
+  phaseOut: Boolean
+}
+
+"""
+Existing; changed in 0.12. HTTP connection result for one server. Only CTEM-relevant fields are shown.
+"""
+type WebConnectionResult {
+  """
+  New in 0.12. Security response headers of the final HTTPS response, read from what endpoint_chain_scanner already stores.
+  """
+  securityHeaders: SecurityHeaders
+  """
+  Existing; scored in 0.13. The security.txt fetch results.
+  """
+  securityTxt: [SecurityTxtResult]
+  """
+  Existing. Positive guidance tags.
+  """
+  positiveTags: [GuidanceTag]
+  """
+  Existing. Neutral guidance tags.
+  """
+  neutralTags: [GuidanceTag]
+  """
+  Existing; changed in 0.12 and 0.13. Negative guidance tags, now including web1, web2, web5 and web6.
+  """
+  negativeTags: [GuidanceTag]
+}
+
+"""
+New in 0.12. Security response headers (securityHeaders {csp, frameAncestors, xFrameOptions}). Basis: DSD-G Web 2.4.
+"""
+type SecurityHeaders {
+  """
+  The Content-Security-Policy header value, or null (web1).
+  """
+  csp: String
+  """
+  The CSP frame-ancestors directive, which satisfies the framing check.
+  """
+  frameAncestors: String
+  """
+  The X-Frame-Options header value. Missing with no frame-ancestors raises web2.
+  """
+  xFrameOptions: String
+}
+
+"""
+Existing; scored in 0.13. The result of fetching and parsing security.txt (security_txt_check.py). Only CTEM-relevant fields are shown.
+"""
+type SecurityTxtResult {
+  """
+  Existing. The path requested, for example /.well-known/security.txt.
+  """
+  path: String
+  """
+  Existing. The full URL used.
+  """
+  url: String
+  """
+  Existing. The HTTP status code.
+  """
+  statusCode: Int
+  """
+  Existing. Parsed fields as key-value pairs, including Contact and Expires.
+  """
+  fields: JSONObject
+  """
+  Existing. Whether the file was found and parsed.
+  """
+  isValid: Boolean
+  """
+  Existing. Any fetch or parse error.
+  """
+  error: String
+}
+
+"""
+New in 0.15. Support status of a detected technology (supportStatus {deprecatedOn, source}). Basis: DSD-H and DSD-G AppHost 2.1. Raises atr1. General end-of-life software stays in 2.8 and 3.1 (sys2).
+"""
+type SupportStatus {
+  """
+  Proposed: the technology, for example Windows Server 2012 or SharePoint 2016.
+  """
+  technology: String
+  """
+  Proposed: the detected version or build, when visible.
+  """
+  version: String
+  """
+  The date the TBS list discontinues the technology.
+  """
+  deprecatedOn: Date
+  """
+  The source list, for example canada-ca/TBS-OCIO-ESP/deprecated-obsoletes.
+  """
+  source: String
+  """
+  Proposed: the header that revealed it, kept as evidence.
+  """
+  evidence: String
+}
+
+"""
+Existing; removed in 1.1. A finding written by findings-processor to additionalFindings, shown by the interim AdditionalFindingsList (#7815). 1.1 migrates these into findings: takeovers become SUBDOMAIN_TAKEOVER with dns5 or dns6. EASM-shaped documents with no findingKey are archived and deleted in 0.2.
+"""
+type AdditionalFinding implements Node {
+  """
+  The ID of an object.
+  """
+  id: ID!
+  """
+  Existing. The subject the finding is about.
+  """
+  subject: String
+  """
+  Existing. The scanner source that produced the finding.
+  """
+  source: String
+  """
+  Existing. The type of finding.
+  """
+  findingType: String
+  """
+  Existing. Level of confidence that the finding is accurate.
+  """
+  confidence: String
+  """
+  Existing. Code describing why the finding was raised; the guidance tag ID from 1.1.
+  """
+  reasonCode: String
+  """
+  Existing. The status of the finding.
+  """
+  status: String
+  """
+  Existing. The date the finding was first observed.
+  """
+  firstSeen: DateTime
+  """
+  Existing. The date the finding was last observed.
+  """
+  lastSeen: DateTime
+  """
+  Existing. The number of times the finding has been observed.
+  """
+  occurrenceCount: Int
+  """
+  Existing. Scanner-specific evidence as a JSON object.
+  """
+  evidence: JSONObject
+  """
+  Existing. Scanner-specific attributes as a JSON object.
+  """
+  attributes: JSONObject
+}
+
+"""
+Existing; removed in 1.1. A relay connection of additional findings.
+"""
+type AdditionalFindingConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  A list of edges.
+  """
+  edges: [AdditionalFindingEdge]
+  """
+  The total amount of additional findings.
+  """
+  totalCount: Int
+}
+
+"""
+Existing; removed in 1.1. An edge in an additional finding connection.
+"""
+type AdditionalFindingEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: AdditionalFinding
+  """
+  A cursor for use in pagination.
+  """
+  cursor: String!
+}
+
+"""
+Existing; removed in 1.1. Ordering options for additional finding connections. Defaults to last seen, descending.
+"""
+input AdditionalFindingOrder {
+  """
+  The field to order additional findings by.
+  """
+  field: AdditionalFindingOrderField!
+  """
+  The ordering direction.
+  """
+  direction: OrderDirection!
+}
+
+"""
+Existing; removed in 1.1. Properties by which additional finding connections can be ordered.
+"""
+enum AdditionalFindingOrderField {
+  """
+  Last seen date.
+  """
+  LAST_SEEN
+  """
+  First seen date.
+  """
+  FIRST_SEEN
+  """
+  Confidence level.
+  """
+  CONFIDENCE
 }
 
 """
@@ -3440,7 +4615,7 @@ type DomainAssetEdge {
   """
   relation: AssetRelationEnum
   """
-  What recorded the link, for example dns-processor, web-processor or port-scanner.
+  What recorded the link, for example dns-processor, web-processor, a passive service dataset (2.8) or a partner extract (2.11).
   """
   source: String
   """
@@ -3463,6 +4638,10 @@ type DomainAssetEdge {
   Evidence for the link, for example the header that revealed a component (1.9).
   """
   evidence: String
+  """
+  New in 2.24. The role of the endpoint on a runs_component edge, for example REMOTE_ACCESS for a VPN or VDI login page Tracker already fetches. Open: the plan puts role, product and version "on the asset"; for web-detected portals they are on this edge and its component.
+  """
+  role: AssetRoleEnum
 }
 
 """
@@ -3561,6 +4740,10 @@ type IpAsset implements DomainAsset & Node {
   """
   reachability: ReachabilityEnum
   """
+  The highest criticality of the linked domains' claims (B1). New in 1.2.
+  """
+  criticality: CriticalityEnum
+  """
   Highest open-finding risk score.
   """
   riskScore: Float
@@ -3618,9 +4801,17 @@ type IpAsset implements DomainAsset & Node {
   """
   country: String
   """
-  Services on this IP (assetLinks edges). New in 2.8 and 2.13.
+  Services on this IP (assetLinks edges), from passive service data. New in 2.8.
   """
   services: [ServiceAsset]
+  """
+  New in 2.3. True when no claimed domain resolves to the IP and it was added through candidate review.
+  """
+  domainless: Boolean
+  """
+  New in 2.3. orgClaimsAsset edges for a domainless IP, one per claiming organization. Empty for IPs reached from claimed domains.
+  """
+  claims: [AssetClaim]
 }
 
 """
@@ -3673,11 +4864,15 @@ type CertificateAsset implements DomainAsset & Node {
   """
   reachability: ReachabilityEnum
   """
+  The highest criticality of the linked domains' claims (B1). New in 1.2.
+  """
+  criticality: CriticalityEnum
+  """
   Highest open-finding risk score.
   """
   riskScore: Float
   """
-  Findings on this asset (expiring, weak, distrusted).
+  Findings on this asset: expired, weak key or signature (ssl10, ssl26, ssl27), expiring, and untrusted CA.
   """
   findings(
     """
@@ -3730,25 +4925,21 @@ type CertificateAsset implements DomainAsset & Node {
   """
   sans: [String]
   """
-  Public key algorithm and size.
+  New in 0.14 (on scan results) and 2.4. The leaf public key, with the same fields as Certificate.publicKey.
   """
-  keyAlgorithm: String
+  publicKey: CertificatePublicKey
   """
-  Signature algorithm.
+  The signature hash algorithm. SHA-1 or MD5 anywhere in the chain except the trust anchor raises ssl27 (0.14).
   """
-  signatureAlgorithm: String
+  signatureHashAlgorithm: String
   """
-  Whether the issuing CA is distrusted. Generalizes hasEntrustCertificate. Distinct from untrustedCa, which is a match against the super-admin managed list (2.25).
-  """
-  distrusted: Boolean
-  """
-  New in 2.25. The match of this certificate's chain against the untrusted-CA list, or null when nothing matches. Set by web-processor on every scan and by the re-match job when the list changes.
+  New in 2.25. The match of this certificate's chain against the untrusted-CA list, or null when nothing matches. Set by web-processor on every scan and by the re-match job when the list changes. Generalizes hasEntrustCertificate (2.4).
   """
   untrustedCa: UntrustedCaMatch
 }
 
 """
-New in 2.8 and 2.13. A network service (ip:port), linked from its IP.
+New in 2.8. A network service (ip:port), linked from its IP. Data comes from an unclassified commercial passive dataset, or an agreed CCCS or SSC extract (2.11); Tracker does not scan ports. Banners also feed the component inventory (1.9). Open: which passive dataset.
 """
 type ServiceAsset implements DomainAsset & Node {
   """
@@ -3797,11 +4988,15 @@ type ServiceAsset implements DomainAsset & Node {
   """
   reachability: ReachabilityEnum
   """
+  The highest criticality of the linked domains' claims (B1). New in 1.2.
+  """
+  criticality: CriticalityEnum
+  """
   Highest open-finding risk score.
   """
   riskScore: Float
   """
-  Findings on this asset (CVE, end of life, exposed management interface).
+  Findings on this asset (CVE, end of life, exposed management interface, exposed printer, remote-access portal).
   """
   findings(
     """
@@ -3846,7 +5041,7 @@ type ServiceAsset implements DomainAsset & Node {
   """
   banner: String
   """
-  The product name.
+  The product name, from the banner. Recorded in the component inventory too (1.9, 2.24).
   """
   product: String
   """
@@ -3858,7 +5053,11 @@ type ServiceAsset implements DomainAsset & Node {
   """
   cpe: String
   """
-  Where the data came from: port-scanner (2.13) or a passive dataset (2.8).
+  New in 2.23 and 2.24. The service role: PRINTER for IPP (631), JetDirect (9100), LPD (515) or a printer web interface (prn1); REMOTE_ACCESS for a VPN or VDI gateway (ra1, ra2).
+  """
+  role: AssetRoleEnum
+  """
+  Where the data came from: the passive dataset name, or cccs or ssc for a partner extract (2.11).
   """
   source: String
 }
@@ -3913,6 +5112,10 @@ type ComponentAsset implements DomainAsset & Node {
   """
   reachability: ReachabilityEnum
   """
+  The highest criticality of the linked domains' claims (B1). New in 1.2.
+  """
+  criticality: CriticalityEnum
+  """
   Highest open-finding risk score.
   """
   riskScore: Float
@@ -3966,9 +5169,13 @@ type ComponentAsset implements DomainAsset & Node {
   """
   domainCount: Int
   """
-  Whether the version is past end of life (3.1).
+  Whether the version is past end of life (3.1, sys2). Open: the end-of-life data source.
   """
   endOfLife: Boolean
+  """
+  New in 1.9 (moved from WebScanResult.supportStatus, 0.15). Support status on the TBS deprecated GC technologies list, when the component is on it (atr1).
+  """
+  supportStatus: SupportStatus
 }
 
 """
@@ -4020,6 +5227,10 @@ type CloudEndpointAsset implements DomainAsset & Node {
   Inherited reachability.
   """
   reachability: ReachabilityEnum
+  """
+  The highest criticality of the linked domains' claims (B1). New in 1.2.
+  """
+  criticality: CriticalityEnum
   """
   Highest open-finding risk score.
   """
@@ -4117,6 +5328,10 @@ type LookalikeDomainAsset implements DomainAsset & Node {
   """
   reachability: ReachabilityEnum
   """
+  The highest criticality of the linked domains' claims (B1). New in 1.2.
+  """
+  criticality: CriticalityEnum
+  """
   Highest open-finding risk score.
   """
   riskScore: Float
@@ -4170,13 +5385,9 @@ type LookalikeDomainAsset implements DomainAsset & Node {
   """
   hasWeb: Boolean
   """
-  The outcome of the check.
+  The outcome of the check. UNREGISTERED raises dns2 and REGISTERED_LIVE raises dns3; the CCCS referral is on the finding (Finding.externalRefs.cccsReferral).
   """
   outcome: LookalikeOutcomeEnum
-  """
-  The referral to CCCS.
-  """
-  cccsReferral: CccsReferral
 }
 
 """
@@ -4250,6 +5461,10 @@ type RepositoryAsset implements DomainAsset & Node {
   Inherited reachability.
   """
   reachability: ReachabilityEnum
+  """
+  The highest criticality of the linked domains' claims (B1). New in 1.2.
+  """
+  criticality: CriticalityEnum
   """
   Highest open-finding risk score.
   """
@@ -4325,6 +5540,14 @@ input DomainAssetFilter {
   Text search on the natural key.
   """
   search: String
+  """
+  Service or endpoint role (2.23, 2.24 role filter).
+  """
+  role: AssetRoleEnum
+  """
+  Only domainless IPs added through candidate review (2.3).
+  """
+  domainless: Boolean
 }
 
 """
@@ -4444,7 +5667,7 @@ type Chokepoint {
 # -----------------------------------------------------------------------------
 
 """
-New in 1.1. One finding from any source: compliance failures, CVEs, takeovers, lookalikes, cloud endpoints, management interfaces, leaked credentials, HackerOne reports and partner findings.
+New in 1.1. One occurrence of an issue on one domain or derived asset, from any source (B1, the schema of record): compliance failures, takeovers, lookalikes, CVEs, cloud endpoints, management interfaces, leaked credentials, HackerOne reports and partner findings. The finding holds instance data only; the repeatable content (name, guidance, links, requirement, level, default severity) is in the guidance entry it references. One finding per domain or asset, with an overlay per claiming organization in orgs.
 """
 type Finding implements Node {
   """
@@ -4452,7 +5675,7 @@ type Finding implements Node {
   """
   id: ID!
   """
-  The deduplication key from findings-processor.
+  The dedupe key. gc-compliance: (domain or derived asset, guidanceTag, endpoint). threat-exposure: (asset, type, subject, endpoint). In findings-processor terms, findingType is the type, reasonCode is the guidance tag ID and subject is the endpoint.
   """
   findingKey: String
   """
@@ -4464,103 +5687,140 @@ type Finding implements Node {
   """
   domainAsset: DomainAsset
   """
-  GC compliance or threat exposure.
+  GC compliance or threat exposure. Follows the guidance entry: a REQUIRED or RECOMMENDED tag gives GC_COMPLIANCE, a threat entry gives THREAT_EXPOSURE.
   """
   category: FindingCategoryEnum!
-  """
-  Who produced the finding.
-  """
-  source: FindingSourceEnum!
-  """
-  The detector that raised it, for example dns-processor, subdomain-takeover or lookalike-scanner.
-  """
-  detector: String
   """
   The finding type.
   """
   type: FindingTypeEnum!
   """
-  A short title, from guidance.
+  The ID of the guidance entry the finding references: a requirement tag for gc-compliance findings (for example dns5, web1, ssl26) or a threat guidance entry for threat-exposure findings (for example threat-cve). The finding never copies the entry's content.
+  """
+  guidanceTag: String!
+  """
+  New in 1.1. The referenced guidance entry, resolved from the catalogue at read time in the reader's language: name, guidance, next steps, links, requirement and level. An edit to the entry's text or links shows on every finding at once. 4.6 writes the full content; it needs no API change.
+  """
+  guidance: GuidanceTag
+  """
+  Who produced the finding.
+  """
+  source: FindingSourceEnum!
+  """
+  The detector that raised it, for example dns-processor, web-processor, subdomain-takeover, lookalike-scanner or cve-matcher. Carried on false-positive events for detector-owner review.
+  """
+  detector: String
+  """
+  Where the finding was observed (endpoint {host, ip, port}). Part of the dedupe key.
+  """
+  endpoint: FindingEndpoint
+  """
+  The threat-exposure dedupe subject, for example a CVE ID or a credential hash. Null for gc-compliance findings.
+  """
+  subject: String
+  """
+  A display title, resolved at read time from the guidance entry's name (with the subject for threat types, for example the CVE ID). Never stored on the finding.
   """
   title: String
   """
-  Severity.
+  Instance evidence. Restricted types keep minimal evidence: no exploit detail and redacted proofs.
   """
-  severity: SeverityEnum
+  evidence: FindingEvidence
   """
   Confidence. Raised by a confirmed validation (4.1).
   """
   confidence: FindingConfidenceEnum
   """
+  Severity.
+  """
+  severity: SeverityEnum
+  """
+  Where the severity came from: the tag default, the detector or enrichment.
+  """
+  severitySource: SeveritySourceEnum
+  """
+  When first seen. Kept when a resolved finding reopens.
+  """
+  firstSeen: DateTime
+  """
+  When last seen.
+  """
+  lastSeen: DateTime
+  """
+  How many scans reproduced the finding.
+  """
+  occurrenceCount: Int
+  """
   Lifecycle status.
   """
   status: FindingStatusEnum!
   """
-  Lifecycle timeline for the detail drawer.
+  Lifecycle timeline: one entry per open interval. A recurrence starts a new interval on the same finding.
   """
-  statusHistory: [FindingStatusChange]
+  statusHistory: [FindingStatusInterval]
   """
-  Evidence. Detectors store a short redacted proof only; never full file contents or secret values.
+  When the last open interval resolved. MTTR (5.1) runs from that interval's opening to resolvedAt.
   """
-  evidence: FindingEvidence
+  resolvedAt: DateTime
   """
-  Compliance details. Set only on gc-compliance findings.
+  How the finding resolved. TAG_RETIRED findings are left out of MTTR.
   """
-  compliance: FindingCompliance
+  resolution: FindingResolutionEnum
   """
-  CVE details. Set on CVE findings. New in 2.8.
+  Consecutive covering scans that did not see the finding. Two resolve it.
   """
-  cve: CveDetails
+  consecutiveMisses: Int
   """
-  Enrichment from NVD, KEV, EPSS and end-of-life data. New in 3.1.
+  True for findings backfilled in 1.1 from current negative tags. They fire no events, start their SLA on the migration date and are left out of MTTR.
   """
-  enrichment: FindingEnrichment
+  backfilled: Boolean
   """
-  Risk score from the versioned model. New in 3.2.
+  New in 1.3. TBS review of a false positive on a gc-compliance finding. Until approved it shows as pending TBS review and the finding still counts. NOT_REQUIRED on threat-exposure findings.
+  """
+  falsePositiveReview: TbsReview
+  """
+  The per-org overlay, one entry per claiming organization the reader can read. Each organization's rollups count the finding once, with that organization's criticality, SLA, assignee and acceptance.
+  """
+  orgs(
+    """
+    Return only this organization's overlay.
+    """
+    orgId: ID
+  ): [FindingOrgOverlay]
+  """
+  New in 3.2. The highest riskScore across the overlays the reader can read; the default sort. The per-org value is orgs.riskScore.
   """
   riskScore: Float
   """
-  The factors behind the score ("why this score"). New in 3.2.
-  """
-  riskFactors: [RiskFactor]
-  """
-  The risk model version. New in 3.2.
-  """
-  riskModelVersion: String
-  """
-  The assignee. New in 4.2.
-  """
-  assignee: SharedUser
-  """
-  The due date. New in 4.2.
-  """
-  dueDate: DateTime
-  """
-  The SLA class, from severity and the organization's SLA policy. New in 4.2.
-  """
-  slaClass: SeverityEnum
-  """
-  Where the finding stands against its due date. New in 4.2.
-  """
-  slaState: SlaStateEnum
-  """
-  The latest risk acceptance. New in 4.3.
-  """
-  acceptance: Acceptance
-  """
-  The latest validation result. New in 4.1.
+  New in 4.1. The latest validation result. Open: one validation object or a history of results (B1, 4.1).
   """
   validation: Validation
   """
-  Whether a validation is requested and open. New in 4.1.
+  New in 4.1. Whether a validation is requested and open.
   """
   validationRequested: Boolean
   """
-  Links to external systems. New in 4.4, 4.5 and 2.7.
+  New in 3.1. Enrichment from NVD, KEV and EPSS.
+  """
+  enrichment: FindingEnrichment
+  """
+  New in 2.8. CVE fields. Set on CVE findings.
+  """
+  cve: CveDetails
+  """
+  New in 2.16. Set by the lifecycle job once an open dns5 to dns8 finding has been open for 24 hours from firstSeen (DSD-G DNS 2.3). A flag on the dangling finding, not a separate finding or tag.
+  """
+  purgeOverdueAt: DateTime
+  """
+  New in 2.7, 4.4 and 4.5. Links to external systems (externalRefs {hackerone, itsm, cccsReferral}).
   """
   externalRefs: ExternalRefs
   """
-  Comments. New in 4.2.
+  True for restricted types (Classification): LEAKED_CREDENTIAL, EXPOSED_SECRET, HACKERONE_REPORT, CVE findings with a KEV match or confirmed exploitability, and findings referencing ra2. Visible to org:sensitive, gc:read and super_admin; every view is audit-logged; left out of exports, webhooks and tickets unless the receiving system is approved.
+  """
+  restricted: Boolean
+  """
+  New in 4.2. Comments.
   """
   comments(
     """
@@ -4581,33 +5841,9 @@ type Finding implements Node {
     last: Int
   ): FindingCommentConnection
   """
-  Remediation guidance, through the guidance-tag machinery. New in 4.6.
-  """
-  guidance: GuidanceTag
-  """
-  Advisories that match the finding. New in 3.3.
+  New in 3.3. Advisories that match the finding.
   """
   advisories: [Advisory]
-  """
-  When first seen.
-  """
-  firstSeen: DateTime
-  """
-  When last seen.
-  """
-  lastSeen: DateTime
-  """
-  When resolved. Used for MTTR (5.1).
-  """
-  resolvedAt: DateTime
-  """
-  How many scans reproduced the finding.
-  """
-  occurrenceCount: Int
-  """
-  True for sensitive types (2.9). Values are redacted and every view is audit-logged.
-  """
-  sensitive: Boolean
 }
 
 """
@@ -4640,6 +5876,118 @@ type FindingEdge {
   A cursor for use in pagination.
   """
   cursor: String!
+}
+
+"""
+New in 1.1. The endpoint a finding was observed on.
+"""
+type FindingEndpoint {
+  """
+  The host name.
+  """
+  host: String
+  """
+  The IP address.
+  """
+  ip: IP
+  """
+  The port.
+  """
+  port: Int
+}
+
+"""
+New in 1.1 (criticality), 3.2 (risk), 4.2 (assignment and SLA) and 4.3 (acceptance). One claiming organization's view of a finding (B1 orgs[]).
+"""
+type FindingOrgOverlay {
+  """
+  The organization.
+  """
+  organization: Organization
+  """
+  The criticality from this organization's claim (1.2).
+  """
+  criticality: CriticalityEnum
+  """
+  The assignee (4.2).
+  """
+  assignee: SharedUser
+  """
+  The due date (4.2), set by the system from the organization's SLA policy and the finding's severity. A KEV due date (3.1) wins when it is earlier. The override, when set, replaces it.
+  """
+  dueDate: DateTime
+  """
+  An operator override of the due date, with a reason; audit-logged (overrideDueDate).
+  """
+  dueDateOverride: DueDateOverride
+  """
+  The SLA class, from severity and the SLA policy (4.2). SLAs apply to both categories.
+  """
+  slaClass: SeverityEnum
+  """
+  Where the finding stands against its due date (4.2).
+  """
+  slaState: SlaStateEnum
+  """
+  The latest risk acceptance (4.3).
+  """
+  acceptance: Acceptance
+  """
+  Risk score from the versioned model (3.2): severity, exploitability (KEV/EPSS), criticality and reachability. Open: factor values, defaults, scale and recompute triggers.
+  """
+  riskScore: Float
+  """
+  The factors behind the score ("why this score", 3.2).
+  """
+  riskFactors: [RiskFactor]
+  """
+  The risk model version (3.2).
+  """
+  riskModelVersion: String
+}
+
+"""
+New in 4.2. An operator override of a finding's due date (dueDateOverride {date, reason, setBy}).
+"""
+type DueDateOverride {
+  """
+  The overriding due date.
+  """
+  date: DateTime
+  """
+  The reason, required.
+  """
+  reason: String
+  """
+  Who set it.
+  """
+  setBy: SharedUser
+  """
+  When it was set.
+  """
+  setAt: DateTime
+}
+
+"""
+New in 1.1. One open interval of a finding (statusHistory[]): from opening or reopening to resolution.
+"""
+type FindingStatusInterval {
+  """
+  When the interval opened.
+  """
+  openedAt: DateTime
+  """
+  When it closed, or null while open.
+  """
+  closedAt: DateTime
+  """
+  How it closed, when it closed by resolution.
+  """
+  resolution: FindingResolutionEnum
+  """
+  The status changes within the interval.
+  """
+  changes: [FindingStatusChange]
 }
 
 """
@@ -4679,11 +6027,15 @@ input FindingFilter {
   """
   domainAssetTypes: [DomainAssetTypeEnum!]
   """
+  Role of the service or endpoint (2.23 exposed printers, 2.24 remote-access portals).
+  """
+  assetRoles: [AssetRoleEnum!]
+  """
   Reachability of the domain. Work item 1.2.
   """
   reachability: ReachabilityEnum
   """
-  Criticality tiers. Work item 1.2.
+  Criticality tiers in the overlay of the organization in scope. Work item 1.2.
   """
   criticality: [CriticalityEnum!]
   """
@@ -4699,7 +6051,7 @@ input FindingFilter {
   """
   fixAvailable: Boolean
   """
-  The component or service is past end of life. Work item 3.1.
+  End-of-life findings: END_OF_LIFE (sys2), and ra2 findings for out-of-support versions. Work item 3.1.
   """
   endOfLife: Boolean
   """
@@ -4747,9 +6099,29 @@ input FindingFilter {
   """
   advisoryId: String
   """
-  Guidance tag ID (gc-compliance).
+  Guidance entry IDs (requirement tags or threat entries), for example dns5 or threat-cve.
   """
-  guidanceTagId: String
+  guidanceTags: [String!]
+  """
+  Requirement levels of the referenced tag (REQUIRED or RECOMMENDED; B7).
+  """
+  requirementLevels: [RequirementLevelEnum!]
+  """
+  Restricted types only (true) or none (false). Classification.
+  """
+  restricted: Boolean
+  """
+  Dangling records open more than 24 hours (purgeOverdueAt set). Work item 2.16.
+  """
+  purgeOverdue: Boolean
+  """
+  Backfilled findings only (true) or none (false). Work item 1.1.
+  """
+  backfilled: Boolean
+  """
+  TBS review state of the finding's false positive or acceptance. Work item 1.3.
+  """
+  tbsReviewState: TbsReviewStateEnum
   """
   Seen first on or after this time.
   """
@@ -4779,7 +6151,7 @@ input FindingOrder {
 }
 
 """
-New in 1.1. One status change in a finding's lifecycle.
+New in 1.1. One status change within an open interval. Audit-logged.
 """
 type FindingStatusChange {
   """
@@ -4791,7 +6163,7 @@ type FindingStatusChange {
   """
   to: FindingStatusEnum
   """
-  Who made the change. Null for system changes.
+  Who made the change. Null for system changes (lifecycle, expiry and SLA jobs).
   """
   changedBy: SharedUser
   """
@@ -4805,7 +6177,7 @@ type FindingStatusChange {
 }
 
 """
-New in 1.1. Where a finding was observed.
+New in 1.1. Instance evidence (evidence {host, url, port, observed, proof}). Detectors store a short redacted proof only; never file contents, secret values or plaintext passwords.
 """
 type FindingEvidence {
   """
@@ -4821,7 +6193,11 @@ type FindingEvidence {
   """
   port: Int
   """
-  A short, redacted proof.
+  The value the check saw, for example the DMARC record, the header, the cipher list or the certificate fingerprint. Processors publish it with the finding event; it never carries tag text.
+  """
+  observed: String
+  """
+  A short, redacted proof. For restricted types: no exploit detail.
   """
   proof: String
   """
@@ -4831,41 +6207,7 @@ type FindingEvidence {
 }
 
 """
-New in 1.1. Compliance details of a gc-compliance finding.
-"""
-type FindingCompliance {
-  """
-  The negative guidance tag.
-  """
-  guidanceTag: GuidanceTag
-  """
-  The control, for example HTTPS, HSTS, TLS, SPF, DKIM, DMARC or DNSSEC.
-  """
-  control: String
-  """
-  The requirement level (2.6).
-  """
-  requirementLevel: RequirementLevelEnum
-  """
-  The roadmap the control belongs to (1.8).
-  """
-  roadmap: RoadmapEnum
-  """
-  The web roadmap step the finding blocks, for web controls (1.8).
-  """
-  blocksWebStep: WebPhaseEnum
-  """
-  The email roadmap step the finding blocks, for email controls (1.8).
-  """
-  blocksEmailStep: DmarcPhaseEnum
-  """
-  The DSD-G clause the requirement rests on (3.4).
-  """
-  sourceClause: String
-}
-
-"""
-New in 2.8 and 3.1. CVE details, from the cveCatalog mirror.
+New in 2.8 and 3.1. CVE fields (B1 {cve, cvss, cwe, matchConfidence}), from the cveCatalog mirror. B1's cve is cveId here.
 """
 type CveDetails {
   """
@@ -4887,7 +6229,7 @@ type CveDetails {
 }
 
 """
-New in 3.1. Enrichment data. Re-computed when the mirrored feeds change.
+New in 3.1. Enrichment (enrichment {kev, kevDueDate, epss, epssPercentile, exploitAvailable, fixAvailable}). Re-computed when the mirrored feeds change. Open: the end-of-life and fix-availability sources.
 """
 type FindingEnrichment {
   """
@@ -4895,7 +6237,7 @@ type FindingEnrichment {
   """
   kev: Boolean
   """
-  The KEV remediation due date.
+  The KEV remediation due date. Wins over the SLA due date when earlier (4.2).
   """
   kevDueDate: Date
   """
@@ -4914,10 +6256,6 @@ type FindingEnrichment {
   A fix is available.
   """
   fixAvailable: Boolean
-  """
-  The component or service is past end of life.
-  """
-  endOfLife: Boolean
 }
 
 """
@@ -4993,7 +6331,7 @@ type FindingCommentEdge {
 }
 
 """
-New in 4.4, 4.5, 2.7 and 2.11. Links from a finding to external systems.
+New in 2.7, 4.4 and 4.5. Links from a finding to external systems (externalRefs {hackerone, itsm[], cccsReferral}).
 """
 type ExternalRefs {
   """
@@ -5001,17 +6339,13 @@ type ExternalRefs {
   """
   hackerone: HackerOneRef
   """
-  ITSM tickets (4.4).
+  ITSM tickets, for example Jira or ServiceNow (4.4).
   """
-  tickets: [TicketRef]
+  itsm: [TicketRef]
   """
-  The CCCS referral (2.7).
+  The CCCS referral of a lookalike (2.7).
   """
   cccsReferral: CccsReferral
-  """
-  References to partner or Protected B reports, without their content (2.11, 4.1).
-  """
-  partnerReferences: [PartnerReference]
 }
 
 """
@@ -5067,9 +6401,9 @@ type TicketRef {
 }
 
 """
-New in 2.11 and 4.1. A reference to a partner or Protected B report. Tracker stores the reference only.
+New in 4.1. A reference to a test report that Tracker does not store, for example a Protected B penetration test or SSC scan: system, report ID and date only.
 """
-type PartnerReference {
+type ReportReference {
   """
   The system, for example an SSC scan platform.
   """
@@ -5101,7 +6435,7 @@ type DetectorFalsePositiveCount {
   """
   category: FindingCategoryEnum
   """
-  Findings marked false positive.
+  Findings marked false positive, including those pending TBS review.
   """
   falsePositiveCount: Int
   """
@@ -5119,7 +6453,7 @@ type DetectorFalsePositiveCount {
 # -----------------------------------------------------------------------------
 
 """
-New in 1.8. Next steps on both roadmaps for one domain.
+New in 1.8. Next steps on both roadmaps for one domain, taken from its open gc-compliance findings, so a TBS-reviewed false positive or acceptance no longer blocks a step.
 """
 type DomainNextSteps {
   """
@@ -5145,7 +6479,7 @@ type WebRoadmapProgress {
   """
   nextStep: WebPhaseEnum
   """
-  Whether the domain is fully web-compliant.
+  Whether the domain is at HARDEN, which is fully web-compliant (1.8).
   """
   fullyCompliant: Boolean
   """
@@ -5167,7 +6501,7 @@ type EmailRoadmapProgress {
   """
   nextStep: DmarcPhaseEnum
   """
-  Whether the domain is fully email-compliant (the mail measure: DMARC, SPF and DKIM pass). Open: how it maps onto the phases.
+  Whether the domain is at MAINTAIN, which is fully email-compliant. Maintain replaces the existing mail measure as the email KPI (1.8).
   """
   fullyCompliant: Boolean
   """
@@ -5181,7 +6515,7 @@ New in 1.8. A failing check that blocks a roadmap step.
 """
 type RoadmapBlocker {
   """
-  The guidance tag, with guidance text and canada.ca or CCCS links.
+  The guidance tag, with guidance text and canada.ca or CCCS links, resolved by reference.
   """
   guidanceTag: GuidanceTag
   """
@@ -5292,8 +6626,51 @@ type PolicyRequirementResult {
   guidanceTags: [GuidanceTag]
 }
 
+# Guidance catalogue (reference data, B7 and Appendix B)
+#   Entries live in services/guidance/guidance.json. GuidanceTag exposes
+#   them; findings reference them by Finding.guidanceTag. Planned tags (29):
+#     dns1   Name not in the Central Domain Registry Service   DNS 1.1          Required     2.1
+#     dns2   Unregistered lookalike                             DNS 1.3          Recommended  2.7
+#     dns3   Third-party lookalike with live MX or web          DNS 1.3          Recommended  2.7
+#     dns4   Registered domain unused for 180 days              DNS 1.4          Recommended  2.20
+#     dns5   Dangling CNAME (takeover)                          DNS 2.2          Required     1.1
+#     dns6   Lame or exploitable NS delegation (takeover)       DNS 2.2          Required     1.1
+#     dns7   A/AAAA record to a released cloud IP               DNS 2.2          Required     2.15
+#     dns8   PTR record not forward-confirmed                   DNS 2.2          Required     2.15
+#     dns9   Stale SRV record                                   DNS 2.5          Required     2.17
+#     dns10  Zone not DNSSEC-signed                             DNS 3.1.7        Required     2.6
+#     dns11  DNSSEC chain does not validate                     DNS 3.1.3, 3.1.7 Required     2.18
+#     dns12  DNSSEC key algorithm or size not approved          DNS 3.1.7, 4.3   Required     2.18
+#     dns13  DS record uses a SHA-1 digest                      DNS 4.3          Required     2.18
+#     web1   Content-Security-Policy missing                    Web 2.4          Required     0.12
+#     web2   X-Frame-Options missing, no CSP frame-ancestors    Web 2.4          Required     0.12
+#     web3   High-availability service with no DoS/CDN          Web 3.1.2        Required     2.22
+#     web4   High-availability CDN not GC-approved              Web 3.1.3        Required     2.22
+#     web5   security.txt missing                               Web 4.5          Required     0.13
+#     web6   security.txt invalid or expired                    Web 4.5          Recommended  0.13
+#     ssl26  Certificate key below the ITSP.40.111 minimum      Web 1.4.2, PKI 4.1 Required   0.14
+#     ssl27  SHA-1 or MD5 signature in the chain                PKI 4.1          Required     0.14
+#     email1 Reversed-acronym alias domain missing              Email 2.5        Recommended  2.21
+#     email2 Alias domain without MX, SPF, DKIM or DMARC        Email 2.5, 1.3   Recommended  2.21
+#     sys1   Management interface exposed to the Internet       Sys 4.1.2        Required     2.10
+#     sys2   End-of-life software visible                       Sys 1.2          Required     2.8 (live with 3.1)
+#     atr1   Deprecated GC technology in use                    DSD-H, AppHost 2.1 Required   0.15
+#     ra1    Remote-access portal TLS below ITSP.40.062         RA 1.1           Required     2.24
+#     ra2    Remote-access version with a KEV flaw or no support RA 2.1, 3.3     Required     2.24 (live with 3.1)
+#     prn1   Printer or MFD reachable from the Internet         Print 4.1.8      Required     2.23
+#   ssl26 and ssl27 are the next free ssl IDs after ssl25; confirm against the
+#   guidance collection. Untrusted-CA certificates (2.25) have no tag; ssl28
+#   is not assigned. The 37 live tags (https, ssl, spf, dkim, dmarc) keep
+#   their IDs and gain the 0.12 fields.
+#   Threat guidance entries: threat-cve, threat-advisory,
+#   threat-certificate-expiring, threat-cloud-storage-endpoint, threat-leaked-credential,
+#   threat-exposed-secret, threat-untrusted-certificate, threat-hackerone,
+#   threat-partner.
+#   New tags ship with a countsFrom date one monthly cycle out and act as
+#   INFORMATIONAL until then. Open: who assigns tag IDs and approves each
+#   tag's requirementLevel and countsFrom.
 """
-Existing; changed in 2.6 and 4.6. Guidance for a scan result or finding type. Only CTEM-relevant fields are shown.
+Existing; changed in 0.12, 1.1, 2.6 and 4.6. An entry in the guidance catalogue: a guidance tag (B7) or a threat guidance entry (B1). It is reference data: the repeatable content that findings reference by ID and never copy. Text fields are returned in the reader's language (EN or FR). Only CTEM-relevant fields are shown.
 """
 type GuidanceTag implements Node {
   """
@@ -5301,17 +6678,25 @@ type GuidanceTag implements Node {
   """
   id: ID!
   """
-  Existing. The guidance tag ID.
+  Existing. The entry ID, for example https9, dns5 or threat-cve. IDs are never reused; a retired tag keeps its ID.
   """
   tagId: String
   """
-  Existing. The guidance tag name.
+  New in 1.1. A guidance tag or a threat guidance entry.
+  """
+  kind: GuidanceEntryKindEnum
+  """
+  Existing. The name, in the reader's language.
   """
   tagName: String
   """
-  Existing. Guidance text.
+  Existing. Guidance text, in the reader's language.
   """
   guidance: String
+  """
+  New in 1.1. Next steps, in the reader's language. 4.6 writes the full content.
+  """
+  nextSteps: [String]
   """
   Existing. Implementation guidance links.
   """
@@ -5321,13 +6706,67 @@ type GuidanceTag implements Node {
   """
   refLinksTech: [RefLinks]
   """
-  New in 2.6. The requirement level.
+  New in 0.12. Positive, neutral or negative.
+  """
+  polarity: GuidanceTagPolarityEnum
+  """
+  New in 0.12. The requirement the tag tests, for example DSD-G DNS 2.2 or DSD-G Email 1.3.3 (CCCS B.1.1). Null for threat entries.
+  """
+  requirement: String
+  """
+  New in 0.12. The tag's level. Null for threat entries.
   """
   requirementLevel: RequirementLevelEnum
   """
-  New in 2.6. The DSD-G clause or CCCS publication the entry rests on.
+  New in 0.12. The level in force today: INFORMATIONAL before countsFrom, otherwise requirementLevel. Rollups record the level in force each day.
   """
-  sourceClause: String
+  effectiveLevel: RequirementLevelEnum
+  """
+  New in 0.12. The date from which the tag (or a level change) counts and raises findings, one monthly cycle after release.
+  """
+  countsFrom: Date
+  """
+  New in 0.12. The default severity of findings that reference the entry.
+  """
+  defaultSeverity: SeverityEnum
+  """
+  New in 0.12. The control, for example https, hsts, ssl, security-headers, security-txt, deprecated-technology, spf, dkim, dmarc, dnssec or dns-hygiene.
+  """
+  control: String
+  """
+  New in 0.12. The roadmap step the tag blocks (1.8).
+  """
+  roadmapStep: RoadmapStep
+  """
+  New in 0.12. The replacement when the tag is retired. Open findings move to it instead of resolving.
+  """
+  replacedBy: GuidanceTag
+  """
+  New in 0.12. When the tag was retired. Its open findings resolve with resolution TAG_RETIRED, unless replacedBy is set.
+  """
+  retiredAt: Date
+  """
+  New in 1.1. For threat entries, the finding type the entry is keyed by.
+  """
+  findingType: FindingTypeEnum
+}
+
+"""
+New in 0.12. The roadmap step a guidance tag blocks (1.8).
+"""
+type RoadmapStep {
+  """
+  The roadmap.
+  """
+  roadmap: RoadmapEnum
+  """
+  The web step, for web tags.
+  """
+  webStep: WebPhaseEnum
+  """
+  The email step, for email tags.
+  """
+  emailStep: DmarcPhaseEnum
 }
 
 """
@@ -5604,6 +7043,10 @@ type CandidateReviewResult {
   The updated claims.
   """
   claims: [Claim]
+  """
+  New in 2.3. The updated asset claims.
+  """
+  assetClaims: [AssetClaim]
 }
 
 # -----------------------------------------------------------------------------
@@ -5846,7 +7289,7 @@ type AdvisoryProduct {
 # -----------------------------------------------------------------------------
 
 """
-New in 4.2. An organization's SLA policy, seeded from VMG and editable by org admins. Open: which published timeline is the GC baseline.
+New in 4.2. An organization's SLA policy, editable by org admins. Due dates are set by the system from this policy and the finding's severity, for both gc-compliance and threat-exposure findings. Seeded provisionally from VMG Table C.6 (Critical 48 hours, High 14 days, Medium 30 days, Low 90 days). Open: confirm C.6 or pick another published baseline.
 """
 type SlaPolicy {
   """
@@ -5900,7 +7343,7 @@ input SlaTargetInput {
 }
 
 """
-New in 4.3. A risk acceptance on a finding. Basis: DSM B.2.6.4 and PGS 4.1.2.
+New in 4.3. A risk acceptance in one organization's overlay (acceptance {reason, compensatingControls, requestedBy, approvedBy, approverAuthority, approvedAt, expiresAt, reviewAt, tbsReview}). Basis: DSM B.2.6.4 and PGS 4.1.2. The acceptance runs from approval.
 """
 type Acceptance {
   """
@@ -5916,7 +7359,7 @@ type Acceptance {
   """
   compensatingControls: String
   """
-  The requester.
+  The requester, an org member.
   """
   requestedBy: SharedUser
   """
@@ -5924,7 +7367,7 @@ type Acceptance {
   """
   requestedAt: DateTime
   """
-  The approver, a holder of riskAuthority in the organization.
+  The approver: a holder of riskAuthority in the organization, never the requester, gc_viewer or super_admin.
   """
   approvedBy: SharedUser
   """
@@ -5932,21 +7375,33 @@ type Acceptance {
   """
   approverAuthority: String
   """
-  When approved or declined.
+  When approved. The acceptance runs from this date.
   """
-  decidedAt: DateTime
+  approvedAt: DateTime
+  """
+  Expiry, at most 12 months after approvedAt. An expired acceptance returns the finding to OPEN with a fresh SLA from the reopen date.
+  """
+  expiresAt: DateTime
+  """
+  When the acceptance is due for re-review; a reminder goes out before expiry.
+  """
+  reviewAt: DateTime
+  """
+  TBS review (1.3). On gc-compliance findings an approved acceptance changes compliance numbers only once TBS approves it. NOT_REQUIRED on threat-exposure findings.
+  """
+  tbsReview: TbsReview
+  """
+  Proposed: when declined. The plan defines request, approval and expiry only.
+  """
+  declinedAt: DateTime
   """
   Proposed: the reason for a decline.
   """
   declineReason: String
-  """
-  Expiry, at most 12 months after approval.
-  """
-  expiresAt: DateTime
 }
 
 """
-New in 4.1. Validation evidence for a finding. Evidence must be unclassified; for Protected B reports, record a reference only.
+New in 4.1. Validation evidence for a finding (validation {source, result, evidence, testedAt, recordedBy}). Evidence stored in Tracker must be unclassified; for Protected B reports, record a reference only. Open: whether this is one object or a history of results.
 """
 type Validation {
   """
@@ -5954,17 +7409,13 @@ type Validation {
   """
   source: ValidationSourceEnum
   """
-  The result.
+  The result. FIXED triggers a rescan; it is not a finding status.
   """
   result: ValidationResultEnum
   """
-  A reference to the evidence, for example system, report ID and date.
+  The evidence: a report reference or an unclassified attachment.
   """
-  evidenceReference: String
-  """
-  A link to an unclassified attachment.
-  """
-  attachmentUrl: String
+  evidence: ValidationEvidence
   """
   When tested.
   """
@@ -5976,13 +7427,35 @@ type Validation {
 }
 
 """
-New in 4.1. Validation evidence input.
+New in 4.1. Validation evidence: an attachment or a reference.
+"""
+type ValidationEvidence {
+  """
+  A reference to a report Tracker does not store (system, report ID and date). Used for Protected B reports and partner results (2.11).
+  """
+  reference: ReportReference
+  """
+  A link to an unclassified attachment.
+  """
+  attachmentUrl: String
+}
+
+"""
+New in 4.1. Validation evidence input. Give a reference or an unclassified attachment.
 """
 input ValidationEvidenceInput {
   """
-  A reference to the evidence, for example system, report ID and date.
+  The system that holds the report, for example an SSC scan platform.
   """
-  reference: String
+  system: String
+  """
+  The report ID.
+  """
+  reportId: String
+  """
+  The report date.
+  """
+  reportDate: Date
   """
   A link to an unclassified attachment.
   """
@@ -6001,6 +7474,124 @@ type FindingBulkResult {
   The changed findings.
   """
   findings: [Finding]
+}
+
+"""
+New in 1.3 (false positives, reachability overrides, compensating controls) and 4.3 (acceptances). One department change in the TBS review queue (C3). Until a gc:review holder approves it, the change shows as pending TBS review and the finding or domain still counts as before.
+"""
+type TbsReviewItem implements Node {
+  """
+  The ID of an object.
+  """
+  id: ID!
+  """
+  What kind of change it is.
+  """
+  itemType: TbsReviewItemTypeEnum!
+  """
+  The review state.
+  """
+  state: TbsReviewStateEnum!
+  """
+  The department that made the change.
+  """
+  organization: Organization
+  """
+  The domain concerned.
+  """
+  domain: Domain
+  """
+  The finding, for FALSE_POSITIVE and ACCEPTANCE items.
+  """
+  finding: Finding
+  """
+  Who made the change in the department.
+  """
+  submittedBy: SharedUser
+  """
+  When it entered the queue.
+  """
+  submittedAt: DateTime
+  """
+  The department's reason.
+  """
+  departmentReason: String
+  """
+  A summary of the change, for example "reachability PUBLIC to INTERNAL" or "compensating control: WAF".
+  """
+  proposedChange: String
+  """
+  The decision, once made.
+  """
+  review: TbsReview
+}
+
+"""
+New in 1.3. A relay connection of TBS review items.
+"""
+type TbsReviewItemConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  A list of edges.
+  """
+  edges: [TbsReviewItemEdge]
+  """
+  The total amount of items.
+  """
+  totalCount: Int
+}
+
+"""
+New in 1.3. An edge in a TBS review item connection.
+"""
+type TbsReviewItemEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: TbsReviewItem
+  """
+  A cursor for use in pagination.
+  """
+  cursor: String!
+}
+
+"""
+New in 1.3. Filters for the TBS review queue.
+"""
+input TbsReviewFilter {
+  """
+  Item types.
+  """
+  itemTypes: [TbsReviewItemTypeEnum!]
+  """
+  States. Default PENDING.
+  """
+  states: [TbsReviewStateEnum!]
+  """
+  Restrict to one organization.
+  """
+  orgId: ID
+  """
+  Submitted on or after this time.
+  """
+  submittedAfter: DateTime
+}
+
+"""
+New in 1.3. Result of decideTbsReviews.
+"""
+type TbsReviewResult {
+  """
+  Informs the user if the decisions were applied.
+  """
+  status: String
+  """
+  The decided items.
+  """
+  items: [TbsReviewItem]
 }
 
 # -----------------------------------------------------------------------------
@@ -6060,7 +7651,7 @@ type ApiTokenCreated {
 }
 
 """
-New in 4.4. A webhook. The webhook-dispatcher signs payloads with HMAC and retries. The secret is write-only and stored hashed.
+New in 4.4. A webhook. The webhook-dispatcher subscribes to findings.events.* and changes.*, signs payloads with HMAC and retries. Backfilled findings fire no events, and restricted types are left out unless the receiving system is approved for them. The secret is write-only and stored hashed.
 """
 type Webhook implements Node {
   """
@@ -6108,7 +7699,7 @@ type WebhookDelivery {
 }
 
 """
-New in 4.4. An ITSM connector set up by the department under a written arrangement (PGS 4.1.9).
+New in 4.4. A connector the department sets up and controls under a written arrangement (PGS 4.1.9): ServiceNow or Jira tickets, a STIX/TAXII feed, or a SIEM export. Ticket title, guidance, next steps and links come from the finding's guidance entry in the integration's language; evidence, first seen, due date and a link back come from the finding.
 """
 type Integration implements Node {
   """
@@ -6124,9 +7715,17 @@ type Integration implements Node {
   """
   name: String
   """
-  The ITSM base URL.
+  The ITSM base URL, TAXII collection or SIEM collector endpoint.
   """
   baseUrl: String
+  """
+  The language of ticket and event content (EN or FR).
+  """
+  language: LanguageEnums
+  """
+  Whether the receiving system is approved for restricted finding types (Classification). When false, restricted findings are left out. Read-only here. Open: who approves a receiving system.
+  """
+  restrictedApproved: Boolean
   """
   A reference to the stored credential. The credential is never returned.
   """
@@ -6171,42 +7770,12 @@ type HackerOneSyncStatus {
   awaitingReviewCount: Int
 }
 
-"""
-New in 2.13. Active scanning policy for an organization. Proposed guardrails and opt-out are open items.
-"""
-type ScanPolicy {
-  """
-  Whether active port scanning (2.13) is allowed. False is the opt-out.
-  """
-  portScanningEnabled: Boolean
-  """
-  Whether artifact probing (2.14) is allowed.
-  """
-  artifactProbingEnabled: Boolean
-  """
-  The ports scanned.
-  """
-  ports: [Int]
-  """
-  The published source IPs scans come from.
-  """
-  sourceIps: [IP]
-  """
-  Who last changed the policy.
-  """
-  updatedBy: SharedUser
-  """
-  When the policy last changed.
-  """
-  updatedAt: DateTime
-}
-
 # -----------------------------------------------------------------------------
 # Changes
 # -----------------------------------------------------------------------------
 
 """
-New in 2.5. A change event from the changes.* stream. Retention is set, for example 13 months.
+New in 2.5. A change event from the changes.* stream. Retention is 13 months (the exception to the 7-year rule).
 """
 type ChangeEvent implements Node {
   """
@@ -6518,7 +8087,7 @@ type SeverityCount {
 }
 
 """
-New in 5.1. Mean time to remediate at one severity, from firstSeen to resolvedAt.
+New in 5.1. Median time to remediate at one severity: the median, over findings resolved in the period, of the time from opening to resolution of the last open interval. False positives, backfilled and tag-retired findings are excluded.
 """
 type MttrBySeverity {
   """
@@ -6526,13 +8095,13 @@ type MttrBySeverity {
   """
   severity: SeverityEnum
   """
-  Mean hours to remediate.
+  Median hours to remediate.
   """
   hours: Float
 }
 
 """
-New in 5.1. Exposure, MTTR and SLA metrics. The two finding categories are always reported separately.
+New in 5.1. Exposure, MTTR and SLA metrics, computed daily by services/summaries. The two finding categories are always reported separately; every measure can be split by reachability. Counts only approved (confirmed, in-scope) domains and their derived assets.
 """
 type ExposureSummary {
   """
@@ -6544,7 +8113,7 @@ type ExposureSummary {
   """
   threatExposure: CategoryExposure
   """
-  Department exposure score (3.2).
+  Department exposure score (3.2). Open: the formula (B1, 3.2, 5.1).
   """
   exposureScore: Float
   """
@@ -6554,11 +8123,11 @@ type ExposureSummary {
 }
 
 """
-New in 5.1. Exposure metrics for one finding category.
+New in 5.1. Exposure metrics for one finding category, counting only approved (confirmed, in-scope) domains and their derived assets (B1 Rollups).
 """
 type CategoryExposure {
   """
-  Open findings by severity.
+  Open and in-progress findings by severity. Accepted findings are counted apart, in acceptedRiskCount. A TBS-reviewed false positive or acceptance does not count.
   """
   openBySeverity: [SeverityCount]
   """
@@ -6570,21 +8139,25 @@ type CategoryExposure {
   """
   mttrBySeverity: [MttrBySeverity]
   """
-  Percent of findings remediated within the department's own SLA policy.
+  SLA %: the share of findings resolved in the period that closed by their due date, against the department's own SLA policy.
   """
   slaCompliancePercentage: Float
   """
-  Percent within the GC-recommended baseline, shown alongside.
+  The same share against the GC-recommended baseline, shown alongside.
   """
   slaBaselineCompliancePercentage: Float
   """
-  Accepted-risk count (4.3).
+  Accepted findings, counted in their own column so accepted risk stays visible (4.3).
   """
   acceptedRiskCount: Int
   """
   Acceptances overdue for re-review (4.3).
   """
   overdueAcceptanceCount: Int
+  """
+  Dangling-record findings open more than 24 hours (2.16).
+  """
+  purgeOverdueCount: Int
 }
 
 """
@@ -6644,7 +8217,7 @@ type CoverageSummary {
 }
 
 """
-New in 1.5. GC-wide summary for one period. Wraps findChartSummaries and adds roadmap, coverage and exposure data.
+New in 1.5. GC-wide summary for one period. Wraps findChartSummaries and adds roadmap, coverage and exposure data. Compliance KPIs are computed from findings and count only approved (confirmed, in-scope) domains. Agents of Parliament are included and labelled.
 """
 type GcSummary {
   """
@@ -6652,11 +8225,11 @@ type GcSummary {
   """
   date: Date
   """
-  Percent of domains fully web-compliant.
+  Percent of domains fully web-compliant (at HARDEN).
   """
   webCompliantPercentage: Float
   """
-  Percent of domains fully email-compliant.
+  Percent of domains fully email-compliant (at MAINTAIN).
   """
   emailCompliantPercentage: Float
   """
@@ -6688,6 +8261,10 @@ type GcSummary {
   """
   certificatesExpiring30Days: Int
   """
+  Certificates from untrusted CAs (2.25).
+  """
+  untrustedCertificateCount: Int
+  """
   New assets in the last 30 days (2.5).
   """
   newAssets30Days: Int
@@ -6698,7 +8275,7 @@ type GcSummary {
 }
 
 """
-New in 1.5; extended in 5.1 and 5.2. One department's scorecard row.
+New in 1.5; extended in 5.1 and 5.2. One department's scorecard row, from the precomputed rollup. Counts only approved (confirmed, in-scope) domains. Agents of Parliament are included and labelled (organization.isAgentOfParliament).
 """
 type OrgScorecard {
   """
@@ -6710,11 +8287,11 @@ type OrgScorecard {
   """
   date: Date
   """
-  Percent of domains fully web-compliant.
+  Percent of domains fully web-compliant (at HARDEN).
   """
   webCompliantPercentage: Float
   """
-  Percent of domains fully email-compliant.
+  Percent of domains fully email-compliant (at MAINTAIN).
   """
   emailCompliantPercentage: Float
   """
@@ -6750,21 +8327,13 @@ type OrgScorecard {
   """
   tagCounts: [TagCount]
   """
-  Live lookalikes with MX (2.7).
+  New in 5.1. Per-department finding counts named under "FE Exec" in the work items, as a column group.
   """
-  liveLookalikesWithMxCount: Int
+  findingCounts: ScorecardFindingCounts
   """
-  Non-sanctioned public repositories (2.12).
+  New in 5.1. Finding counts by type, split by category.
   """
-  nonSanctionedRepositoryCount: Int
-  """
-  Exposed artifacts (2.14).
-  """
-  exposedArtifactCount: Int
-  """
-  Leaked-credential and secret findings, aggregate count only (2.9).
-  """
-  leakedCredentialCount: Int
+  findingCountsByType: [FindingTypeCount]
   """
   Whether the organization participates in CVD (4.5).
   """
@@ -6773,10 +8342,82 @@ type OrgScorecard {
   Percent of web domains with security.txt (4.5).
   """
   securityTxtCoveragePercentage: Float
+}
+
+"""
+New in 5.1. Per-department finding counts by type, from the 5.1 rollup. Restricted types are aggregate counts; gc:read sees full detail through the findings themselves, audit-logged.
+"""
+type ScorecardFindingCounts {
+  """
+  Deprecated GC technology in use (0.15, atr1).
+  """
+  deprecatedTechnology: Int
+  """
+  Live lookalikes with MX (2.7, dns3).
+  """
+  liveLookalikesWithMx: Int
+  """
+  Dangling records open more than 24 hours (2.16).
+  """
+  danglingPurgeOverdue: Int
+  """
+  High-availability services without approved protection (2.22, web3 and web4).
+  """
+  highAvailabilityUnprotected: Int
+  """
+  Exposed printers (2.23, prn1).
+  """
+  exposedPrinters: Int
+  """
+  Remote-access portals with open KEV-listed flaws (2.24, ra2).
+  """
+  remoteAccessPortalsWithKev: Int
+  """
+  Certificates from untrusted CAs (2.25).
+  """
+  untrustedCertificates: Int
+  """
+  Accepted risk (4.3).
+  """
+  acceptedRisk: Int
+  """
+  Acceptances overdue for re-review (4.3).
+  """
+  acceptancesOverdueForReview: Int
   """
   HackerOne findings (4.5).
   """
-  hackerOneFindingCount: Int
+  hackerOne: Int
+  """
+  Leaked-credential and exposed-secret findings (2.9).
+  """
+  leakedCredentialsAndSecrets: Int
+  """
+  Non-sanctioned public repositories (2.12).
+  """
+  nonSanctionedRepositories: Int
+}
+
+"""
+New in 5.1. Finding counts for one type.
+"""
+type FindingTypeCount {
+  """
+  The finding type.
+  """
+  type: FindingTypeEnum
+  """
+  The category.
+  """
+  category: FindingCategoryEnum
+  """
+  Open and in-progress findings.
+  """
+  open: Int
+  """
+  Accepted findings.
+  """
+  accepted: Int
 }
 
 """
@@ -6894,7 +8535,7 @@ type GeneratedReport implements Node {
 }
 
 """
-New in 5.4. A saved filter for a table. A view marked as a campaign is a scoping target defined by asset state, criticality and tags.
+New in 0.8 (built-in presets) and 5.4 (user-saved and shared views). A saved filter for a table. Built-in presets are the URL-encoded views named in work items, for example "Critical + KEV", "DNS hygiene", "Deprecated technology" or "Remote-access portals". A view marked as a campaign (5.4) is a scoping target defined by asset state, criticality and tags.
 """
 type SavedView implements Node {
   """
@@ -6906,7 +8547,11 @@ type SavedView implements Node {
   """
   name: String
   """
-  The owner.
+  New in 0.8. True for a built-in preset. Presets are read-only and have no owner.
+  """
+  builtIn: Boolean
+  """
+  The owner. Null for built-in presets.
   """
   owner: SharedUser
   """
@@ -7074,7 +8719,7 @@ type SharedUser implements Node {
 }
 
 """
-Existing; changed in 0.8, 1.3 and 4.2. The signed-in user. Only CTEM-relevant fields are shown.
+Existing; changed in 0.8, 1.3, 4.2 and 5.2. The signed-in user. Only CTEM-relevant fields are shown.
 """
 type PersonalUser implements Node {
   """
@@ -7101,6 +8746,10 @@ type PersonalUser implements Node {
   New in 1.3. Whether the user holds gc:read.
   """
   isGcViewer: Boolean
+  """
+  New in 1.3. Whether the user holds gc:review (TBS compliance reviewer), granted by super admins.
+  """
+  isGcReviewer: Boolean
   """
   Existing (isUserSuperAdmin query); exposed here in 0.8. Whether the user is a super admin.
   """
@@ -7135,6 +8784,10 @@ type OrgRole {
   Whether the user holds delegated risk authority there (4.3).
   """
   riskAuthority: Boolean
+  """
+  New in 5.2. Whether the user has department exec mode in this organization (/o/:org/exec).
+  """
+  execAccess: Boolean
 }
 
 """
@@ -7145,6 +8798,10 @@ type UserPreferences {
   The colour mode.
   """
   colorMode: ColorModeEnum
+  """
+  New in 0.8. Tabbed or scroller view for data pages.
+  """
+  viewMode: ViewModeEnum
   """
   Notification preferences (4.2).
   """
@@ -7192,7 +8849,7 @@ type EmailUpdateOptions {
 }
 
 """
-Existing; changed in 4.3. A user's affiliation with an organization.
+Existing; changed in 4.3 and 5.2. A user's affiliation with an organization.
 """
 type Affiliation implements Node {
   """
@@ -7204,9 +8861,17 @@ type Affiliation implements Node {
   """
   permission: RoleEnums
   """
-  New in 4.3. Whether the user holds delegated risk-acceptance authority, set by the org owner.
+  New in 4.3. Whether the user holds delegated risk-acceptance authority, granted by an org owner or admin. Nobody can grant it to themselves.
   """
   riskAuthority: Boolean
+  """
+  New in 4.3. Who granted riskAuthority. Audit-logged.
+  """
+  riskAuthorityGrantedBy: SharedUser
+  """
+  New in 5.2. Department exec mode for department CIOs and DGs. Open: who grants the flag.
+  """
+  execAccess: Boolean
   """
   Existing. The affiliated user.
   """
@@ -7808,7 +9473,7 @@ type Query {
   ): Node
 
   """
-  Existing; changed in 0.8, 1.3 and 4.2. The signed-in user, with roles per organization and preferences. Permission: signed in.
+  Existing; changed in 0.8, 1.3, 4.2 and 5.2. The signed-in user, with roles per organization (including riskAuthority and execAccess), gc:read and gc:review, and preferences. Permission: signed in.
   """
   findMe: PersonalUser
 
@@ -7944,7 +9609,7 @@ type Query {
   ): [ChartSummary]
 
   """
-  New in 1.1. Findings across every organization. Permission: super_admin. Operators use Organization.findings and Domain.findings.
+  New in 1.1. Findings across every organization. Permission: super_admin. Operators and gc:read users read findings through Organization.findings and Domain.findings; views of restricted findings are audit-logged.
   """
   findings(
     """
@@ -7974,7 +9639,7 @@ type Query {
   ): FindingConnection
 
   """
-  New in 4.2. Findings assigned to the current user, ranked by risk score by default. Permission: org:read.
+  New in 4.2. Findings assigned to the current user in any of their organizations, ranked by risk score by default. Permission: org:read; restricted types need org:sensitive.
   """
   myQueue(
     """
@@ -8217,7 +9882,7 @@ type Query {
   ): [TagRule]
 
   """
-  New in 1.5. GC-wide summary for a period; wraps findChartSummaries. Permission: gc:read.
+  New in 1.5; extended in 2.4, 2.25 and 5.1. GC-wide summary for a period; wraps findChartSummaries. Agents of Parliament are included and labelled (PSD 6.4.3). Permission: gc:read.
   """
   gcSummary(
     """
@@ -8236,14 +9901,10 @@ type Query {
     Restrict to domains with this reachability (public-only KPIs).
     """
     reachability: ReachabilityEnum
-    """
-    Exclude Agents of Parliament. Default true.
-    """
-    excludeAgentsOfParliament: Boolean = true
   ): GcSummary
 
   """
-  New in 1.5; extended in 5.1 and 5.2. One scorecard row per department, for ranking and heatmaps. Permission: gc:read.
+  New in 1.5; extended in 5.1 and 5.2. One scorecard row per department, for ranking and heatmaps, with per-department finding counts by type (5.1). Agents of Parliament are included and labelled. Permission: gc:read.
   """
   gcScorecards(
     """
@@ -8270,10 +9931,6 @@ type Query {
     The year, with a monthly period.
     """
     year: Year
-    """
-    Exclude Agents of Parliament. Default true.
-    """
-    excludeAgentsOfParliament: Boolean = true
     """
     Returns the items in the list that come after the specified cursor.
     """
@@ -8307,7 +9964,7 @@ type Query {
   ): [Chokepoint]
 
   """
-  New in 5.4. The current user's saved views, plus views shared in the scope. Permission: signed in.
+  New in 0.8 (built-in presets, read-only); extended in 5.4 (the current user's saved views, plus views shared in the scope). Permission: signed in.
   """
   savedViews(
     """
@@ -8465,6 +10122,31 @@ type Query {
     """
     category: FindingCategoryEnum
   ): [DetectorFalsePositiveCount]
+  """
+  New in 1.3 and 4.3. The TBS review queue (C3): department false positives and acceptances on gc-compliance findings, reachability overrides and compensating controls awaiting review. Permission: gc:review; super_admin.
+  """
+  tbsReviewQueue(
+    """
+    Filters for review items. Default: PENDING items of every type.
+    """
+    filters: TbsReviewFilter
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): TbsReviewItemConnection
 }
 
 # -----------------------------------------------------------------------------
@@ -8472,6 +10154,8 @@ type Query {
 # -----------------------------------------------------------------------------
 # Removed in 0.11: ignoreCve and unignoreCve (EASM-only CVE data). Not replaced
 # by acceptance (4.3).
+# Also removed: the scan policy and due-date mutations listed under
+# "Removed elements" in the header.
 # Changed in 0.10: createOrganization and updateOrganization no longer accept
 # the retired organization grouping fields.
 # Every other existing mutation keeps its current shape and is not repeated.
@@ -8500,7 +10184,7 @@ type Mutation {
     input: RequestDiscoveryInput!
   ): RequestDiscoveryPayload
   """
-  Existing; changed in 1.2 and 1.10. Bulk-edits the claims that match the filters. Audit-logged. Permission: org:admin.
+  Existing; changed in 1.2 and 1.10. Bulk-edits the claims and domain fields that match the filters. A reachability override that takes a domain out of public KPIs, and a compensating control, show as pending TBS review until a gc:review holder approves them (1.3). Audit-logged. Permission: org:admin.
   """
   updateDomainsByFilters(
     """
@@ -8509,7 +10193,7 @@ type Mutation {
     input: UpdateDomainsByFiltersInput!
   ): UpdateDomainsByFiltersPayload
   """
-  Existing; changed in 1.2 and 1.10. Bulk-edits the listed claims. Audit-logged. Permission: org:admin.
+  Existing; changed in 1.2 and 1.10. Bulk-edits the listed claims and domain fields. Reachability overrides and compensating controls wait for TBS review as in updateDomainsByFilters. Audit-logged. Permission: org:admin.
   """
   updateDomainsByDomainIds(
     """
@@ -8518,7 +10202,7 @@ type Mutation {
     input: UpdateDomainsByDomainIdsInput!
   ): UpdateDomainsByDomainIdsPayload
   """
-  New in 2.1. Approves, rejects or marks as dependency the listed candidate claims. Stores reviewer, reason and time. Permission: org:admin.
+  New in 2.1; extended in 2.3. Decides on candidate domain claims and domainless IP candidates: APPROVE gives CONFIRMED + IN_SCOPE + SELF, REJECT gives REJECTED, DEPENDENCY gives CONFIRMED + IN_SCOPE + THIRD_PARTY. An approved IP gets an orgClaimsAsset edge. Stores reviewer, reason and time. Permission: org:admin.
   """
   reviewCandidates(
     """
@@ -8535,9 +10219,18 @@ type Mutation {
     """
     input: ReferToCccsInput!
   ): ReferToCccsPayload
+  """
+  New in 2.21. Sets or clears the organization's primary email domain, used to check the bilingual alias (email1, email2). Audit-logged. Assumption: the plan names the field, not the mutation; it could instead extend updateOrganization. Permission: org:admin.
+  """
+  setPrimaryEmailDomain(
+    """
+    The mutation input.
+    """
+    input: SetPrimaryEmailDomainInput!
+  ): SetPrimaryEmailDomainPayload
   # Findings and workflow
   """
-  New in 1.1. Sets findings to open, in progress or false positive. Audit-logged. FALSE_POSITIVE on gc-compliance findings needs org:admin and publishes findings.events.false_positive for detector-owner review. Permission: org:read (not gc:read).
+  New in 1.1. Sets findings to in progress or false positive. Audit-logged. FALSE_POSITIVE on gc-compliance findings needs org:admin and changes the department's compliance numbers only after TBS review (1.3); every false positive publishes findings.events.false_positive with detector, evidence and domain for detector-owner review. Permission: org:read (not gc:read).
   """
   updateFindingStatus(
     """
@@ -8546,7 +10239,7 @@ type Mutation {
     input: UpdateFindingStatusInput!
   ): UpdateFindingStatusPayload
   """
-  New in 4.2. Assigns findings. Publishes findings.events.assigned. Permission: org:admin.
+  New in 4.2. Assigns findings in one organization's overlay. Publishes findings.events.assigned. Permission: org:admin.
   """
   assignFindings(
     """
@@ -8555,14 +10248,14 @@ type Mutation {
     input: AssignFindingsInput!
   ): AssignFindingsPayload
   """
-  New in 4.2. Sets the due date of findings, overriding the SLA policy. Permission: org:admin.
+  New in 4.2. Overrides the system due date of findings in one organization's overlay, with a reason, or clears the override to return to the SLA policy date. Audit-logged. Permission: org:admin.
   """
-  setDueDate(
+  overrideDueDate(
     """
     The mutation input.
     """
-    input: SetDueDateInput!
-  ): SetDueDatePayload
+    input: OverrideDueDateInput!
+  ): OverrideDueDatePayload
   """
   New in 4.2. Adds a comment to a finding. Permission: org:read (not gc:read).
   """
@@ -8582,7 +10275,7 @@ type Mutation {
     input: UpdateSlaPolicyInput!
   ): UpdateSlaPolicyPayload
   """
-  New in 4.3. Requests a risk acceptance. Permission: org:read (not gc:read); super_admin to confirm.
+  New in 4.3. Requests a risk acceptance in one organization's overlay. Permission: org:read (not gc:read).
   """
   requestAcceptance(
     """
@@ -8591,7 +10284,7 @@ type Mutation {
     input: RequestAcceptanceInput!
   ): RequestAcceptancePayload
   """
-  New in 4.3. Decides on acceptance requests. Publishes findings.events.accepted on approval. Permission: riskAuthority in the finding's organization; never the requester, gc_viewer or super_admin.
+  New in 4.3. Decides on acceptance requests. The acceptance runs from approval, expires at most 12 months later and gets a reviewAt. On gc-compliance findings it changes compliance numbers only after TBS review (1.3). Publishes findings.events.accepted on approval. Permission: riskAuthority in the finding's organization; never the requester, gc_viewer or super_admin.
   """
   approveAcceptance(
     """
@@ -8618,7 +10311,7 @@ type Mutation {
     input: RequestValidationInput!
   ): RequestValidationPayload
   """
-  New in 4.4. Opens ITSM tickets for findings (Open ticket bulk action) and stores them in externalRefs. Assumption: the plan names the FE action, not the mutation. Permission: org:read (not gc:read).
+  New in 4.4. Opens ITSM tickets for findings (Open ticket bulk action) and stores them in externalRefs.itsm. Title, guidance, next steps and links come from the guidance entry in the integration's language. Restricted types are refused unless the integration is approved for them. Assumption: the plan names the FE action, not the mutation. Permission: org:read (not gc:read).
   """
   createTickets(
     """
@@ -8701,7 +10394,7 @@ type Mutation {
   ): RemoveTagRulePayload
   # Roles
   """
-  New in 4.3. Records who holds delegated risk-acceptance authority in an organization. Audit-logged. Assumption: the plan says the org owner sets the flag but names no mutation. Permission: org owner.
+  New in 4.3. Grants or removes delegated risk-acceptance authority on an affiliation. Audit-logged. Assumption: the plan says an owner or admin grants the flag but names no mutation. Permission: org owner or org:admin in that organization; never on the caller's own affiliation.
   """
   setRiskAuthority(
     """
@@ -8727,7 +10420,34 @@ type Mutation {
     """
     input: RevokeGcViewerInput!
   ): RevokeGcViewerPayload
-  # Integrations and scan policy
+  """
+  New in 1.3. Grants gc:review (TBS compliance reviewer) to a gc_viewer user. Audit-logged. Permission: super_admin.
+  """
+  grantGcReviewer(
+    """
+    The mutation input.
+    """
+    input: GrantGcReviewerInput!
+  ): GrantGcReviewerPayload
+  """
+  New in 1.3. Revokes gc:review. Audit-logged. Permission: super_admin.
+  """
+  revokeGcReviewer(
+    """
+    The mutation input.
+    """
+    input: RevokeGcReviewerInput!
+  ): RevokeGcReviewerPayload
+  """
+  New in 5.2. Grants or removes department exec mode on an affiliation, for department CIOs and DGs. Audit-logged. Open: who grants the flag; proposed org owner or org:admin. Permission: org:admin (proposed).
+  """
+  setExecAccess(
+    """
+    The mutation input.
+    """
+    input: SetExecAccessInput!
+  ): SetExecAccessPayload
+  # Integrations
   """
   New in 4.4. Creates an API token; the secret is returned once. Audit-logged. Permission: org:admin.
   """
@@ -8809,15 +10529,6 @@ type Mutation {
     """
     input: RemoveIntegrationInput!
   ): RemoveIntegrationPayload
-  """
-  New in 2.13. Changes active scanning settings and opt-out. Audit-logged. Permission: org:admin.
-  """
-  updateScanPolicy(
-    """
-    The mutation input.
-    """
-    input: UpdateScanPolicyInput!
-  ): UpdateScanPolicyPayload
   # Changes and preferences
   """
   New in 2.5. Stores a per-user change subscription (watch). Give orgId or domainId. Permission: org:read on the target.
@@ -8848,7 +10559,7 @@ type Mutation {
   ): UpdateUserPreferencesPayload
   # Reports, saved views and dashboards
   """
-  New in 5.3. Renders a PDF or CSV pack and returns a download URL. Audit-logged. Permission: gc:read for BRIEFING; org:read on the organization for RCP_EVIDENCE and ORG.
+  New in 5.3. Renders a PDF or CSV pack and returns a download URL. Restricted finding types are left out of exports (Classification). Audit-logged. Permission: gc:read for BRIEFING; org:read on the organization for RCP_EVIDENCE and ORG.
   """
   generateReport(
     """
@@ -9037,6 +10748,16 @@ type Mutation {
     """
     input: RetireUntrustedCaInput!
   ): RetireUntrustedCaPayload
+  # TBS review
+  """
+  New in 1.3 and 4.3. Approves or rejects items in the TBS review queue: department false positives and acceptances on gc-compliance findings, reachability overrides and compensating controls. Approval lets the change affect compliance and exposure numbers; rejection leaves them unchanged and notifies the department. Audit-logged. Permission: gc:review.
+  """
+  decideTbsReviews(
+    """
+    The mutation input.
+    """
+    input: DecideTbsReviewsInput!
+  ): DecideTbsReviewsPayload
 }
 
 """
@@ -9110,7 +10831,7 @@ input DomainBulkChangesInput {
   """
   dataClassification: String
   """
-  Reachability override (domain field). Needs reachabilityReason.
+  Reachability override (domain field). Needs reachabilityReason. An override that takes the domain out of public KPIs counts only after TBS review (1.3).
   """
   reachabilityOverride: ReachabilityEnum
   """
@@ -9122,7 +10843,7 @@ input DomainBulkChangesInput {
   """
   clearReachabilityOverride: Boolean
   """
-  Compensating control kind, for example WAF or CDN (domain field).
+  Compensating control kind, for example WAF or CDN (domain field). Used by the risk score only after TBS review (1.3).
   """
   compensatingControlKind: String
   """
@@ -9155,6 +10876,11 @@ union ReviewCandidatesUnion = DomainError | CandidateReviewResult
 New in 2.7. The referral, or an error.
 """
 union ReferToCccsUnion = DomainError | CccsReferral
+
+"""
+New in 2.21. The organization, or an error.
+"""
+union SetPrimaryEmailDomainUnion = OrganizationError | Organization
 
 """
 New in 1.1. The changed findings, or an error.
@@ -9212,6 +10938,11 @@ New in 4.3. The affiliation, or an error.
 union SetRiskAuthorityUnion = AffiliationError | Affiliation
 
 """
+New in 5.2. The affiliation, or an error.
+"""
+union SetExecAccessUnion = AffiliationError | Affiliation
+
+"""
 New in 1.3. A status, or an error.
 """
 union GcViewerUnion = AffiliationError | StatusResult
@@ -9240,11 +10971,6 @@ union TestWebhookUnion = IntegrationError | WebhookDelivery
 New in 4.4. The integration, or an error.
 """
 union IntegrationUnion = IntegrationError | Integration
-
-"""
-New in 2.13. The policy, or an error.
-"""
-union ScanPolicyUnion = IntegrationError | ScanPolicy
 
 """
 New in 2.5. The subscription, or an error.
@@ -9310,6 +11036,11 @@ union SourceAgreementUnion = PlatformError | SourceAgreement
 New in 2.25. The untrusted-CA list entry, or an error.
 """
 union UntrustedCaUnion = PlatformError | UntrustedCa
+
+"""
+New in 1.3. The decided items, or an error.
+"""
+union TbsReviewUnion = TbsReviewError | TbsReviewResult
 
 # Inputs and payloads: domains, claims and scans
 
@@ -9466,9 +11197,13 @@ Input for reviewCandidates.
 """
 input ReviewCandidatesInput {
   """
-  Global IDs of the candidate claims.
+  Global IDs of candidate domain claims (2.1).
   """
-  claimIds: [ID!]!
+  claimIds: [ID!]
+  """
+  New in 2.3. Global IDs of domainless IP candidates (AssetClaim). Give claimIds, assetClaimIds or both.
+  """
+  assetClaimIds: [ID!]
   """
   The decision.
   """
@@ -9533,6 +11268,38 @@ type ReferToCccsPayload {
   clientMutationId: String
 }
 
+"""
+Input for setPrimaryEmailDomain.
+"""
+input SetPrimaryEmailDomainInput {
+  """
+  The organization's global ID.
+  """
+  orgId: ID!
+  """
+  The primary email domain. Null clears it.
+  """
+  domain: DomainScalar
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for setPrimaryEmailDomain.
+"""
+type SetPrimaryEmailDomainPayload {
+  """
+  `SetPrimaryEmailDomainUnion`: the success type or an error.
+  """
+  result: SetPrimaryEmailDomainUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
 # Inputs and payloads: findings and workflow
 
 """
@@ -9580,6 +11347,10 @@ input AssignFindingsInput {
   """
   findingIds: [ID!]!
   """
+  The organization whose overlay is changed.
+  """
+  orgId: ID!
+  """
   The assignee's global ID. Null unassigns.
   """
   assigneeId: ID
@@ -9604,17 +11375,25 @@ type AssignFindingsPayload {
 }
 
 """
-Input for setDueDate.
+Input for overrideDueDate.
 """
-input SetDueDateInput {
+input OverrideDueDateInput {
   """
   Global IDs of the findings.
   """
   findingIds: [ID!]!
   """
-  The due date. Null restores the SLA policy date.
+  The organization whose overlay is changed.
+  """
+  orgId: ID!
+  """
+  The overriding due date. Null clears the override and restores the system date from the SLA policy (or the earlier KEV date).
   """
   dueDate: DateTime
+  """
+  The reason. Required when dueDate is set.
+  """
+  reason: String
   """
   Relay client mutation ID, echoed in the payload.
   """
@@ -9622,9 +11401,9 @@ input SetDueDateInput {
 }
 
 """
-Payload for setDueDate.
+Payload for overrideDueDate.
 """
-type SetDueDatePayload {
+type OverrideDueDatePayload {
   """
   `FindingBulkUnion`: the success type or an error.
   """
@@ -9708,6 +11487,10 @@ input RequestAcceptanceInput {
   """
   findingIds: [ID!]!
   """
+  The organization whose overlay gets the acceptance.
+  """
+  orgId: ID!
+  """
   The reason.
   """
   reason: String!
@@ -9716,9 +11499,9 @@ input RequestAcceptanceInput {
   """
   compensatingControls: String
   """
-  Requested expiry, at most 12 months out.
+  Requested duration in months, 1 to 12. The acceptance runs from approval, so expiresAt is approvedAt plus this duration.
   """
-  expiresAt: DateTime!
+  durationMonths: Int!
   """
   Relay client mutation ID, echoed in the payload.
   """
@@ -9748,6 +11531,10 @@ input ApproveAcceptanceInput {
   """
   findingIds: [ID!]!
   """
+  The organization whose overlay holds the request.
+  """
+  orgId: ID!
+  """
   Approve, or decline (proposed).
   """
   decision: AcceptanceDecisionEnum!
@@ -9755,6 +11542,10 @@ input ApproveAcceptanceInput {
   The authority under which the approver acts.
   """
   approverAuthority: String!
+  """
+  When the acceptance is due for re-review. Defaults to 30 days before expiry (proposed).
+  """
+  reviewAt: DateTime
   """
   Proposed: the reason for a decline.
   """
@@ -9796,7 +11587,7 @@ input RecordValidationInput {
   """
   result: ValidationResultEnum!
   """
-  The evidence reference or unclassified attachment.
+  The evidence: a report reference (system, report ID, date) or an unclassified attachment.
   """
   evidence: ValidationEvidenceInput!
   """
@@ -10220,7 +12011,7 @@ Input for setRiskAuthority.
 """
 input SetRiskAuthorityInput {
   """
-  Global ID of the affiliation.
+  Global ID of the affiliation. Must not be the caller's own.
   """
   affiliationId: ID!
   """
@@ -10303,7 +12094,95 @@ type RevokeGcViewerPayload {
   clientMutationId: String
 }
 
-# Inputs and payloads: integrations and scan policy
+"""
+Input for grantGcReviewer.
+"""
+input GrantGcReviewerInput {
+  """
+  Global ID of the user. The user must hold gc:read.
+  """
+  userId: ID!
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for grantGcReviewer.
+"""
+type GrantGcReviewerPayload {
+  """
+  `GcViewerUnion`: the success type or an error.
+  """
+  result: GcViewerUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Input for revokeGcReviewer.
+"""
+input RevokeGcReviewerInput {
+  """
+  Global ID of the user.
+  """
+  userId: ID!
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for revokeGcReviewer.
+"""
+type RevokeGcReviewerPayload {
+  """
+  `GcViewerUnion`: the success type or an error.
+  """
+  result: GcViewerUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Input for setExecAccess.
+"""
+input SetExecAccessInput {
+  """
+  Global ID of the affiliation.
+  """
+  affiliationId: ID!
+  """
+  Whether the user has department exec mode.
+  """
+  execAccess: Boolean!
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for setExecAccess.
+"""
+type SetExecAccessPayload {
+  """
+  `SetExecAccessUnion`: the success type or an error.
+  """
+  result: SetExecAccessUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+# Inputs and payloads: integrations
 
 """
 Input for createApiToken.
@@ -10530,9 +12409,13 @@ input CreateIntegrationInput {
   """
   name: String!
   """
-  The ITSM base URL.
+  The ITSM base URL, TAXII collection or SIEM collector endpoint.
   """
   baseUrl: String!
+  """
+  New in 4.4. The language of ticket and event content (EN or FR).
+  """
+  language: LanguageEnums!
   """
   A reference to the stored credential.
   """
@@ -10574,9 +12457,13 @@ input UpdateIntegrationInput {
   """
   name: String
   """
-  The ITSM base URL.
+  The ITSM base URL, TAXII collection or SIEM collector endpoint.
   """
   baseUrl: String
+  """
+  New in 4.4. The language of ticket and event content.
+  """
+  language: LanguageEnums
   """
   A reference to the stored credential.
   """
@@ -10631,42 +12518,6 @@ type RemoveIntegrationPayload {
   `IntegrationStatusUnion`: the success type or an error.
   """
   result: IntegrationStatusUnion
-  """
-  Relay client mutation ID, echoed in the payload.
-  """
-  clientMutationId: String
-}
-
-"""
-Input for updateScanPolicy.
-"""
-input UpdateScanPolicyInput {
-  """
-  The organization's global ID.
-  """
-  orgId: ID!
-  """
-  Allow active port scanning (2.13).
-  """
-  portScanningEnabled: Boolean
-  """
-  Allow artifact probing (2.14).
-  """
-  artifactProbingEnabled: Boolean
-  """
-  Relay client mutation ID, echoed in the payload.
-  """
-  clientMutationId: String
-}
-
-"""
-Payload for updateScanPolicy.
-"""
-type UpdateScanPolicyPayload {
-  """
-  `ScanPolicyUnion`: the success type or an error.
-  """
-  result: ScanPolicyUnion
   """
   Relay client mutation ID, echoed in the payload.
   """
@@ -10747,6 +12598,10 @@ input UpdateUserPreferencesInput {
   The colour mode.
   """
   colorMode: ColorModeEnum
+  """
+  New in 0.8. Tabbed or scroller view.
+  """
+  viewMode: ViewModeEnum
   """
   Email on a new critical finding (4.2).
   """
@@ -11639,6 +13494,44 @@ type RetireUntrustedCaPayload {
   `UntrustedCaUnion`: the success type or an error.
   """
   result: UntrustedCaUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+# Inputs and payloads: TBS review
+
+"""
+Input for decideTbsReviews.
+"""
+input DecideTbsReviewsInput {
+  """
+  Global IDs of the TBS review items.
+  """
+  itemIds: [ID!]!
+  """
+  The decision.
+  """
+  decision: TbsReviewDecisionEnum!
+  """
+  The reason, shown to the department. Required for REJECT.
+  """
+  reason: String
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for decideTbsReviews.
+"""
+type DecideTbsReviewsPayload {
+  """
+  `TbsReviewUnion`: the success type or an error.
+  """
+  result: TbsReviewUnion
   """
   Relay client mutation ID, echoed in the payload.
   """

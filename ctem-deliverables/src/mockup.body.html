@@ -58,6 +58,9 @@ a.rowlink:hover { text-decoration: underline; }
 .pre-wrap { white-space: pre-wrap; }
 .kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 18px; font-size: 13px; }
 .kv-grid div span { display: block; color: var(--fg-muted); font-size: 12px; }
+.badge-restricted { display: inline-flex; align-items: center; gap: 3px; border-color: var(--warn); color: var(--warn); }
+.badge-restricted svg { width: 10px; height: 10px; }
+th.colgroup { text-align: left; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; border-bottom: 2px solid var(--border-strong); }
 @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -169,6 +172,7 @@ button.user:hover { background: var(--bg-hover); }
   <symbol id="i-cog" viewBox="0 0 10 10"><circle cx="5" cy="5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 .8v1.4M5 7.8v1.4M.8 5h1.4M7.8 5h1.4M2 2l1 1M7 7l1 1M2 8l1-1M7 3l1-1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></symbol>
   <symbol id="i-tabs" viewBox="0 0 16 16"><path d="M1.8 5.2h4.2V3h4.4l.8 2.2h3.2v7.8H1.8z M1.8 5.2h12.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
   <symbol id="i-scroll" viewBox="0 0 16 16"><rect x="2.5" y="1.8" width="11" height="3.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="6.6" width="11" height="3.6" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 12.5h11M2.5 14.3h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.3 7V5a2.7 2.7 0 015.4 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
   <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.2 1.2M11.4 11.4l1.2 1.2M3.4 12.6l1.2-1.2M11.4 4.6l1.2-1.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -186,7 +190,7 @@ button.user:hover { background: var(--bg-hover); }
     </a>
     <div class="phase"><span class="phase-tag">PREVIEW</span><span class="phase-text">This is a new service, we are constantly improving.</span></div>
     <div class="gcbar-right">
-      <span class="sample-flag" title="Every number, hostname and finding on this page is invented for the mockup">Mockup v2 · illustrative data</span>
+      <span class="sample-flag" title="Every number, hostname and finding on this page is invented for the mockup">Mockup v2 · plan update 15 Dec 2026 · illustrative data</span>
       <button class="btn btn-white btn-sm" type="button" id="locale">Français</button>
       <button class="btn btn-white btn-sm" type="button" data-toast="Signed out (mockup).">Sign Out</button>
     </div>
@@ -236,13 +240,15 @@ button.user:hover { background: var(--bg-hover); }
       <div class="nav-head">Operator <span class="scope-note" id="op-scope-note">Health Canada</span></div>
       <a class="nav-link" href="#op-overview"><svg><use href="#i-home"/></svg>Overview</a>
       <a class="nav-link" href="#op-exposures"><svg><use href="#i-target"/></svg>Exposures<span class="count">48</span></a>
-      <a class="nav-link" href="#op-compliance"><svg><use href="#i-shield"/></svg>Compliance</a>
-      <a class="nav-link" href="#op-assets" data-also="op-asset"><svg><use href="#i-box"/></svg>Assets<span class="count" title="Candidates to review">12</span></a>
+      <a class="nav-link" href="#op-assets" data-also="op-asset op-ip"><svg><use href="#i-box"/></svg>Assets<span class="count" title="Candidates to review">12</span></a>
       <a class="nav-link" href="#op-components"><svg><use href="#i-cpu"/></svg>Components</a>
+      <a class="nav-link" href="#op-compliance"><svg><use href="#i-shield"/></svg>Compliance</a>
       <a class="nav-link" href="#op-dmarc"><svg><use href="#i-mail"/></svg>Email / DMARC</a>
+      <a class="nav-link" href="#op-advisories"><svg><use href="#i-warn"/></svg>Advisories</a>
       <a class="nav-link" href="#op-changes"><svg><use href="#i-delta"/></svg>Changes</a>
       <a class="nav-link" href="#op-validation"><svg><use href="#i-flask"/></svg>Validation</a>
       <a class="nav-link" href="#op-reports"><svg><use href="#i-doc"/></svg>Reports</a>
+      <a class="nav-link orgadmin-only gc-hide" href="#op-exec" title="Department exec mode: needs an exec flag on the affiliation (5.2)"><svg><use href="#i-grid"/></svg>Exec mode</a>
       <a class="nav-link orgadmin-only gc-hide" href="#op-settings"><svg><use href="#i-gear"/></svg>Org settings</a>
     </div>
     <div class="nav-group gc-group gc-only">
@@ -252,13 +258,15 @@ button.user:hover { background: var(--bg-hover); }
       <a class="nav-link" href="#gc-policy"><svg><use href="#i-shield"/></svg>Policy compliance</a>
       <a class="nav-link" href="#gc-advisories"><svg><use href="#i-warn"/></svg>Advisories &amp; patches</a>
       <a class="nav-link" href="#gc-reports"><svg><use href="#i-doc"/></svg>Reports</a>
+      <a class="nav-link gc-review-only" href="#admin-review" hidden title="For gc_viewer users with gc:review (C3)"><svg><use href="#i-check"/></svg>TBS review queue</a>
     </div>
     <div class="nav-group admin-group admin-only">
       <div class="nav-head">Admin <span class="scope-note">Super admin</span></div>
       <a class="nav-link" href="#admin-health"><svg><use href="#i-pulse"/></svg>Platform health</a>
       <a class="nav-link" href="#admin-orgs"><svg><use href="#i-grid"/></svg>Organizations</a>
       <a class="nav-link" href="#admin-users"><svg><use href="#i-users"/></svg>Users &amp; roles</a>
-      <a class="nav-link" href="#admin-sources"><svg><use href="#i-db"/></svg>Data sources</a>
+      <a class="nav-link" href="#admin-review"><svg><use href="#i-check"/></svg>TBS review queue</a>
+      <a class="nav-link" href="#admin-sources"><svg><use href="#i-db"/></svg>Source agreements</a>
       <a class="nav-link" href="#admin-tags"><svg><use href="#i-tag"/></svg>Tags &amp; rules</a>
       <a class="nav-link" href="#admin-flags"><svg><use href="#i-flag"/></svg>Flags &amp; banners</a>
       <a class="nav-link" href="#admin-untrusted-cas"><svg><use href="#i-shield"/></svg>Untrusted CAs</a>

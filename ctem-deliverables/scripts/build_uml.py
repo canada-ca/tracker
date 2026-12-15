@@ -1,7 +1,11 @@
 """Build the Tracker CTEM system model (UML) page.
 
 Every Mermaid block is kept as plain text here and HTML-escaped on output.
-Run:  python3 -I build_uml.py <out.html>
+Run:  python3 -I build_uml.py <out.html> [<standalone.html>]
+  <out.html>         artifact body (no doctype, head or Mermaid script; the artifact viewer renders Mermaid),
+                     written to src/tracker-ctem-system-model.artifact.html
+  <standalone.html>  optional; the same page wrapped in a full HTML document with the Mermaid CDN script,
+                     written to tracker-ctem-system-model.html
 """
 import html, sys, pathlib
 
@@ -15,15 +19,19 @@ D["context"] = r"""
 flowchart TB
   subgraph People["People"]
     OP["Department operator<br/>org user, admin, owner"]
-    RA["Department risk authority<br/>riskAuthority flag"]
-    EX["TBS executive<br/>gc_viewer"]
+    RA["Department risk authority<br/>riskAuthority flag, granted by owner or admin"]
+    DX["Department CIO or DG<br/>exec flag, department exec mode 5.2"]
+    EX["TBS executive<br/>gc_viewer, gc:read"]
+    TR["TBS compliance reviewer<br/>gc_viewer with gc:review"]
     SA["Tracker operator<br/>super_admin"]
     PUB["Public"]
   end
   T(("Tracker<br/>CTEM platform"))
   OP -->|"triage, assign, rescan"| T
   RA -->|"approve risk acceptance"| T
+  DX -->|"read own department scorecards"| T
   EX -->|"read scorecards and packs"| T
+  TR -->|"review false positives, acceptances, overrides"| T
   SA -->|"admin, flags, health"| T
   PUB -->|"verified summaries"| T
   subgraph Partners["Second and third parties"]
@@ -35,11 +43,12 @@ flowchart TB
     PDNS["Public DNS and RDAP"]
     PWEB["Public web endpoints"]
     CTL["Certificate Transparency logs"]
+    PAS["Passive DNS, reverse WHOIS<br/>and passive service datasets<br/>sources open"]
     NVD["NVD, CISA KEV, EPSS"]
   end
   subgraph DeptSys["Department systems"]
     ITSM["ServiceNow or Jira"]
-    SIEM["SIEM and webhooks"]
+    SIEM["SIEM, STIX/TAXII and webhooks"]
   end
   NOTIFY["GC Notify"]
   REG["Central Domain Registry Service"]
@@ -48,6 +57,7 @@ flowchart TB
   T -->|"daily scans"| PDNS
   T -->|"HTTPS, TLS"| PWEB
   CTL -->|"new names"| T
+  PAS -->|"names, registrants, ports and banners"| T
   NVD -->|"nightly mirror"| T
   CCCS -->|"advisories; findings only if extract agreed"| T
   T -->|"lookalike referrals"| CCCS
@@ -55,12 +65,12 @@ flowchart TB
   T <-->|"scope, reports, status"| H1
   T -->|"TFA, alerts, digests"| NOTIFY
   T <-->|"tickets both ways"| ITSM
-  T -->|"signed events"| SIEM
+  T -->|"signed events, STIX/TAXII, syslog/CEF"| SIEM
   T -->|"reconcile inventory"| REG
   GH -->|"domain ownership"| T
   COSMOS -->|"DMARC summaries"| T
   classDef future stroke:#E65225,stroke-width:2px,stroke-dasharray:6 4
-  class RA,EX,SSC,CTL,NVD,ITSM,SIEM,REG future
+  class RA,DX,EX,TR,SSC,CTL,PAS,NVD,ITSM,SIEM,REG future
 """
 
 D["comp_today_runtime"] = r"""
@@ -133,27 +143,29 @@ flowchart LR
 
 D["comp_target"] = r"""
 flowchart TB
-  subgraph Disc["Discovery"]
+  subgraph Disc["Discovery, passive only"]
     DCJ["weekly discovery CronJob 2.1<br/>Sun 02:00, one message per org"]
     DI["domain-discovery 2.1<br/>Findomain per apex, liveness"]
-    CTM["ct-monitor 2.2"]
+    CTM["ct-monitor 2.2<br/>CT logs, passive DNS, reverse WHOIS"]
+    IPC["GC-attributed IP ranges 2.3<br/>domainless IP candidates"]
   end
   DCJ -->|"scans.discovery per org"| DI
   API["api"] -->|"requestDiscovery(orgId), once a week"| DI
   DI -->|"claim confirmation=candidate"| DOM[("domains + claims<br/>the anchor")]
-  CTM -->|"candidate with reasons"| DOM
+  CTM -->|"candidate with confidence and reasons"| DOM
+  IPC -->|"candidate review, then orgClaimsAsset edge"| DA
   subgraph Detect["Detectors and feeds"]
-    TS["dns and web processors<br/>gc-compliance findings 1.1"]
+    TS["dns and web processors<br/>gc-compliance findings 1.1<br/>certificate-expiring 2.4"]
     TKO["subdomain-takeover"]
     LKS["lookalike-scanner 2.7"]
-    PSC["port-scanner 2.13"]
-    APR["artifact-prober 2.14"]
+    CVM["cve-matcher 2.8<br/>CPE to CVE over services and components"]
     CLD["cloud and mgmt detection 2.10"]
     ING["CCCS, SSC connectors 2.11<br/>only if extract agreed"]
     H1P["HackerOne report pull 4.5"]
     ADV["advisory ingest 3.3"]
-    LCF["leaked-credential feed 2.9"]
+    LCF["leaked-credential feed 2.9<br/>CCCS first"]
   end
+  PSD["passive service dataset 2.8<br/>commercial, source open"] -->|"service, linked from ip"| DA
   UCL[("untrustedCas<br/>super-admin list 2.25")]
   RMJ["cert re-match job 2.25<br/>on list change"]
   UCL -->|"read by web-processor, cached, short TTL"| TS
@@ -162,28 +174,37 @@ flowchart TB
   RMJ -->|"reads stored certificates"| DA
   RMJ -->|"scans.findings.untrusted-certificate, coverage"| FP
   RMJ -.->|"optional changes.cert_trust_change"| BUS
-  WPF["web-processor fingerprints 1.9"] -->|"component, runs_component"| DA[("domainAssets<br/>domainsToAssets, assetLinks")]
+  WPF["web-processor fingerprints 1.9"] -->|"component, runs_component"| DA[("domainAssets<br/>domainsToAssets, assetLinks, orgClaimsAsset")]
   TS -->|"ip, certificate (with untrustedCa match 2.25), cloud_endpoint"| DA
-  PSC -->|"service"| DA
   LKS -->|"lookalike_domain"| DA
   DA -->|"linked from"| DOM
   AT["auto-tagger 1.10<br/>tagRules"] -->|"system tag assignments"| DOM
-  Detect -->|"scans.findings.*"| FP["findings-processor<br/>dedupe, auto-resolve 1.1"]
+  Detect -->|"scans.findings.*: guidanceTag, endpoint, evidence.observed, never tag text"| FP["findings-processor<br/>dedupe, coverage, auto-resolve 1.1"]
   FP -->|"new or changed finding"| EN["finding-enrichment 3.1<br/>KEV, EPSS, NVD, risk score 3.2"]
-  EN -->|"writes"| FND[("findings<br/>gc-compliance | threat-exposure")]
+  EN -->|"writes"| FND[("findings<br/>gc-compliance | threat-exposure<br/>per-org overlay orgs[]")]
+  AF[("additionalFindings<br/>interim view until 1.1")] -.->|"moved into findings in 1.1"| FND
   MIR["nightly mirrors<br/>NVD, KEV, EPSS, EOL"] -->|"writes"| CAT[("cveCatalog")]
   CAT -->|"reads"| EN
-  CAT -->|"CPE match over components 2.8"| FP
-  FP -->|"findings.events.*"| BUS{{"NATS event stream"}}
+  CAT -->|"reads"| CVM
+  GCAT[("guidance catalogue<br/>services/guidance/guidance.json<br/>tags and threat entries")]
+  GCAT -->|"Finding.guidance at read time, reader's language"| API
+  GCAT -->|"requirementLevel, countsFrom"| TS
+  FP -->|"findings.events.*, none for backfilled"| BUS{{"NATS event stream"}}
   API -->|"lifecycle mutations publish findings.events.*"| BUS
   PROC["processors and detect-decay 2.5"] -->|"changes.*"| BUS
   BUS --> WHD["webhook-dispatcher 4.4<br/>HMAC, retries"]
   BUS --> ITC["ServiceNow and Jira connectors 4.4"]
+  BUS --> STX["STIX/TAXII feed and SIEM export 4.4"]
   BUS --> NTF["Notify alerts and digests 2.5, 4.2"]
   BUS --> H1S["HackerOne status push 4.5"]
-  BUS --> CHG[("changeEvents")]
+  BUS --> CHG[("changeEvents<br/>13 months")]
+  LCJ["lifecycle job 1.1<br/>webPhase, phase, purgeOverdueAt 2.16"] -->|"reads open gc-compliance findings"| FND
+  LCJ -->|"writes webPhase and phase"| DOM
   SLA["SLA job 4.2"] -->|"findings.events.sla_breach"| BUS
-  EXP["acceptance expiry job 4.3"] -->|"reopens expired"| FND
+  EXP["acceptance expiry job 4.3<br/>reviewAt reminders"] -->|"reopens expired, fresh SLA"| FND
+  TBQ[("TBS review queue 1.3, 4.3")]
+  API -->|"false positives, acceptances, overrides, controls"| TBQ
+  TBQ -->|"gc:review decisions"| FND
   SUM["summaries 1.5, 1.8, 5.1"] -->|"reads"| FND
   SUM -->|"reads webPhase, phase, reachability, tags"| DOM
   SUM -->|"writes"| SC[("orgScorecards<br/>chartSummaries")]
@@ -192,10 +213,11 @@ flowchart TB
   RPT["report renderer 5.3"] -->|"reads"| SC
   ITC <-->|"tickets"| ITSM["Department ITSM"]
   WHD -->|"POST"| SIEM["Department SIEM"]
+  STX -->|"feed, syslog/CEF, Sentinel, Splunk"| SIEM
   classDef future stroke:#E65225,stroke-width:2px,stroke-dasharray:6 4
   classDef optional stroke-dasharray:3 3,opacity:0.65
-  class DCJ,CTM,LKS,PSC,APR,CLD,H1P,ADV,LCF,UCL,RMJ,EN,MIR,CAT,BUS,WHD,ITC,NTF,H1S,CHG,SLA,EXP,RPT,SC,FND,DA,WPF,AT future
-  class ING optional
+  class DCJ,CTM,IPC,LKS,CVM,PSD,CLD,H1P,ADV,LCF,UCL,RMJ,EN,MIR,CAT,GCAT,BUS,WHD,ITC,STX,NTF,H1S,CHG,LCJ,SLA,EXP,TBQ,RPT,SC,FND,DA,WPF,AT future
+  class ING,AF optional
 """
 
 D["dm_identity"] = r"""
@@ -425,13 +447,14 @@ classDiagram
   direction TB
   class organizations {
     <<document>>
+    +String primaryEmailDomain
   }
   class claims {
     <<edge>>
     +Confirmation confirmation
     +Scope scope
     +OwnerType ownerType
-    +Int criticality
+    +Criticality criticality
     +Object owner
     +Vendor vendor
     +Discovery discovery
@@ -440,6 +463,15 @@ classDiagram
     +String reason
     +Date stateChangedAt
     +List~TagAssignment~ tags
+  }
+  class orgClaimsAsset {
+    <<edge, 2.3>>
+    +Confirmation confirmation
+    +Scope scope
+    +OwnerType ownerType
+    +Criticality criticality
+    +Object owner
+    +Discovery discovery
   }
   class domains {
     <<document · anchor>>
@@ -450,18 +482,40 @@ classDiagram
     +Reachability reachability
     +String businessService
     +String dataClassification
-    +String compensatingControl
+    +CompensatingControl compensatingControl
     +Object registration
+    +Object edgeProvider
+    +Date lastActiveAt
     +List~TagAssignment~ systemTags
     +Float riskScore
   }
   class Reachability {
+    <<embedded, 1.2>>
+    +String value effective
+    +SystemValue system
+    +Override override
+  }
+  class SystemValue {
     <<embedded>>
     +String value public|internal|unknown
-    +String source system|operator
+    +String reason
+    +Date setAt
+  }
+  class Override {
+    <<embedded>>
+    +String value
     +String reason
     +String setBy
     +Date setAt
+    +TbsReview tbsReview
+  }
+  class CompensatingControl {
+    <<embedded>>
+    +String kind
+    +String description
+    +String setBy
+    +Date setAt
+    +TbsReview tbsReview
   }
   class domainsToAssets {
     <<edge>>
@@ -486,12 +540,14 @@ classDiagram
     +String ip
     +String asn
     +String provider
+    +String country
   }
   class CertificateAsset {
     +String fingerprint
     +String issuer
     +Date notAfter
     +List sans
+    +List publicKey
     +UntrustedCaMatch untrustedCa
   }
   class UntrustedCaMatch {
@@ -521,19 +577,14 @@ classDiagram
     +String attribute
     +String value
   }
-  class UntrustedCertificateEvidence {
-    <<embedded>>
-    +String fingerprint
-    +String chainPosition
-    +String matchedField
-    +String matchedValue
-    +String caId
-    +Int listVersion
-  }
   class ServiceAsset {
+    <<passive dataset, 2.8>>
     +String ipPort
     +String banner
+    +String product
+    +String version
     +String cpe
+    +String role
   }
   class ComponentAsset {
     +String product
@@ -547,7 +598,6 @@ classDiagram
   }
   class LookalikeDomainAsset {
     +String permutation
-    +Object cccsReferral
   }
   class RepositoryAsset {
     +String url
@@ -572,76 +622,14 @@ classDiagram
     impersonated_by
     referenced_by
   }
-  class Finding {
-    <<document>>
-    +String findingKey
-    +String domain
-    +String domainAsset
-    +Category category
-    +String source
-    +String type
-    +String detector
-    +Severity severity
-    +Confidence confidence
-    +Float riskScore
-    +List riskFactors
-    +Status status
-    +String assignee
-    +Date dueDate
-    +String slaClass
-    +Date firstSeen
-    +Date lastSeen
-    +Date resolvedAt
-    +Int occurrenceCount
-  }
-  class Compliance {
-    <<embedded, gc-compliance only>>
-    +String guidanceTag
-    +String control
-    +String requirementLevel
-    +String blocksStep
-  }
-  class Category {
-    <<enumeration>>
-    gc-compliance
-    threat-exposure
-  }
-  class Evidence {
-    <<embedded>>
-    +String host
-    +String url
-    +Int port
-    +String proof
-  }
-  class Enrichment {
-    <<embedded>>
-    +Boolean kev
-    +Float epss
-    +Boolean fixAvailable
-  }
-  class Acceptance {
-    <<embedded>>
-    +String reason
-    +String approver
-    +String approverAuthority
-    +Date expiry
-  }
-  class Validation {
-    <<embedded>>
-    +String source
-    +String result
-    +String evidence
-    +Date at
-  }
-  class ExternalRefs {
-    <<embedded>>
-    +Object hackerone
-    +Object itsm
-    +Object cccsReferral
-  }
   organizations "1" --> "*" claims : _from
   claims "*" --> "1" domains : _to
+  organizations "1" --> "*" orgClaimsAsset : _from
+  orgClaimsAsset "*" --> "1" domainAssets : _to, domainless IP
   domains *-- Reachability
+  Reachability *-- SystemValue
+  Reachability *-- Override
+  domains *-- CompensatingControl
   domains "1" --> "*" domainsToAssets : _from
   domainsToAssets "*" --> "1" domainAssets : _to
   domainsToAssets ..> Relation
@@ -658,16 +646,221 @@ classDiagram
   domainAssets <|-- CloudEndpointAsset
   domainAssets <|-- LookalikeDomainAsset
   domainAssets <|-- RepositoryAsset
+"""
+
+D["dm_target_findings"] = r"""
+classDiagram
+  direction TB
+  class Finding {
+    <<document · findings, B1>>
+    +String findingKey
+    +String domain
+    +String domainAsset
+    +Category category
+    +String type
+    +String guidanceTag
+    +String source
+    +String detector
+    +Endpoint endpoint
+    +String subject
+    +Evidence evidence
+    +Confidence confidence
+    +Severity severity
+    +SeveritySource severitySource
+    +Date firstSeen
+    +Date lastSeen
+    +Int occurrenceCount
+    +Status status
+    +List~StatusInterval~ statusHistory
+    +Date resolvedAt
+    +Resolution resolution
+    +Int consecutiveMisses
+    +Boolean backfilled
+    +TbsReview falsePositiveReview
+    +List~OrgOverlay~ orgs
+    +Validation validation
+    +Enrichment enrichment
+    +CveDetails cve
+    +Date purgeOverdueAt
+    +ExternalRefs externalRefs
+    +Boolean restricted
+  }
+  class GuidanceTag {
+    <<reference data · guidance.json>>
+    +String tagId
+    +String kind tag|threat entry
+    +String requirement
+    +RequirementLevel requirementLevel
+    +Date countsFrom
+    +Severity defaultSeverity
+    +String control
+    +RoadmapStep roadmapStep
+    +String replacedBy
+    +Date retiredAt
+    +String findingType
+    +Object en name, guidance, nextSteps, links
+    +Object fr name, guidance, nextSteps, links
+  }
+  class RequirementLevel {
+    <<enumeration>>
+    required
+    recommended
+    informational
+  }
+  class Category {
+    <<enumeration>>
+    gc-compliance
+    threat-exposure
+  }
+  class Status {
+    <<enumeration>>
+    open
+    in_progress
+    resolved
+    accepted
+    false_positive
+  }
+  class Resolution {
+    <<enumeration>>
+    rescan
+    feed
+    manual
+    tag-retired
+  }
+  class Endpoint {
+    <<embedded>>
+    +String host
+    +String ip
+    +Int port
+  }
+  class Evidence {
+    <<embedded>>
+    +String host
+    +String url
+    +Int port
+    +String observed
+    +String proof
+  }
+  class UntrustedCertificateEvidence {
+    <<embedded>>
+    +String fingerprint
+    +String chainPosition
+    +String matchedField
+    +String matchedValue
+    +String caId
+    +Int listVersion
+  }
+  class StatusInterval {
+    <<embedded>>
+    +Date openedAt
+    +Date closedAt
+    +Resolution resolution
+    +List changes
+  }
+  class OrgOverlay {
+    <<embedded, one per claiming org>>
+    +String org
+    +Criticality criticality
+    +String assignee
+    +Date dueDate
+    +DueDateOverride dueDateOverride
+    +String slaClass
+    +Acceptance acceptance
+    +Float riskScore
+    +List riskFactors
+  }
+  class DueDateOverride {
+    <<embedded>>
+    +Date date
+    +String reason
+    +String setBy
+  }
+  class Acceptance {
+    <<embedded>>
+    +String reason
+    +String compensatingControls
+    +String requestedBy
+    +String approvedBy
+    +String approverAuthority
+    +Date approvedAt
+    +Date expiresAt
+    +Date reviewAt
+    +TbsReview tbsReview
+  }
+  class TbsReview {
+    <<embedded, 1.3>>
+    +String state pending|approved|rejected|not_required
+    +String reviewedBy
+    +Date reviewedAt
+    +String reason
+  }
+  class Validation {
+    <<embedded, shape open>>
+    +String source
+    +String result confirmed|not-reproducible|fixed
+    +Object evidence
+    +Date testedAt
+    +String recordedBy
+  }
+  class Enrichment {
+    <<embedded>>
+    +Boolean kev
+    +Date kevDueDate
+    +Float epss
+    +Float epssPercentile
+    +Boolean exploitAvailable
+    +Boolean fixAvailable
+  }
+  class CveDetails {
+    <<embedded>>
+    +String cveId
+    +Float cvss
+    +String cwe
+    +String matchConfidence
+  }
+  class ExternalRefs {
+    <<embedded>>
+    +Object hackerone
+    +List itsm
+    +Object cccsReferral
+  }
+  class domains {
+    <<document>>
+  }
+  class domainAssets {
+    <<document>>
+  }
+  class tbsReviewItems {
+    <<document, name proposed>>
+    +String itemType
+    +String state
+    +String organization
+    +String domain
+    +String finding
+    +String submittedBy
+    +Date submittedAt
+    +String departmentReason
+  }
   Finding "*" --> "1" domains : domain
   Finding "*" ..> "0..1" domainAssets : domainAsset
+  Finding "*" ..> "1" GuidanceTag : guidanceTag, never copied
+  GuidanceTag ..> RequirementLevel
   Finding ..> Category
-  Finding *-- Compliance
+  Finding ..> Status
+  Finding ..> Resolution
+  Finding *-- Endpoint
   Finding *-- Evidence
   Evidence ..> UntrustedCertificateEvidence : type untrusted-certificate
-  UntrustedCertificateEvidence ..> untrustedCas : caId
-  Finding *-- Enrichment
-  Finding *-- Acceptance
+  Finding *-- StatusInterval
+  Finding *-- OrgOverlay
+  OrgOverlay *-- DueDateOverride
+  OrgOverlay *-- Acceptance
+  Acceptance *-- TbsReview
+  Finding *-- TbsReview : falsePositiveReview
+  TbsReview ..> tbsReviewItems : queue item
   Finding *-- Validation
+  Finding *-- Enrichment
+  Finding *-- CveDetails
   Finding *-- ExternalRefs
 """
 
@@ -683,11 +876,16 @@ classDiagram
   class users {
     <<document>>
     +Object preferences
+    +Boolean gcViewer flag or TBS affiliation, open
+    +Boolean gcReview granted by super admin
   }
   class affiliations {
     <<edge>>
     +String permission
     +Boolean riskAuthority
+    +String riskAuthorityGrantedBy owner or admin, never self
+    +Boolean execAccess department exec mode 5.2
+    +Boolean orgSensitive restricted types, storage open
   }
   class findingComments {
     <<document>>
@@ -699,7 +897,7 @@ classDiagram
   class slaPolicies {
     <<document>>
     +String organization
-    +Object targetsBySeverity
+    +Object targetsBySeverity VMG C.6 seed, provisional
     +Object gcBaseline
   }
   class tags {
@@ -816,16 +1014,21 @@ classDiagram
   class integrations {
     <<document>>
     +String organization
-    +String kind
+    +IntegrationType type
     +Object config
+    +String language EN|FR, ticket content
+    +Boolean restrictedApproved
     +String credentialRef
     +String agreementRef
   }
-  class scanPolicies {
-    <<document>>
-    +String organization
-    +Boolean activeChecksOptIn
-    +List ports
+  class IntegrationType {
+    <<enumeration>>
+    servicenow
+    jira
+    stix_taxii
+    syslog_cef
+    sentinel
+    splunk
   }
   class sourceAgreements {
     <<document>>
@@ -871,31 +1074,40 @@ classDiagram
     +Object controlPassRates
     +Object coverage
     +Object exposureByCategory
-    +Object mttr
-    +Float slaCompliance
+    +Object findingCountsByType
+    +Int acceptedRisk own column
+    +Object mttrMedianBySeverity
+    +Float slaCompliance closed by due date
+    +Float exposureScore formula open
+    +Object peerBenchmark 5.2
+    +Boolean agentOfParliament labelled
   }
   organizations "1" --> "*" apiTokens
   organizations "1" --> "*" webhooks
   organizations "1" --> "*" integrations
-  organizations "1" --> "1" scanPolicies
-  organizations "1" --> "*" orgScorecards : daily
+  integrations ..> IntegrationType
+  organizations "1" --> "*" orgScorecards : daily, confirmed and in-scope domains only
 """
 
 D["migration"] = r"""
 flowchart LR
   DOM["domains"] -->|"1.1 stays the anchor, no move"| DOMA["domains + reachability 1.2<br/>+ webPhase 1.8 + systemTags 1.10"]
-  NT["domains.negativeTags"] -->|"1.1 backfill"| GCF["findings category=gc-compliance"]
+  NT["domains.negativeTags"] -->|"1.1 backfill, backfilled=true, no events, SLA from migration date"| GCF["findings category=gc-compliance<br/>guidanceTag per negative tag"]
   AS["claims.assetState<br/>5 values"] -->|"1.2 split"| AS3["claims.confirmation<br/>+ scope + ownerType"]
-  AF["additionalFindings<br/>2 shapes"] -->|"0.2 archive EASM shape, 1.1 move"| FN["findings category=threat-exposure"]
+  AF["additionalFindings<br/>2 shapes, interim view until 1.1"] -->|"0.2 archive EASM shape"| AUD2["archived, then deleted"]
+  AF -->|"1.1 move takeovers, confidence unchanged"| FN["findings category=gc-compliance<br/>guidanceTag dns5 or dns6"]
+  AFV["additional-findings API and AdditionalFindingsList"] -->|"1.1 replaced by Exposures on findings"| GONE2["removed"]
   IC["domains.ignoredCves, cveDetected"] -->|"0.11 archive"| AUD["auditLogs, then removed"]
-  SEC["orgDetails sector and zone"] -->|"0.10"| GONE["removed, grouping uses tags"]
+  SEC["orgDetails sector and zone"] -->|"0.10"| GONE["removed, no grouping of departments"]
   TG["tags ownership global, org, pending"] -->|"1.10 merge after review"| TGS["shared tags with category"]
   LBL["DomainTagLabel enum<br/>nxdomain, powered-by-php"] -->|"1.10"| STG["system tags"]
   TIER["TieredSummaries, Tier 1 to 3"] -->|"1.8"| RM["web roadmap webPhase<br/>+ DMARC phases"]
-  EASM["EASM jobs, subject, credentials"] -->|"0.11 after 2.1 runs side by side"| DEL["deleted"]
+  EASM["EASM jobs, subject, credentials"] -->|"0.11, removed outright, no side-by-side run"| DEL["deleted"]
+  EAD["domains EASM added"] -->|"0.11"| EAC["stay claimed, discovery.origin tbs-discovered, source easm"]
+  RCH["no reachability today"] -->|"1.2"| RCH2["domains.reachability<br/>system value and override kept apart"]
   ABT["ABTestWrapper insideUser"] -->|"1.7"| FF["featureFlags"]
   BAN["banners hardcoded in App.js"] -->|"1.7"| BN["banners"]
-  HE["hasEntrustCertificate flag"] -->|"2.4"| CERT["domainAssets type=certificate<br/>+ certificate findings"]
+  HE["hasEntrustCertificate flag"] -->|"2.4"| CERT["domainAssets type=certificate<br/>+ certificate-expiring, ssl10, untrusted-certificate findings"]
   PHP["php_detection.py, AL26-026 hardcoded"] -->|"1.9"| CMP["domainAssets type=component<br/>+ runs_component"]
   PHP -->|"3.3"| ADV["advisories"]
   KQ["CPE matching in kusto_client.py"] -->|"2.8"| MAT["shared CPE to CVE matcher"]
@@ -970,7 +1182,7 @@ sequenceDiagram
     API->>DB: check refreshInfo, rotate uuid
     API-->>FE: new auth JWT, request retried
   end
-  Note over FE,API: Target 0.8 and 1.3, findMe returns roles per org and gc read. The UI calls can() to choose views. The API still checks every resolver.
+  Note over FE,API: Target 0.8 and 1.3, findMe returns roles per org (with riskAuthority and execAccess), gc:read and gc:review. The UI calls can() to choose views. The API still checks every resolver.
 """
 
 D["seq_rescan"] = r"""
@@ -1009,26 +1221,37 @@ sequenceDiagram
   participant EN as finding-enrichment
   participant DB as ArangoDB
   participant EV as findings.events stream
-  Note over DET,N: dns-processor and web-processor publish each negative guidance tag as a gc-compliance finding
-  DET->>N: scans.findings event, plus the checks the run covered
+  actor OP as Operator
+  participant API as API
+  participant GC as guidance catalogue
+  Note over DET,N: dns-processor and web-processor publish each negative required or recommended tag as a gc-compliance finding
+  DET->>N: scans.findings event with guidanceTag, endpoint and evidence.observed, never tag text
+  DET->>N: coverage message, the checks the run covered
   N->>FP: pull, explicit ack, max 10 deliveries
   FP->>DB: look up finding by findingKey
   alt new finding
     FP->>EN: enrich
-    EN->>DB: read cveCatalog, domain criticality and reachability
-    EN->>DB: insert finding with enrichment, riskScore, riskFactors
+    EN->>DB: read cveCatalog, each claiming org's criticality, domain reachability
+    EN->>DB: insert finding, status open, orgs[] overlay with dueDate, slaClass, riskScore
     FP->>EV: findings.events.created
   else seen before
-    FP->>DB: update lastSeen, occurrenceCount plus 1
+    FP->>DB: update lastSeen, occurrenceCount plus 1, consecutiveMisses 0
     opt finding was resolved
-      FP->>DB: status open again
+      FP->>DB: same document back to open, firstSeen kept, new statusHistory interval
       FP->>EV: findings.events.reopened
     end
   end
-  Note over FP,DB: When a run ends, findings it covered but did not reproduce are closed
-  FP->>DB: status resolved, resolvedAt now
-  FP->>EV: findings.events.resolved
+  Note over FP,DB: When a run ends, each finding it covered but did not see gets consecutiveMisses plus 1
+  opt second consecutive covered miss
+    FP->>DB: status resolved, resolution rescan, resolvedAt now
+    FP->>EV: findings.events.resolved
+  end
+  Note over FP,EV: Backfilled findings (1.1 migration) fire no events and are left out of MTTR
   Note over EN,DB: Nightly NVD, KEV and EPSS mirrors re-enrich open findings. A criticality or reachability change re-scores the domain's findings.
+  OP->>API: findings query, Exposures table or drawer
+  API->>DB: read findings, filtered by permission, restricted types need org:sensitive
+  API->>GC: resolve Finding.guidance by guidanceTag, in the reader's language
+  API-->>OP: findings with name, guidance, next steps, links, requirement and level
 """
 
 D["seq_discovery"] = r"""
@@ -1071,16 +1294,22 @@ sequenceDiagram
   participant WH as webhook-dispatcher
   participant IC as ITSM connector
   participant SN as ServiceNow or Jira
+  participant SX as STIX/TAXII and SIEM export
   participant SJ as SLA job
-  SL->>API: assignFindings and setDueDate
-  API->>DB: assignee, dueDate from the org slaPolicies
-  API->>DB: auditLogs
+  Note over API,DB: dueDate is set by the system from the org's slaPolicies and severity. A KEV due date wins when earlier. SLAs apply to both categories.
+  SL->>API: assignFindings
+  API->>DB: orgs[].assignee for this org, auditLogs
   API->>EV: findings.events.assigned
   EV->>NT: assigned-to-you email
   EV->>WH: signed POST, HMAC, retries
+  EV->>SX: same events, restricted types only if approved
+  opt operator overrides the due date
+    SL->>API: overrideDueDate with a reason
+    API->>DB: orgs[].dueDateOverride date, reason, setBy, auditLogs
+  end
   SL->>API: open ticket, bulk action
   API->>IC: create ticket
-  IC->>SN: create incident
+  IC->>SN: title, guidance and links from the guidance entry in the integration language, evidence and due date from the finding
   IC->>DB: findings.externalRefs.itsm
   loop status sync
     SN-->>IC: ticket state
@@ -1101,21 +1330,28 @@ sequenceDiagram
   participant API as API
   participant DB as ArangoDB
   participant NT as GC Notify
+  participant TQ as TBS review queue
   participant EX as Expiry job
-  M->>API: requestAcceptance with reason, compensating controls, expiresAt
-  API->>API: expiresAt no more than 12 months out
-  API->>DB: findings.acceptance requested, auditLogs
+  M->>API: requestAcceptance with reason and compensating controls
+  API->>DB: orgs[].acceptance requested, requestedBy, auditLogs
   API->>NT: notify the org's risk authorities
   RA->>API: approveAcceptance
-  API->>DB: check affiliations.riskAuthority in this org
+  API->>DB: check affiliations.riskAuthority in this org, granted by an owner or admin
   alt approver holds authority and is not the requester
-    API->>DB: status accepted, approvedBy, approverAuthority
+    API->>DB: status accepted, approvedBy, approverAuthority, approvedAt
+    API->>DB: expiresAt at most 12 months after approvedAt, reviewAt set
+    opt gc-compliance finding
+      API->>TQ: acceptance item, tbsReview pending, finding still counts
+    end
   else gc_viewer, super_admin, requester or no authority
     API-->>RA: forbidden
   end
+  EX->>DB: daily, acceptances near reviewAt
+  EX->>NT: review reminder before expiry
   EX->>DB: daily, acceptances past expiresAt
-  EX->>DB: status open again
+  EX->>DB: status open, fresh SLA from the reopen date
   EX->>NT: notify owner and approver
+  Note over DB: An accepted finding still auto-resolves when two covering scans no longer see it
 """
 
 D["seq_h1"] = r"""
@@ -1156,9 +1392,9 @@ sequenceDiagram
     FP->>DB: upsert findings with one key scheme
   end
   OP->>API: recordValidation with result and evidence, or a reference for Protected B reports
-  API->>DB: findings.validation source, result, evidence, at
-  alt result is fixed
-    API->>N: scans.requests_priority, rescan confirms closure
+  API->>DB: findings.validation source, result, evidence, testedAt, recordedBy
+  alt result is fixed, a validation result and not a status
+    API->>N: scans.requests_priority, rescans confirm closure and resolve the finding
   else result is confirmed
     API->>DB: confidence confirmed, risk re-scored
   end
@@ -1173,18 +1409,25 @@ sequenceDiagram
   participant FE as Exec UI
   participant API as API
   SU->>DB: read domains, claims with scope policy, findings, latest scans
-  SU->>DB: write orgScorecards per org per day, full web and email compliance, phase mix
+  SU->>SU: count only confirmed, in-scope domains and their derived assets
+  SU->>SU: accepted findings in their own column, TBS-reviewed false positives and acceptances stop counting
+  SU->>SU: MTTR is the median, false positives, backfilled and tag-retired left out. SLA % is the share closed by the due date
+  SU->>DB: write orgScorecards per org per day, full web and email compliance, phase mix, counts by type
   SU->>DB: split every measure by finding category and reachability, counts by reportable tag
   SU->>DB: write chartSummaries
   EX->>FE: open GC overview
   FE->>API: gcSummary and gcScorecards with scope, reachability, tags, period
-  API->>API: require gc read
+  API->>API: require gc:read
   API->>DB: read precomputed rollups only
-  API-->>FE: KPIs, trends, ranking
+  API-->>FE: KPIs, trends, ranking, Agents of Parliament labelled
   EX->>FE: select a department
   FE->>API: organization queries, read-only
-  API->>API: gc read covers every verified org, no mutations
+  API->>API: gc:read covers every verified org, no mutations
+  opt restricted finding opened
+    API->>DB: auditLogs, gc:read sees restricted findings in full
+  end
   API-->>FE: data, the UI hides actions
+  Note over FE,API: Department exec mode (5.2) serves the same screens scoped to one org, for affiliations with execAccess
 """
 
 D["seq_reports"] = r"""
@@ -1198,7 +1441,7 @@ sequenceDiagram
   participant SR as Scheduled report runner
   participant NT as GC Notify
   RQ->>API: generateReport, BRIEFING or RCP_EVIDENCE or ORG, scope, period
-  API->>API: BRIEFING needs gc read, RCP evidence needs org membership
+  API->>API: BRIEFING needs gc:read, RCP evidence needs org membership
   API->>RR: render
   RR->>DB: read orgScorecards and chartSummaries
   RR->>FS: PDF and CSV
@@ -1273,7 +1516,7 @@ sequenceDiagram
   end
   N->>FP: pull
   FP->>DB: upsert finding, confirmed if issuer matched, probable if subject only (proposed)
-  Note over FP,DB: A later scan that covers the check and sees no match closes the finding. Replacing the certificate resolves it.
+  Note over FP,DB: Covering scans that no longer see a match resolve the finding under the 1.1 rule (two consecutive misses). Replacing the certificate resolves it.
   Note over SA,RJ: List change path
   SA->>API: create, update or retire an untrustedCas entry
   API->>DB: write new entry version and auditLogs record
@@ -1288,26 +1531,68 @@ sequenceDiagram
   end
 """
 
+D["seq_tbs_review"] = r"""
+sequenceDiagram
+  autonumber
+  actor OA as Org admin
+  participant API as API
+  participant DB as ArangoDB
+  participant EV as findings.events stream
+  actor TR as TBS reviewer, gc:review
+  participant LC as lifecycle job
+  participant SU as summaries
+  OA->>API: updateFindingStatus false_positive on a gc-compliance finding
+  API->>DB: status false_positive, falsePositiveReview pending, auditLogs
+  API->>DB: tbsReviewItems entry, itemType FALSE_POSITIVE
+  API->>EV: findings.events.false_positive with detector, evidence and domain
+  Note over OA,DB: Acceptances on gc-compliance findings (4.3), reachability overrides and compensating controls (1.2) enter the same queue. Threat-exposure changes are NOT_REQUIRED.
+  SU->>DB: daily rollup, pending items still count against the department
+  TR->>API: tbsReviewQueue, PENDING by default
+  API->>API: require gc:review, granted by super admins
+  TR->>API: decideTbsReviews APPROVE or REJECT, with a reason
+  API->>DB: TbsReview state, reviewedBy, reviewedAt, reason, auditLogs
+  alt approved
+    LC->>DB: recompute webPhase and phase without the finding
+    SU->>DB: next rollup leaves it out of compliance numbers
+  else rejected
+    API->>DB: numbers unchanged, the department is told and can resubmit
+  end
+"""
+
 D["st_finding"] = r"""
 stateDiagram-v2
   direction TB
-  state "Open" as open
-  state "In progress" as inprog
-  state "Accepted" as accepted
-  state "False positive" as fp
-  state "Resolved" as resolved
+  state accepted {
+    state "pending TBS review, still counts" as acc_pending
+    state "counted as accepted" as acc_done
+    [*] --> acc_pending: gc-compliance
+    [*] --> acc_done: threat-exposure
+    acc_pending --> acc_done: TBS reviewer approves
+  }
+  state false_positive {
+    state "pending TBS review, still counts" as fp_pending
+    state "excluded from numbers" as fp_done
+    [*] --> fp_pending: gc-compliance
+    [*] --> fp_done: threat-exposure
+    fp_pending --> fp_done: TBS reviewer approves
+  }
   [*] --> open: detected
-  open --> inprog: assigned or work started
-  inprog --> open: unassigned
-  open --> fp: operator marks
-  inprog --> fp: operator marks
+  open --> in_progress: org member starts work
+  open --> resolved: two consecutive covered misses
+  in_progress --> resolved: two consecutive covered misses
   open --> accepted: risk authority approves
-  inprog --> accepted: risk authority approves
-  accepted --> open: acceptance expires
-  open --> resolved: not reproduced by a covering scan
-  inprog --> resolved: not reproduced by a covering scan
-  resolved --> open: reproduced again
-  fp --> [*]
+  in_progress --> accepted: risk authority approves
+  accepted --> open: acceptance expires, fresh SLA
+  accepted --> resolved: fixed, covered misses
+  open --> false_positive: org admin marks
+  in_progress --> false_positive: org admin marks
+  resolved --> open: recurrence reopens the same finding
+  open --> resolved: tag retired, resolution tag-retired
+  note right of resolved
+    fixed is a validation result (4.1), not a state.
+    It triggers a rescan, and the covering scans resolve the finding.
+  end note
+  false_positive --> [*]
   resolved --> [*]
 """
 
@@ -1335,11 +1620,17 @@ stateDiagram-v2
   state "Declined" as declined
   state "Expired" as expired
   [*] --> requested: requestAcceptance
-  requested --> approved: risk authority, not the requester
+  requested --> approved: riskAuthority holder, not the requester
   requested --> declined: risk authority
-  approved --> expired: expiresAt, at most 12 months
-  expired --> [*]: finding reopens
+  approved --> approved: reviewAt reminder
+  approved --> expired: expiresAt, at most 12 months after approvedAt
+  approved --> [*]: finding fixed, auto-resolves
+  expired --> [*]: finding reopens, fresh SLA
   declined --> [*]
+  note right of approved
+    On gc-compliance findings the
+    acceptance counts only after TBS review.
+  end note
 """
 
 D["st_validation"] = r"""
@@ -1355,7 +1646,23 @@ stateDiagram-v2
   req --> nrep: test cannot reproduce
   req --> fixed: test shows fixed
   conf --> fixed: retest
-  fixed --> [*]: Tracker rescan confirms closure
+  fixed --> [*]: rescan (0.5), covering scans resolve the finding
+"""
+
+D["st_tbs_review"] = r"""
+stateDiagram-v2
+  direction TB
+  state "Pending" as pending
+  state "Approved" as approved
+  state "Rejected" as rejected
+  state "Not required" as notreq
+  [*] --> pending: gc-compliance false positive or acceptance, reachability override, compensating control
+  [*] --> notreq: threat-exposure change, or no effect on public KPIs
+  pending --> approved: TBS reviewer approves
+  pending --> rejected: TBS reviewer rejects
+  rejected --> pending: department resubmits
+  approved --> [*]: change now affects numbers
+  notreq --> [*]
 """
 
 D["deps"] = r"""
@@ -1383,15 +1690,14 @@ flowchart TB
   end
   subgraph P2["Phase 2"]
     W21["2.1 Weekly discovery, candidates"]
-    W22["2.2 CT monitor"]
+    W22["2.2 CT, passive DNS, reverse WHOIS"]
     W23["2.3 IP, ASN assets"]
     W24["2.4 Certificate inventory"]
     W26["2.6 DNS extras"]
     W27["2.7 Lookalikes"]
-    W28["2.8 Ports, services to CVE"]
+    W28["2.8 Passive services to CVE"]
     W210["2.10 Cloud, mgmt"]
     W211["2.11 CCCS, SSC extract, optional"]
-    W213["2.13 Port scanning"]
     W225["2.25 Untrusted-CA certificates"]
   end
   subgraph P3["Phase 3"]
@@ -1404,6 +1710,7 @@ flowchart TB
     W41["4.1 Validation evidence"]
     W42["4.2 Triage, SLA"]
     W43["4.3 Risk acceptance"]
+    W44["4.4 Webhooks, ITSM, SIEM, STIX/TAXII"]
   end
   subgraph P5["Phase 5"]
     W51["5.1 Exposure, MTTR, SLA rollups"]
@@ -1438,13 +1745,11 @@ flowchart TB
   W19 --> W110
   W110 --> W15
   W110 --> W52
-  W21 --> W011
   W04 --> W23
   W22 --> W21
   W22 --> W27
   W23 --> W28
   W23 --> W55
-  W213 --> W28
   W28 --> W210
   W31 --> W28
   W31 --> W32
@@ -1454,6 +1759,8 @@ flowchart TB
   W211 -.-> W41
   W05 --> W41
   W42 --> W51
+  W13 --> W43
+  W11 --> W44
   W43 --> W51
   W51 --> W52
   W51 --> W53
@@ -1467,46 +1774,47 @@ flowchart TB
 CATALOGUE = [
     # existing
     ("users", "doc", "changed", "0.8, 4.2, 4.7", "API, super-admin job", "API, detect-decay, org-footprint, progress-report", "Adds preferences (colour mode, notifications)."),
-    ("organizations", "doc", "changed", "0.10, 1.3", "API, super-admin job", "almost every component", "orgDetails sector and zone are removed (0.10). No replacement taxonomy; groupings use tags."),
-    ("affiliations", "edge", "changed", "1.3, 4.3", "API", "API, detect-decay, org-footprint", "Adds riskAuthority. gc_viewer must not look like org membership."),
-    ("domains", "doc", "changed", "1.1, 1.2, 1.8, 1.10, 0.11", "API, dns/web processors, discovery, auto-tagger", "all", "Stays the anchor; no migration. Adds reachability, webPhase, businessService, dataClassification and system tag assignments. ignoredCves and cveDetected are archived and removed (0.11)."),
+    ("organizations", "doc", "changed", "0.10, 1.3, 2.21", "API, super-admin job", "almost every component", "orgDetails sector and zone are removed (0.10), with no replacement taxonomy and no grouping of departments by tag. Adds primaryEmailDomain (2.21). Agents of Parliament are included and labelled."),
+    ("affiliations", "edge", "changed", "1.3, 2.9, 4.3, 5.2", "API", "API, detect-decay, org-footprint", "Adds riskAuthority with who granted it (an org owner or admin, never to themselves) and execAccess for department exec mode (5.2). Where org:sensitive is stored is not set. gc_viewer must not look like org membership; gc:review is granted by super admins."),
+    ("domains", "doc", "changed", "1.1, 1.2, 1.8, 1.10, 0.11, 2.20, 2.22", "API, dns/web processors, lifecycle job, discovery, auto-tagger", "all", "Stays the anchor; no migration. Adds reachability {value, system {value, reason, setAt}, override {value, reason, setBy, setAt, tbsReview}}: the system value and the override are kept apart, and value is the override only once TBS approves it. Adds webPhase, businessService, dataClassification, compensatingControl (with tbsReview), edgeProvider, lastActiveAt and system tag assignments. ignoredCves and cveDetected are archived and removed (0.11)."),
     ("claims", "edge", "changed", "1.2, 1.10, 2.1, 2.2", "API, discovery, dns-processor, domain-cleanup", "API, summaries, detect-decay", "assetState splits into confirmation, scope and ownerType; adds criticality, owner, vendor, discovery, registry. Operator tag assignments record source and setBy."),
     ("dns", "doc", "changed", "0.4, 2.6", "dns-processor", "API, summaries, detect-decay", "Adds registration (copied to the domain so it can be filtered) and DNS extras."),
     ("web", "doc", "kept", "2.5", "dns-processor", "API, summaries", "History tab reads stored scans."),
     ("webScan", "doc", "kept", "2.5", "dns-processor, web-processor", "API, summaries, detect-decay", ""),
     ("domainsDNS · domainsWeb · webToWebScans", "edge", "kept", "", "dns-processor", "API, summaries", ""),
     ("selectors · domainsToSelectors", "doc · edge", "kept", "", "update-selectors", "dns-scanner, API", ""),
-    ("guidanceTags", "doc", "changed", "2.6, 4.6", "guidance job", "API", "Adds requirementLevel and source clause; CTEM guidance entries."),
+    ("guidanceTags (guidance catalogue)", "doc", "changed", "0.12, 1.1, 2.6, 4.6", "guidance job, from services/guidance/guidance.json (services/guidance/guidance.py)", "API (Finding.guidance at read time), processors, summaries", "Reference data. Each tag adds requirement, requirementLevel (required, recommended, informational), countsFrom, defaultSeverity, control, roadmapStep, replacedBy and EN/FR name, guidance, next steps and links. Adds threat guidance entries keyed by type (threat-cve, threat-advisory, threat-certificate-expiring, threat-cloud-storage-endpoint, threat-leaked-credential, threat-exposed-secret, threat-untrusted-certificate, threat-hackerone, threat-partner) with no requirement or level. Findings reference an entry by guidanceTag and never copy its text. The guidance/tags_*.json copies are out of date and unused."),
     ("scanSummaryCriteria · chartSummaryCriteria", "doc", "kept", "", "guidance job", "summaries", ""),
     ("chartSummaries", "doc", "changed", "1.5, 1.8, 5.1", "summaries", "API", "Backs gcSummary. Adds web and DMARC phase mix; CHARTS keys stay as the per-control breakdown."),
     ("organizationSummaries", "doc", "changed", "1.5, 1.8", "summaries", "API, progress-report", "Adds full web and email compliance, phase mix, category and reachability splits. Tier grouping retired. May be replaced by orgScorecards."),
     ("scanSummaries", "doc", "kept", "", "unclear", "summaries", "Writer not found in code; confirm before 1.5."),
     ("dmarcSummaries · ownership · domainsToDmarcSummaries", "doc · edge", "kept", "", "dmarc-report", "API", ""),
-    ("auditLogs", "doc", "changed", "0.11, 1.3, 1.9, 2.9, 5.3", "API, dns-processor, domain-cleanup", "API, org-footprint", "New actions: role grants, sensitive views, report and GC-wide patch-list exports. Receives the archived ignoredCves."),
+    ("auditLogs", "doc", "changed", "0.11, 1.3, 1.9, 2.9, 4.2, 4.3, 5.3", "API, dns-processor, domain-cleanup", "API, org-footprint", "New actions: gc_viewer, gc:review and riskAuthority grants, every view of a restricted finding (including by gc:read), TBS review decisions, due-date overrides, report and GC-wide patch-list exports. Receives the archived ignoredCves."),
     ("tags", "doc", "changed", "1.10", "API, auto-tagger", "API, summaries", "One shared catalogue with a category; ownership and per-org visibility retired. Duplicates merged after org admin review."),
     ("favourites", "edge", "changed", "B6", "API", "API", "Becomes the watch list."),
-    ("additionalFindings", "doc", "retired", "0.2, 0.11, 1.1", "findings-processor (EASM import deleted in 0.11)", "API", "EASM-shaped documents archived and deleted; the rest moves into findings in 1.1."),
+    ("additionalFindings", "doc", "retired", "0.2, 0.11, 1.1", "findings-processor (EASM import deleted in 0.11)", "API (additional-findings module)", "Interim: stays the store behind the additional-findings API and AdditionalFindingsList (#7815) until 1.1. EASM-shaped documents are archived and deleted (0.2). In 1.1 takeovers move into findings as gc-compliance findings referencing dns5 or dns6, and the module is removed."),
     ("dkim/dmarc/spf/https/ssl/aggregate GuidanceTags", "doc", "kept", "", "none found", "API loaders", "Six legacy collections; only dkimGuidanceTags is clearly read. Cleanup is not in the plan."),
     # new
-    ("domainAssets", "doc", "new", "1.1, 1.9, 2.3, 2.4, 2.7, 2.10, 2.12, 2.13, 2.25", "dns/web processors, port-scanner, detectors", "API, summaries, enrichment, 5.5 graph job", "One collection with a type: ip, certificate, service, component, cloud_endpoint, lookalike_domain, repository. Certificates gain an untrustedCa match (2.25). Natural keys, so shared assets are stored once. No claims; org, scope and reachability come from linked domains."),
+    ("domainAssets", "doc", "new", "1.1, 1.9, 2.3, 2.4, 2.7, 2.8, 2.10, 2.12, 2.25", "dns/web processors, passive service ingest, detectors", "API, summaries, enrichment, 5.5 graph job", "One collection with a type: ip, certificate, service, component, cloud_endpoint, lookalike_domain, repository. Services come from passive datasets (2.8). Certificates gain an untrustedCa match (2.25). Natural keys, so shared assets are stored once. No claims; org, scope and reachability come from linked domains, taking the highest criticality and the most-public reachability. 7-year retention for asset history."),
     ("domainsToAssets", "edge", "new", "1.1, 1.9", "dns/web processors, detectors", "API, summaries, 5.5 graph job", "relation (resolves_to, presents_certificate, runs_component, cname_to, impersonated_by, referenced_by), source, firstSeen, lastSeen."),
-    ("assetLinks", "edge", "new", "1.1, 2.13", "port-scanner, dns-processor", "API, 5.5 graph job", "Derived asset to derived asset, for example ip to service."),
-    ("findings", "doc", "new", "1.1", "findings-processor, finding-enrichment, API", "API, summaries, SLA and expiry jobs", "One model for every source. category is gc-compliance (negative guidance tags) or threat-exposure; rollups always count them separately."),
+    ("assetLinks", "edge", "new", "1.1, 2.8", "passive service ingest, dns-processor", "API, 5.5 graph job", "Derived asset to derived asset, for example ip to service."),
+    ("orgClaimsAsset", "edge", "new", "2.3", "API (reviewCandidates), IP range attribution", "API, summaries", "An org's claim on a domainless IP in a GC-attributed range. Created as a candidate and reviewed like a candidate domain; once approved it gives the IP an org, scope, owner and criticality."),
+    ("findings", "doc", "new", "1.1, 2.16, 3.2, 4.2, 4.3", "findings-processor, finding-enrichment, lifecycle job, API", "API, summaries, SLA and expiry jobs", "Follows B1, the schema of record. One finding per domain or asset with a per-org overlay orgs[] (criticality, assignee, dueDate, dueDateOverride, slaClass, acceptance, riskScore). References its guidance entry by guidanceTag; holds evidence.observed, statusHistory, resolution, consecutiveMisses, backfilled and purgeOverdueAt. category is gc-compliance or threat-exposure; rollups always count them separately. Restricted types keep minimal evidence. 7-year retention."),
+    ("tbsReviewItems", "doc", "new", "1.3, 4.3", "API (department changes)", "API (gc:review), summaries, lifecycle job", "The TBS review queue: false positives and acceptances on gc-compliance findings, reachability overrides and compensating controls. Pending items still count. Collection name proposed."),
     ("scanRuns", "doc", "new", "0.9, 2.1", "every scanner, domain-discovery", "API (admin), summaries", "Per-run metrics, failures, queue depth; per-org weekly discovery runs."),
     ("tagRules", "doc", "new", "1.10", "API (super admin)", "auto-tagger", "Versioned rules that map domain facts, scan results and components to system tags."),
-    ("orgScorecards", "doc", "new", "1.5, 5.1, 5.2", "summaries", "API, report renderer", "Or an organizationSummaries extension."),
+    ("orgScorecards", "doc", "new", "1.5, 5.1, 5.2", "summaries", "API, report renderer", "Or an organizationSummaries extension. Counts only confirmed, in-scope domains and their derived assets; accepted findings in their own column; MTTR is the median; SLA % is the share closed by the due date; exposure score formula open. 7-year retention."),
     ("featureFlags", "doc", "new", "1.7", "API (super admin)", "API", "Replaces ABTestWrapper."),
     ("banners", "doc", "new", "1.7, 3.3", "API (super admin), advisory ingest", "API", "Bilingual, dated, audience-scoped."),
-    ("changeEvents", "doc", "new", "2.5", "processors, detect-decay", "API, Notify digest", "13-month retention."),
+    ("changeEvents", "doc", "new", "2.5", "processors, detect-decay", "API, Notify digest", "13-month retention, the exception to the 7-year rule."),
     ("change subscriptions", "doc", "new", "2.5", "API", "Notify digest", "Per-user; collection not named in the plan."),
     ("sourceAgreements", "doc", "new", "2.11", "API (super admin)", "API, connectors", "Partner, agreement ref, classification of the released data, data scope, review date. CCCS and SSC only."),
-    ("scanPolicies", "doc", "new", "2.13", "API (org admin)", "port-scanner, artifact-prober", "Opt-out and port list."),
     ("cveCatalog", "doc", "new", "3.1", "nightly mirrors", "finding-enrichment", "NVD, KEV, EPSS, end-of-life."),
     ("untrustedCas", "doc", "new", "2.25", "API (super admin)", "web-processor, cert re-match job, API", "Versioned list of untrusted CAs, audit-logged and readable by every signed-in user. Each entry has bilingual name, evidence rules (field issuer, subject or either; attribute O; value), reason, referenceUrl, status, version, addedBy, addedAt, retiredAt. Collection name proposed."),
     ("advisories · advisoryFindings", "doc · edge", "new", "3.3", "advisory ingest", "API", "Matched against the component inventory (1.9). Edge name proposed."),
-    ("findingComments", "doc", "new", "4.2", "API", "API", ""),
-    ("slaPolicies", "doc", "new", "4.2", "API (org admin)", "API, SLA job, summaries", "Seeded from VMG; GC baseline stored alongside."),
-    ("apiTokens · webhooks · integrations", "doc", "new", "4.4", "API (org admin)", "API, webhook-dispatcher, ITSM connectors", "Tokens and secrets hashed."),
+    ("findingComments", "doc", "new", "4.2", "API", "API", "7-year retention."),
+    ("slaPolicies", "doc", "new", "4.2", "API (org admin)", "API, SLA job, summaries", "Seeded provisionally from VMG Table C.6 (48 hours, 14, 30, 90 days); GC baseline stored alongside. Applies to both categories."),
+    ("apiTokens · webhooks · integrations", "doc", "new", "4.4", "API (org admin)", "API, webhook-dispatcher, ITSM, STIX/TAXII and SIEM connectors", "Tokens and secrets hashed. Integration types: ServiceNow, Jira, STIX/TAXII, syslog/CEF, Sentinel, Splunk, each with a ticket-content language. Restricted types go only to integrations approved for them."),
     ("identity provider config", "doc", "new", "4.7", "API (super admin)", "API", "Depends on the SSO open item."),
     ("generated reports", "doc", "new", "5.3", "report renderer", "API", "Metadata for download links; name proposed."),
     ("savedViews · dashboards · reportSchedules", "doc", "new", "5.4", "API", "API, scheduled report runner", "A saved view can be a scoping campaign."),
@@ -1525,40 +1833,47 @@ SUBJECTS_TODAY = [
     ("scans.web_processor_results", "none", "none (in stream config only)"),
 ]
 SUBJECTS_TARGET = [
-    ("scans.findings.<type>", "dns and web processors (gc-compliance), takeover, lookalike, ports, artifacts, cloud, HackerOne, advisories, leaked credentials; CCCS and SSC only if an extract is agreed", "findings-processor", "1.1, 2.x, 3.3, 4.5"),
+    ("scans.findings.<type>, for example compliance, dns-hygiene, certificate-expiring", "dns and web processors (gc-compliance, certificate-expiring), takeover, lookalike, cve-matcher, cloud and management detection, HackerOne, advisories, leaked credentials; CCCS and SSC only if an extract is agreed. Each event carries the guidanceTag, endpoint and evidence.observed, never tag text", "findings-processor", "1.1, 2.x, 3.3, 4.5"),
+    ("scan coverage message", "every scan run: the checks it covered", "findings-processor (consecutiveMisses, auto-resolve after two)", "1.1"),
     ("scans.findings.untrusted-certificate, plus the run's coverage message", "web-processor (every scan), cert re-match job (list change)", "findings-processor", "2.25, 1.1"),
     ("scans.discovery, one per org", "weekly discovery CronJob, API requestDiscovery(orgId)", "domain-discovery", "2.1"),
     ("scans.add_domain_to_easm", "removed with the EASM integration", "none", "0.11"),
-    ("findings.events.created / reopened / resolved", "findings-processor", "webhook-dispatcher, Notify, ITSM, H1 push", "1.1"),
-    ("findings.events.false_positive", "API updateFindingStatus", "detector-owner review counts", "1.1"),
+    ("findings.events.created / reopened / resolved", "findings-processor; none for backfilled findings", "webhook-dispatcher, Notify, ITSM, STIX/TAXII and SIEM export, H1 push", "1.1, 4.4"),
+    ("findings.events.false_positive", "API updateFindingStatus", "detector-owner review counts; gc-compliance ones also enter the TBS review queue", "1.1, 1.3"),
+    ("findings.events.purge_overdue (proposed name)", "lifecycle job, once a dns5 to dns8 finding has been open 24 hours", "Notify, webhooks", "2.16"),
     ("findings.events.assigned / sla_breach", "API, SLA job", "Notify, webhooks", "4.2"),
-    ("findings.events.accepted / acceptance_expired", "API, expiry job", "Notify, webhooks", "4.3"),
-    ("changes.new_asset / ip_change / port_change / cert_rotated / component_change / phase_change / regression", "processors, detect-decay", "changeEvents writer, Notify digest, webhooks", "2.5"),
+    ("findings.events.accepted / acceptance_expired", "API, expiry job (reopens with a fresh SLA)", "Notify, webhooks", "4.3"),
+    ("changes.new_asset / ip_change / port_change / cert_rotated / component_change / phase_change / regression", "processors, detect-decay; port_change from passive service data", "changeEvents writer, Notify digest, webhooks, STIX/TAXII and SIEM export", "2.5, 4.4"),
     ("changes.cert_trust_change (optional)", "cert re-match job", "changeEvents writer, Notify digest", "2.25, 2.5"),
     ("scans.requests_priority with scanType", "API requestScan, recordValidation(fixed)", "dns-scanner priority lane", "0.5, 4.1"),
 ]
 
 PERMS = [
-    # capability, org user, org admin/owner, risk authority, gc_viewer, super_admin, work item
-    ("Read own org assets and findings", "yes", "yes", "yes", "read all verified orgs", "yes, all", "1.3"),
-    ("Triage own queue, comment, change status", "yes", "yes", "yes", "no", "yes", "1.1, 4.2"),
-    ("Assign findings, set due dates", "no", "yes", "if admin", "no", "yes", "4.2"),
-    ("Request a rescan", "yes", "yes", "yes", "no", "yes", "0.5"),
-    ("Record validation evidence", "yes", "yes", "yes", "no", "yes", "4.1"),
-    ("Request risk acceptance", "yes", "yes", "yes", "no", "to confirm", "4.3"),
-    ("Approve risk acceptance", "no", "no", "yes, not own request", "no", "no", "4.3"),
-    ("Review discovery candidates, run discovery now (once a week)", "no", "yes", "if admin", "no", "yes", "2.1"),
-    ("Mark a gc-compliance finding false positive", "no", "yes", "if admin", "no", "yes", "1.1"),
-    ("Search components, export a patch list", "own org", "own org", "own org", "yes, GC-wide, audit-logged", "yes", "1.9"),
-    ("Add operator tags; create tags in non-system categories", "add only", "yes", "if admin", "no", "yes", "1.10"),
-    ("See leaked-credential and secret findings", "no", "yes, audit-logged", "if admin", "counts only", "to confirm", "2.9"),
-    ("Manage SLA policy, integrations, tokens, scan policy", "no", "yes", "if admin", "no", "yes", "4.2, 4.4, 2.13"),
-    ("Exec view and GC briefing packs", "no", "no", "no", "yes", "yes", "1.6, 5.3"),
-    ("RCP evidence pack for own org", "yes", "yes", "yes", "no", "yes", "5.3"),
-    ("Grant gc_viewer, manage tag categories and rules, merge tags, flags, banners", "no", "no", "no", "no", "yes, audit-logged", "1.3, 1.7, 1.10"),
-    ("Manage the untrusted-CA list (create, edit, retire; audit-logged)", "no", "no", "no", "no", "yes, audit-logged", "2.25"),
-    ("Read the untrusted-CA list and see why a certificate is flagged", "yes", "yes", "yes", "yes", "yes", "2.25"),
-    ("Admin area: platform health, sources, false-positive review", "no", "no", "no", "no", "yes", "0.9, 1.1, 2.11"),
+    # capability, org user, org admin/owner, risk authority, gc_viewer, TBS reviewer (gc:review), super_admin, work item
+    ("Read own org assets and findings", "yes", "yes", "yes", "read all verified orgs (gc:read)", "read all verified orgs (gc:read)", "yes, all", "1.3"),
+    ("Read restricted finding types: leaked-credential, exposed-secret, HackerOne, cve with KEV or confirmed exploit, ra2", "with org:sensitive, audit-logged", "with org:sensitive, audit-logged", "with org:sensitive, audit-logged", "yes, in full, audit-logged", "yes, in full, audit-logged", "yes, in full, audit-logged", "2.9, 1.3"),
+    ("Triage own queue, comment, set in_progress", "yes", "yes", "yes", "no", "no", "yes", "1.1, 4.2"),
+    ("Assign findings, override a due date with a reason (due dates come from SLA policy)", "no", "yes", "if admin", "no", "no", "yes", "4.2"),
+    ("Request a rescan", "yes", "yes", "yes", "no", "no", "yes", "0.5"),
+    ("Record validation evidence", "yes", "yes", "yes", "no", "no", "yes", "4.1"),
+    ("Request risk acceptance", "yes", "yes", "yes", "no", "no", "to confirm", "4.3"),
+    ("Approve risk acceptance", "no", "no", "yes, not own request", "no", "no", "no", "4.3"),
+    ("Grant risk authority", "no", "yes, never to themselves", "if admin, never to themselves", "no", "no", "to confirm", "4.3"),
+    ("Mark a gc-compliance finding false positive (counts after TBS review)", "no", "yes", "if admin", "no", "no", "yes", "1.1, 1.3"),
+    ("Mark a threat-exposure finding false positive", "to confirm", "yes", "if admin", "no", "no", "yes", "1.1"),
+    ("Override reachability, declare a compensating control (counts after TBS review)", "no", "yes", "if admin", "no", "no", "yes", "1.2, 1.3"),
+    ("Approve or reject TBS review items: gc-compliance false positives and acceptances, reachability overrides, compensating controls", "no", "no", "no", "no", "yes, audit-logged", "reads the queue; deciding to confirm", "1.3, 4.3"),
+    ("Review discovery and domainless IP candidates, run discovery now (once a week)", "no", "yes", "if admin", "no", "no", "yes", "2.1, 2.3"),
+    ("Search components, export a patch list", "own org", "own org", "own org", "yes, GC-wide, audit-logged", "yes, GC-wide, audit-logged", "yes", "1.9"),
+    ("Add operator tags; create tags in non-system categories", "add only", "yes", "if admin", "no", "no", "yes", "1.10"),
+    ("Manage SLA policy, integrations (ITSM, STIX/TAXII, SIEM), tokens, webhooks", "no", "yes", "if admin", "no", "no", "yes", "4.2, 4.4"),
+    ("Exec view and GC briefing packs", "no", "no", "no", "yes", "yes", "yes", "1.6, 5.3"),
+    ("Department exec mode (/o/:org/exec), with execAccess on the affiliation", "with execAccess", "with execAccess; grants it (proposed)", "with execAccess", "no, uses the GC exec view", "no, uses the GC exec view", "yes", "5.2"),
+    ("RCP evidence pack for own org", "yes", "yes", "yes", "no", "no", "yes", "5.3"),
+    ("Grant gc_viewer and gc:review, manage tag categories and rules, merge tags, flags, banners", "no", "no", "no", "no", "no", "yes, audit-logged", "1.3, 1.7, 1.10"),
+    ("Manage the untrusted-CA list (create, edit, retire; audit-logged)", "no", "no", "no", "no", "no", "yes, audit-logged", "2.25"),
+    ("Read the untrusted-CA list and see why a certificate is flagged", "yes", "yes", "yes", "yes", "yes", "yes", "2.25"),
+    ("Admin area: platform health, sources, false positives by detector", "no", "no", "no", "no", "TBS review queue only", "yes", "0.9, 1.1, 1.3, 2.11"),
 ]
 
 ASSET_STATE_MAP = [
@@ -1571,15 +1886,20 @@ ASSET_STATE_MAP = [
 
 RISKS = [
     ("additionalFindings collision", "findings-processor upserts on findingKey; the EASM import upserts on {domain} and can merge EASM fields into a takeover finding for the same domain. ignoreCve reads the first document for a domain and may pick the wrong one (api/src/domain/data-source.js ~L838). Dormant while the EASM import is suspended.", "0.2 archives the EASM shape; 0.11 deletes the import"),
-    ("findings never resolve", "findings-processor only bumps lastSeen; status stays active, so MTTR cannot be measured.", "1.1 auto-resolve"),
+    ("findings never resolve", "findings-processor only bumps lastSeen; status stays active, so MTTR cannot be measured.", "1.1 auto-resolve after two consecutive covered misses"),
+    ("Resolution without scans", "What resolves findings that no scan covers (HackerOne, feeds, advisories, partner findings), and findings on domains that become internal and are no longer scanned.", "B1 open item"),
+    ("Validation shape and cross-type overlap", "Whether validation is one object or a history. Whether one flaw seen as cve, advisory and ra2 (or atr1 and sys2) is linked parent and child and counted once.", "B1, 4.1 open items"),
+    ("TBS review", "Who holds gc:review, the target turnaround, and what happens to an item left unreviewed. Pending items keep counting against the department.", "1.3 open item"),
+    ("Restricted finding types", "Until the classification assessment decides, leaked-credential, exposed-secret, HackerOne, KEV or exploitable cve and ra2 findings are restricted. A type rated Protected B is not stored; departments record a reference instead.", "Classification gate"),
+    ("Metrics", "The exposure score formula and the risk score factors, defaults, scale and recompute triggers are open. MTTR (median) and SLA % (closed by the due date) are settled.", "B1, 3.2, 5.1 open items"),
     ("domainAssets storage", "One collection with a type field (recommended: asset detail, graph and finding lookups are one traversal from the domain) or one collection per type (per-type schemas and indexes, but a new collection, edge collection and loaders per type).", "Decide in 1.1, before Phase 2"),
     ("Web roadmap and email mapping", "The four web steps are proposed. How the existing mail pass maps onto the DMARC phases is not confirmed.", "1.8 open item"),
     ("Reachability rules", "How internal and unknown are detected, and whether internal domains count in public-facing compliance KPIs.", "1.2 open item"),
     ("Removing sector and zone", "External API clients may read the fields; mark them @deprecated for one release first.", "0.10"),
-    ("EASM removal", "Weekly discovery must run side by side with the EASM discovery jobs for a few cycles before the jobs, subject and credentials are deleted.", "0.11 after 2.1"),
+    ("EASM removal", "EASM is removed outright, with no side-by-side run. Until weekly discovery (2.1) and the CT monitor (2.2) ship, discovery runs only per domain on request.", "0.11, 2.1, 2.2"),
     ("Privacy gates", "Leaked credentials (2.9), HackerOne researcher data (4.5) and employee-created repositories (2.12) need privacy sign-off before data is stored.", "PIA and legal opinion"),
     ("Partner data", "CCCS and SSC data is Protected B. Tracker is unclassified, so it ingests only an agreed unclassified extract, and no other work item depends on it.", "2.11 open item"),
-    ("Active checks", "port-scanner and artifact-prober reverse the passive-only rule and need an agreed authority, notification and opt-out.", "2.13, 2.14 open item"),
+    ("Passive data sources", "Port and service data (2.8), passive DNS and reverse WHOIS (2.2), and end-of-life data (3.1) need a chosen source. Tracker runs no active checks of its own.", "2.2, 2.8, 3.1 open items"),
     ("Untrusted-CA list rules", "Who maintains the list and its source, exact O= match against contains, issuer against subject, default severity and confidence (high; confirmed on issuer, probable on subject), whether sub-CA-only evidence counts, and whether departments are notified when a new entry matches their active certificate. The matching runs on chain data, not the client trust store.", "2.25 open item"),
     ("Unknown writer", "scanSummaries is in the schema and read by summaries, but no writer was found.", "Confirm before 1.5"),
 ]
@@ -1622,17 +1942,18 @@ SEQS = [
     ("seq_daily", "9.1 Daily scan pipeline", "Today", "One domain's path through the SCANS stream. Every arrow into or out of N is a JetStream subject with a durable pull consumer."),
     ("seq_auth", "9.2 Sign-in, TFA, token refresh and permission checks", "Today, with the 0.8 and 1.3 change noted", "The refresh token lives only in an httpOnly cookie; the short-lived auth JWT travels in the Authorization header."),
     ("seq_rescan", "9.3 On-demand rescan with live status", "0.5", "requestScan gains a DNS scan type and rate limits on top of today's 30-minute pending guard."),
-    ("seq_finding", "9.4 Finding lifecycle, enrichment and auto-resolve", "1.1, 3.1, 3.2", "Auto-resolve is what makes MTTR measurable: a finding closes when a scan that covered its check no longer reproduces it."),
+    ("seq_finding", "9.4 Finding lifecycle, enrichment, auto-resolve and guidance at read time", "1.1, 3.1, 3.2", "Events carry the guidanceTag and evidence.observed, never tag text. A finding resolves after two consecutive covering scans miss it, and a recurrence reopens the same finding. The API resolves Finding.guidance from the guidance catalogue when the finding is read, so a text edit shows everywhere at once."),
     ("seq_discovery", "9.5 Weekly per-org discovery, attribution and candidate review", "2.1, 2.2", "Discovery runs once a week per organization across all its apexes. New names arrive as candidates, never as approved, and carry the reasons Tracker attributes them to the department."),
-    ("seq_triage", "9.6 Triage, SLA alerts and ITSM tickets", "4.2, 4.4", "Lifecycle changes go onto one event stream; Notify, webhooks and ticket connectors all subscribe to it."),
-    ("seq_acceptance", "9.7 Risk acceptance and expiry", "4.3", "Only a holder of delegated authority in the same org can approve, never their own request, and never gc_viewer or super admin."),
+    ("seq_triage", "9.6 Triage, SLA alerts and ITSM tickets", "4.2, 4.4", "Lifecycle changes go onto one event stream; Notify, webhooks, ticket connectors and the STIX/TAXII and SIEM export all subscribe to it. Due dates come from the org's SLA policy; operators can only override them, with a reason."),
+    ("seq_acceptance", "9.7 Risk acceptance, review and expiry", "4.3, 1.3", "Only a holder of delegated authority in the same org can approve, never their own request, and never gc_viewer or super admin. The acceptance runs from approval. On gc-compliance findings it changes compliance numbers only after TBS review."),
     ("seq_h1", "9.8 HackerOne two-way sync", "4.5", "cvd-enrollment already pushes scope nightly; 4.5 adds the report pull and the status push."),
     ("seq_partners", "9.9 Optional CCCS and SSC extracts, and validation evidence", "2.11, 4.1", "Partner findings arrive only if an unclassified extract is agreed. Protected B test reports are recorded as a reference only. EASM is not a source."),
-    ("seq_exec", "9.10 Exec rollups and read-only drill-down", "1.3, 1.5, 5.1", "Exec screens read only precomputed rollups; the browser never aggregates. Filters are scope, reachability and tag; there is no sector grouping."),
+    ("seq_exec", "9.10 Exec rollups and read-only drill-down", "1.3, 1.5, 5.1, 5.2", "Exec screens read only precomputed rollups; the browser never aggregates. Rollups count only confirmed, in-scope domains, show accepted findings in their own column and use the median for MTTR. Filters are scope, reachability and tag; there is no sector grouping."),
     ("seq_reports", "9.11 Briefing packs and scheduled reports", "5.3, 5.4", "Report generation is audit-logged. The plan does not name where files are stored."),
     ("seq_advisory", "9.12 CCCS advisory to affected domains", "1.9, 3.3", "Generalizes the AL26-026 logic hardcoded in php_detection.py and App.js, using the component inventory."),
     ("seq_patchlist", "9.13 Component inventory and patch lists", "1.9, 1.10", "Components are inventory, not findings. A patch list works before any CVE or advisory mapping exists."),
     ("seq_untrusted_ca", "9.14 Untrusted-CA certificate detection and list change", "2.25, 2.4, 1.1", "The scan path matches the served chain against the untrustedCas list. A list change re-matches the stored certificate inventory, so findings appear or resolve without waiting for the next daily scan."),
+    ("seq_tbs_review", "9.15 TBS review of department changes", "1.3, 4.3, 1.2", "A false positive or acceptance on a gc-compliance finding, a reachability override or a compensating control waits for a gc:review holder. Until it is approved it shows as pending TBS review and the finding still counts."),
 ]
 seq_html = "\n".join(
     f'<section class="sub" id="{k}"><h3>{esc(t)} <span class="when">{esc(w)}</span></h3>{fig(k, c, t)}</section>' for k, t, w, c in SEQS)
@@ -1748,7 +2069,7 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
   <div class="eyebrow">Tracker · CTEM roadmap · UML</div>
   <h1>Tracker CTEM system model</h1>
   <p class="lede">How data moves through Tracker today, and what the CTEM roadmap adds: components, NATS subjects, ArangoDB collections, interactions, lifecycles and permissions. Each new element is tagged with the work item from the plan that delivers it.</p>
-  <div class="meta"><span><b>Version</b> v2, 2 December 2026 (updated 7 December 2026: untrusted-CA certificates, 2.25)</span><span><b>Sources</b> CTEM_PLAN_v2.md and the tracker repository (code read on 1 December 2026)</span><span><b>Notation</b> UML class, sequence and state diagrams, plus flowcharts for components</span></div>
+  <div class="meta"><span><b>Version</b> v2, 2 December 2026 (updated 15 December 2026: passive checks only, with 2.13, 2.14 and 2.19 removed; the B1 finding model with a guidance catalogue, per-org overlay and new lifecycle; TBS review and new roles; rollup and retention rules)</span><span><b>Sources</b> CTEM_PLAN_v2.md (updated 15 December 2026), tracker-ctem-schema.graphql and the tracker repository (code read on 1 December 2026)</span><span><b>Notation</b> UML class, sequence and state diagrams, plus flowcharts for components</span></div>
   <div class="legend">
     <span><i class="lg-box" aria-hidden="true"></i>Added by the roadmap</span>
     <span><i class="lg-box susp" aria-hidden="true"></i>Suspended in production today</span>
@@ -1773,12 +2094,14 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
     <div><b>8 + 12</b><span>long-running consumers and scheduled jobs today (2 jobs suspended)</span></div>
   </div>
   <ol class="findings-list">
-    <li><strong>One keystone, centred on domains.</strong> <code>domains</code> stays the anchor. Derived assets live in <code>domainAssets</code>, linked by <code>domainsToAssets</code> edges, and inherit org, scope and reachability from their domains. <code>findings</code> (1.1) carries a category: <code>gc-compliance</code> or <code>threat-exposure</code>. Today findings never resolve.</li>
+    <li><strong>One keystone, centred on domains.</strong> <code>domains</code> stays the anchor. Derived assets live in <code>domainAssets</code>, linked by <code>domainsToAssets</code> edges, and inherit org, scope and reachability from their domains. A domainless IP in a GC-attributed range joins through candidate review and an <code>orgClaimsAsset</code> edge (2.3). <code>findings</code> (1.1) carries a category: <code>gc-compliance</code> or <code>threat-exposure</code>. Today findings never resolve.</li>
+    <li><strong>Guidance is reference data.</strong> A finding references a guidance tag or threat guidance entry by <code>guidanceTag</code> and holds only the instance: evidence, lifecycle and a per-org overlay <code>orgs[]</code>. The API resolves <code>Finding.guidance</code> from <code>services/guidance/guidance.json</code> when the finding is read.</li>
+    <li><strong>Passive only.</strong> Tracker runs no active checks. Port scanning (2.13), sensitive-artifact probing (2.14) and zone-transfer checks (2.19) are removed; their IDs stay as gaps. Service data comes from passive datasets (2.8).</li>
     <li><strong>Full compliance, not tiers.</strong> Headline measures are the % of domains fully web-compliant and fully email-compliant, with a web roadmap (<code>domains.webPhase</code>) beside the DMARC phases (1.8).</li>
     <li><strong>One bus in, one bus out.</strong> Every detector publishes onto <code>scans.findings.*</code>. EASM is retired (0.11); CCCS and SSC join only if an unclassified extract is agreed. Every lifecycle change publishes onto <code>findings.events.*</code>, which Notify, webhooks, ITSM and HackerOne subscribe to.</li>
-    <li><strong>Exec screens read rollups only.</strong> <code>services/summaries</code> precomputes per-org, per-day scorecards; the API serves them to <code>gc_viewer</code> read-only.</li>
-    <li><strong>Departments keep decisions.</strong> Risk acceptance needs a holder of delegated authority in the same org. Tracker records, tracks and reports.</li>
-    <li><strong>A live defect to fix first.</strong> Two writers share <code>additionalFindings</code> with different upsert keys (see 13). It is dormant while the EASM import is suspended, and 0.11 deletes the import.</li>
+    <li><strong>Exec screens read rollups only.</strong> <code>services/summaries</code> precomputes per-org, per-day scorecards; the API serves them to <code>gc_viewer</code> read-only. Rollups count only confirmed, in-scope domains, count accepted findings separately, and report MTTR as the median.</li>
+    <li><strong>Departments keep decisions, TBS reviews what changes the numbers.</strong> Risk acceptance needs a holder of delegated authority in the same org. False positives and acceptances on <code>gc-compliance</code> findings, reachability overrides and compensating controls change compliance numbers only after a <code>gc:review</code> holder approves them (1.3).</li>
+    <li><strong>A live defect to fix first.</strong> Two writers share <code>additionalFindings</code> with different upsert keys (see 13). It is dormant while the EASM import is suspended, and 0.11 deletes the import. The collection stays behind the interim findings view until 1.1.</li>
   </ol>
 </section>
 
@@ -1793,13 +2116,13 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
   <h3>2.1 Request path and scan pipeline</h3>
   {fig("comp_today_runtime", "Arrows between scanners name the NATS subject they publish on; all of them pass through the single SCANS JetStream stream. The API publishes three subjects: priority scans, discovery and EASM seeding. The EASM jobs and subject are removed in 0.11.")}
   <h3>2.2 Scheduled jobs and external integrations</h3>
-  {fig("comp_today_jobs", "Cron schedules use America/Toronto. domain-cleanup and import-easm-additional-findings are suspended in production; staging and GKE also suspend domain-dispatcher. The three EASM jobs are retired in 0.11, once weekly discovery (2.1) is live.")}
+  {fig("comp_today_jobs", "Cron schedules use America/Toronto. domain-cleanup and import-easm-additional-findings are suspended in production; staging and GKE also suspend domain-dispatcher. The three EASM jobs are removed outright in 0.11, with no side-by-side run.")}
 </section>
 
 <section id="target">
   <h2>3 · Target components</h2>
   <p>What the roadmap adds around the existing pipeline. The scanners and processors in section 2 stay; they gain new publishers alongside them and new subscribers downstream.</p>
-  {fig("comp_target", "Weekly per-org discovery and the CT monitor feed candidates onto domains. Derived assets hang off domains. All detectors converge on findings-processor, enrichment sits between it and storage, and a single event stream feeds every outbound integration. Exec reads come only from orgScorecards and chartSummaries. The partner connector is drawn faint because it exists only if an extract is agreed.")}
+  {fig("comp_target", "Weekly per-org discovery and the CT monitor (with passive DNS and reverse WHOIS) feed candidates onto domains; domainless IPs come in through candidate review. Derived assets hang off domains, and services come from a passive dataset. All detectors converge on findings-processor with the guidanceTag and evidence.observed, enrichment sits between it and storage, and a single event stream feeds every outbound integration. The API reads guidance text from the catalogue at read time. Exec reads come only from orgScorecards and chartSummaries. The partner connector and the interim additionalFindings store are drawn faint.")}
 </section>
 
 <section id="events">
@@ -1825,17 +2148,19 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
 
 <section id="model-target">
   <h2>6 · Target data model</h2>
-  <h3>6.1 Domains, derived assets and findings, the keystone (1.1, 1.2, 1.8, 1.9, 2.25)</h3>
-  {fig("dm_target_core", "domains stays the anchor and keeps its edges. untrustedCas (2.25) is the super-admin list that certificate matches and untrusted-certificate evidence point to by caId. domainAssets is one collection with a type field (recommended; one collection per type is the alternative, decided in 1.1); the subclasses show the fields each type adds. Derived assets have no claims. Claims carry the department's view of each domain: confirmation, scope, owner type, criticality and owner. Reachability lives on the domain because it describes the name.")}
-  <h3>6.2 Workflow, governance and context</h3>
-  {fig("dm_target_workflow", "Triage (comments, SLA policy), risk authority on the affiliation, the shared tag catalogue with categories and rules (1.10), advisories, the CVE catalogue that enrichment reads, change events and saved views. There is no sector taxonomy. advisoryFindings is a proposed name.")}
-  <h3>6.3 Integrations, platform and rollups</h3>
-  {fig("dm_target_platform", "Per-org integration settings (tokens, webhooks, ITSM connectors, scan policy) and platform records (scan runs, partner agreements, flags, banners). orgScorecards is the daily exec rollup: full web and email compliance, phase mix, and every measure split by finding category and reachability.")}
+  <h3>6.1 Domains and derived assets, the keystone (1.1, 1.2, 1.9, 2.3, 2.25)</h3>
+  {fig("dm_target_core", "domains stays the anchor and keeps its edges. untrustedCas (2.25) is the super-admin list that certificate matches point to by caId. domainAssets is one collection with a type field (recommended; one collection per type is the alternative, decided in 1.1); the subclasses show the fields each type adds. Derived assets have no claims; the one exception is a domainless IP approved through candidate review, which gets an orgClaimsAsset edge (2.3). Claims carry the department's view of each domain: confirmation, scope, owner type, criticality and owner. Reachability lives on the domain because it describes the name, and keeps the system value and the override apart.")}
+  <h3>6.2 Findings and the guidance catalogue (B1, B7, 1.1, 1.3, 4.2, 4.3)</h3>
+  {fig("dm_target_findings", "B1 is the schema of record. A finding is one occurrence on one domain or derived asset. It references a GuidanceTag by guidanceTag: a requirement tag for gc-compliance findings, or a threat guidance entry (threat-cve and so on, with no requirement or level) for threat-exposure findings. Findings never copy tag text. orgs[] holds one overlay per claiming org, so each org counts the finding once with its own criticality, SLA, assignee and acceptance. fixed is a validation result, not a status. Restricted types keep minimal evidence. Retention is 7 years.")}
+  <h3>6.3 Workflow, governance and context</h3>
+  {fig("dm_target_workflow", "Triage (comments, SLA policy), risk authority and exec mode on the affiliation, gc:review on the user, the shared tag catalogue with categories and rules (1.10), advisories, the CVE catalogue that enrichment reads, change events and saved views. There is no sector taxonomy and no grouping of departments by tag. advisoryFindings is a proposed name.")}
+  <h3>6.4 Integrations, platform and rollups</h3>
+  {fig("dm_target_platform", "Per-org integration settings (tokens, webhooks, ServiceNow, Jira, STIX/TAXII and SIEM connectors) and platform records (scan runs, partner agreements, flags, banners). orgScorecards is the daily exec rollup: full web and email compliance, phase mix, counts by finding type, and every measure split by finding category and reachability. It counts only confirmed, in-scope domains, keeps accepted findings in their own column, and reports MTTR as the median.")}
 </section>
 
 <section id="catalogue">
   <h2>7 · Collection catalogue</h2>
-  <p>Every collection, today and target, with the work item that touches it and who writes and reads it. Use the filters to narrow the list.</p>
+  <p>Every collection, today and target, with the work item that touches it and who writes and reads it. Retention is 7 years for findings, comments, rollups and asset history, to back Risk and Compliance Process evidence; <code>changeEvents</code> (13 months) and data whose PIA sets a shorter period (2.9) are the exceptions. Use the filters to narrow the list.</p>
   <div class="filters" role="group" aria-label="Filter collections">
     <button type="button" data-filter="all" aria-pressed="true">All ({len(CATALOGUE)})</button>
     <button type="button" data-filter="new" aria-pressed="false">New ({counts["new"]})</button>
@@ -1864,23 +2189,24 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
 <section id="states">
   <h2>10 · Lifecycles</h2>
   <div class="two">
-    <div><h3>10.1 Finding status <span class="when">1.1, 4.3</span></h3>{fig("st_finding", "Resolved comes only from a covering scan that no longer reproduces the finding, so time to close is measured, not declared.")}</div>
+    <div><h3>10.1 Finding status <span class="when">1.1, 1.3, 4.3</span></h3>{fig("st_finding", "Statuses are open, in_progress, resolved, accepted and false_positive. A finding resolves after two consecutive covering scans miss it, and a recurrence reopens the same finding with a new statusHistory interval. An expired acceptance reopens with a fresh SLA. On gc-compliance findings, accepted and false_positive change compliance numbers only after TBS review.")}</div>
     <div><h3>10.2 Asset confirmation <span class="when">1.2, 2.1</span></h3>{fig("st_claim", "Confirmation is one of three claim fields; scope (in-scope, monitor-only, out-of-scope) and owner type (self, third-party, vendor, shared) change independently.")}</div>
-    <div><h3>10.3 Risk acceptance <span class="when">4.3</span></h3>{fig("st_acceptance", "Declined is a proposed state; the plan defines request, approval and expiry. Expiry reopens the finding and notifies its owner.")}</div>
-    <div><h3>10.4 Validation evidence <span class="when">4.1</span></h3>{fig("st_validation", "Results come from the department, SSC, CCCS or HackerOne. A fixed result triggers a Tracker rescan to confirm closure.")}</div>
+    <div><h3>10.3 Risk acceptance <span class="when">4.3</span></h3>{fig("st_acceptance", "Declined is a proposed state; the plan defines request, approval and expiry. The acceptance runs from approval and gets a reviewAt reminder. Expiry reopens the finding with a fresh SLA and notifies its owner.")}</div>
+    <div><h3>10.4 Validation evidence <span class="when">4.1</span></h3>{fig("st_validation", "Results come from the department, SSC, CCCS or HackerOne. fixed is a result, not a finding status: it triggers a Tracker rescan, and the finding resolves when the rescans confirm the fix.")}</div>
+    <div><h3>10.5 TBS review <span class="when">1.3, 4.3</span></h3>{fig("st_tbs_review", "Pending items still count against the department. Who holds gc:review, the target turnaround and what happens to an item left unreviewed are open.")}</div>
   </div>
 </section>
 
 <section id="permissions">
   <h2>11 · Roles and permissions</h2>
-  <p>Target behaviour, enforced by the API in <code>api/src/access-control.js</code>. The frontend's <code>can()</code> only decides what to show. Cells marked "to confirm" are not settled in the plan.</p>
-  <div class="tbl"><table><thead><tr><th>Capability</th><th>Org user</th><th>Org admin / owner</th><th>Risk authority</th><th>gc_viewer</th><th>super_admin</th><th>Work item</th></tr></thead><tbody>{perm_rows}</tbody></table></div>
+  <p>Target behaviour, enforced by the API in <code>api/src/access-control.js</code>. The frontend's <code>can()</code> only decides what to show. Cells marked "to confirm" are not settled in the plan. Restricted finding types follow Classification: minimal evidence, every view audit-logged, and left out of exports, webhooks and tickets unless the receiving system is approved for them.</p>
+  <div class="tbl"><table><thead><tr><th>Capability</th><th>Org user</th><th>Org admin / owner</th><th>Risk authority</th><th>gc_viewer</th><th>TBS reviewer (gc:review)</th><th>super_admin</th><th>Work item</th></tr></thead><tbody>{perm_rows}</tbody></table></div>
 </section>
 
 <section id="deps">
   <h2>12 · Build order</h2>
   <p>Data dependencies between work items, taken from the plan text. An arrow means the left item supplies data or structure the right item needs.</p>
-  {fig("deps", "1.1 (thick outline) feeds most later items directly or indirectly. 1.2 must land before 1.5 because the shared scope policy decides what counts in rollups. 0.11 removes EASM only after weekly discovery (2.1) is live. The dotted arrow from 2.11 is optional.")}
+  {fig("deps", "1.1 (thick outline) feeds most later items directly or indirectly. 1.2 must land before 1.5 because the shared scope policy decides what counts in rollups. 0.11 removes EASM outright, with no side-by-side run, so it has no dependency on 2.1. 1.3 feeds 4.3 because acceptances on gc-compliance findings go through TBS review. 2.25 is in Phase 2. The dotted arrow from 2.11 is optional.")}
 </section>
 
 <section id="risks">
