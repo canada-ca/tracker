@@ -37,10 +37,8 @@ export const domainType = new GraphQLObjectType({
     hasDMARCReport: {
       type: GraphQLBoolean,
       description: 'Whether or not the domain has a aggregate dmarc report.',
-      resolve: async ({ _id }, _, { auth: { checkDomainOwnership } }) => {
-        return await checkDomainOwnership({
-          domainId: _id,
-        })
+      resolve: async ({ _id }, _, { dataSources: { auth: authDS } }) => {
+        return await authDS.domainOwnershipByDomainId.load(_id)
       },
     },
     lastRan: {
@@ -273,13 +271,12 @@ export const domainType = new GraphQLObjectType({
           i18n,
           userKey,
           loaders: { loadDmarcSummaryEdgeByDomainIdAndPeriod, loadStartDateFromPeriod },
-          auth: { checkDomainOwnership, userRequired },
+          auth: { userRequired },
+          dataSources: { auth: authDS },
         },
       ) => {
         await userRequired()
-        const permitted = await checkDomainOwnership({
-          domainId: _id,
-        })
+        const permitted = await authDS.domainOwnershipByDomainId.load(_id)
 
         if (!permitted) {
           console.warn(
@@ -310,13 +307,11 @@ export const domainType = new GraphQLObjectType({
       resolve: async (
         { _id, _key, domain },
         __,
-        { i18n, userKey, loaders: { loadDmarcYearlySumEdge }, auth: { checkDomainOwnership, userRequired } },
+        { i18n, userKey, loaders: { loadDmarcYearlySumEdge }, auth: { userRequired }, dataSources: { auth: authDS } },
       ) => {
         await userRequired()
 
-        const permitted = await checkDomainOwnership({
-          domainId: _id,
-        })
+        const permitted = await authDS.domainOwnershipByDomainId.load(_id)
 
         if (!permitted) {
           console.warn(

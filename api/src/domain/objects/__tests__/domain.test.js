@@ -336,8 +336,8 @@ describe('given the domain object', () => {
               { _id: 1 },
               {},
               {
+                dataSources: { auth: { domainOwnershipByDomainId: { load: mockedCheckOwnership } } },
                 auth: {
-                  checkDomainOwnership: mockedCheckOwnership,
                   userRequired: mockedUserRequired,
                 },
               },
@@ -357,8 +357,8 @@ describe('given the domain object', () => {
               { _id: 1 },
               {},
               {
+                dataSources: { auth: { domainOwnershipByDomainId: { load: mockedCheckOwnership } } },
                 auth: {
-                  checkDomainOwnership: mockedCheckOwnership,
                   userRequired: mockedUserRequired,
                 },
               },
@@ -561,8 +561,8 @@ describe('given the domain object', () => {
                   }),
                   loadStartDateFromPeriod: jest.fn().mockReturnValue('2021-01-01'),
                 },
+                dataSources: { auth: { domainOwnershipByDomainId: { load: jest.fn().mockResolvedValue(true) } } },
                 auth: {
-                  checkDomainOwnership: jest.fn().mockReturnValue(true),
                   userRequired: jest.fn(),
                   tokenize,
                 },
@@ -611,8 +611,8 @@ describe('given the domain object', () => {
                     loadDmarcSummaryEdgeByDomainIdAndPeriod: jest.fn(),
                     loadStartDateFromPeriod: jest.fn().mockReturnValue('2021-01-01'),
                   },
+                  dataSources: { auth: { domainOwnershipByDomainId: { load: jest.fn().mockResolvedValue(false) } } },
                   auth: {
-                    checkDomainOwnership: jest.fn().mockReturnValue(false),
                     userRequired: jest.fn(),
                     loginRequiredBool: true,
                   },
@@ -662,8 +662,8 @@ describe('given the domain object', () => {
                     loadDmarcSummaryEdgeByDomainIdAndPeriod: jest.fn(),
                     loadStartDateFromPeriod: jest.fn().mockReturnValue('2021-01-01'),
                   },
+                  dataSources: { auth: { domainOwnershipByDomainId: { load: jest.fn().mockResolvedValue(false) } } },
                   auth: {
-                    checkDomainOwnership: jest.fn().mockReturnValue(false),
                     userRequired: jest.fn(),
                     loginRequiredBool: true,
                   },
@@ -704,8 +704,8 @@ describe('given the domain object', () => {
                     },
                   ]),
                 },
+                dataSources: { auth: { domainOwnershipByDomainId: { load: jest.fn().mockResolvedValue(true) } } },
                 auth: {
-                  checkDomainOwnership: jest.fn().mockReturnValue(true),
                   userRequired: jest.fn(),
                 },
               },
@@ -757,8 +757,8 @@ describe('given the domain object', () => {
                   loaders: {
                     loadDmarcYearlySumEdge: jest.fn(),
                   },
+                  dataSources: { auth: { domainOwnershipByDomainId: { load: jest.fn().mockResolvedValue(false) } } },
                   auth: {
-                    checkDomainOwnership: jest.fn().mockReturnValue(false),
                     userRequired: jest.fn(),
                     loginRequiredBool: true,
                   },
@@ -806,8 +806,8 @@ describe('given the domain object', () => {
                   loaders: {
                     loadDmarcYearlySumEdge: jest.fn(),
                   },
+                  dataSources: { auth: { domainOwnershipByDomainId: { load: jest.fn().mockResolvedValue(false) } } },
                   auth: {
-                    checkDomainOwnership: jest.fn().mockReturnValue(false),
                     userRequired: jest.fn(),
                     loginRequiredBool: true,
                   },
