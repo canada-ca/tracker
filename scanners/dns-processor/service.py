@@ -3,7 +3,6 @@ import datetime
 import ipaddress
 import json
 import logging
-import time
 from dataclasses import dataclass
 
 from concurrent.futures import ThreadPoolExecutor
@@ -14,13 +13,14 @@ import re
 import signal
 import sys
 import traceback
-from arango import ArangoClient, DocumentUpdateError
+from arango import ArangoClient
 from dotenv import load_dotenv
 from nats.js import JetStreamContext
 from nats.js.api import RetentionPolicy, AckPolicy, ConsumerConfig
 from nats.errors import TimeoutError as NatsTimeoutError
 
 from dns_processor.dns_processor import process_results
+from dns_processor.domain_update import update_domain
 from notify.send_mx_diff_email_alerts import send_mx_diff_email_alerts
 
 load_dotenv()
@@ -173,6 +173,24 @@ def check_mx_diff(processed_results, domain_id):
     return mx_record_diff
 
 
+def build_dns_domain_patch(domain, domain_patch, status_patch):
+    status = {}
+    if domain.get("status", None) is None:
+        status = {
+            "certificates": "info",
+            "ciphers": "info",
+            "curves": "info",
+            "dkim": "info",
+            "dmarc": "info",
+            "hsts": "info",
+            "https": "info",
+            "protocols": "info",
+            "spf": "info",
+            "ssl": "info",
+        }
+    return {**domain_patch, "status": {**status, **status_patch}}
+
+
 def is_cname_target(resolve_chain, domains):
     # Check if any CNAME record in the resolve chain points to a domain in the provided list
     for rrset in resolve_chain:
@@ -230,7 +248,7 @@ def process_msg(msg):
     if user_key is None:
         try:
             dns_entry = db.collection("dns").insert(snake_to_camel(processed_results))
-            domain.update({"latestDnsScan": dns_entry["_id"]})
+            domain_patch = {"latestDnsScan": dns_entry["_id"]}
 
             db.collection("domainsDNS").insert(
                 {
@@ -254,56 +272,32 @@ def process_msg(msg):
                 }
             )
 
-            if domain.get("status", None) is None:
-                domain.update(
-                    {
-                        "status": {
-                            "certificates": "info",
-                            "ciphers": "info",
-                            "curves": "info",
-                            "dkim": "info",
-                            "dmarc": "info",
-                            "hsts": "info",
-                            "https": "info",
-                            "protocols": "info",
-                            "spf": "info",
-                            "ssl": "info",
-                        }
-                    }
-                )
+            domain_patch["dmarcLocation"] = dmarc_location
 
-            if "dmarcLocation" not in domain.keys():
-                domain.update({"dmarcLocation": dmarc_location})
-            elif domain.get("dmarcLocation", None) != dmarc_location:
-                domain.update({"dmarcLocation": dmarc_location})
-
-            for key, val in {
+            status_patch = {
                 "dmarc": dmarc_status,
                 "spf": spf_status,
                 "dkim": dkim_status,
-            }.items():
-                domain["status"][key] = val
+            }
 
             dmarc_phase = processed_results.get("dmarc").get("phase")
             wildcard_sibling = processed_results.get("wildcard_sibling")
             wildcard_entry = processed_results.get("wildcard_entry")
 
-            domain.update({"phase": dmarc_phase})
-            domain.update({"wildcardSibling": wildcard_sibling})
-            domain.update({"wildcardEntry": wildcard_entry})
-            domain.update({"rcode": rcode})
-            domain.update(
-                {"hasCyberRua": processed_results.get("dmarc").get("has_cyber_rua")}
-            )
+            domain_patch["phase"] = dmarc_phase
+            domain_patch["wildcardSibling"] = wildcard_sibling
+            domain_patch["wildcardEntry"] = wildcard_entry
+            domain_patch["rcode"] = rcode
+            domain_patch["hasCyberRua"] = processed_results.get("dmarc").get("has_cyber_rua")
 
             dns_negative_tags = (
                 processed_results.get("spf", {"negative_tags": []}).get("negative_tags", []) +
                 processed_results.get("dmarc", {"negative_tags": []}).get("negative_tags", []) +
                 processed_results.get("dkim", {"negative_tags": []}).get("negative_tags", [])
             )
-            domain.update({"negativeTags": {"dns": dns_negative_tags}})
+            domain_patch["negativeTags"] = {"dns": dns_negative_tags}
 
-            domain.update({"webScanPending": True})
+            domain_patch["webScanPending"] = True
 
             all_ips_private = True
 
@@ -348,11 +342,11 @@ def process_msg(msg):
 
             # If we have no IPs, we can't do web scans. Set all web statuses to info
             if not scan_results.get("resolve_ips", None) or all_ips_private:
-                domain.update({"webScanPending": False})
-                domain.update({"blocked": False})
-                domain.update({"phpResult": None})
-                domain.update({"poweredByDotnet": None})
-                domain["status"].update(
+                domain_patch["webScanPending"] = False
+                domain_patch["blocked"] = False
+                domain_patch["phpResult"] = None
+                domain_patch["poweredByDotnet"] = None
+                status_patch.update(
                     {
                         "https": "info",
                         "ssl": "info",
@@ -365,27 +359,11 @@ def process_msg(msg):
                     }
                 )
 
-            del domain["_rev"]
-            try:
-                db.collection("domains").update(domain)
-            except DocumentUpdateError as e:
-                error_str = str(e)
-                start_retry = time.monotonic()
-                document_updated = False
-                # Retry for 5 seconds in case another process is updating the same document
-                while time.monotonic() - start_retry < 5:
-                    try:
-                        db.collection("domains").update(domain)
-                        document_updated = True
-                        break
-                    except DocumentUpdateError as while_e:
-                        time.sleep(0.1)
-                        error_str = str(while_e)
-                        continue
-                if not document_updated:
-                    logger.error(
-                        f"Error while updating domain after retrying for received message: {msg}: {error_str}"
-                    )
+            update_domain(
+                db,
+                domain_key,
+                lambda current: build_dns_domain_patch(current, domain_patch, status_patch),
+            )
 
             if processed_results.get("cname_record") is not None and CNAME_MONITOR_ONLY_LIST:
                 try:

@@ -3,7 +3,6 @@ import logging
 import asyncio
 import os
 import signal
-import time
 from dataclasses import dataclass
 
 from concurrent.futures import ThreadPoolExecutor
@@ -12,7 +11,7 @@ import sys
 import traceback
 import re
 
-from arango import ArangoClient, DocumentUpdateError
+from arango import ArangoClient
 from dotenv import load_dotenv
 import nats
 from nats.errors import TimeoutError as NatsTimeoutError
@@ -49,6 +48,7 @@ logger = logging.getLogger(__name__)
 from web_processor.web_processor import process_results
 from web_processor.php_detection import php_result_for_run
 from web_processor.dotnet_detection import powered_by_dotnet_for_run
+from web_processor.domain_update import update_domain
 
 
 NAME = os.getenv("NAME", "web_processor")
@@ -94,6 +94,135 @@ def snake_to_camel(d):
         }
 
 
+def build_web_domain_patch(domain, web_scan_key, msg):
+    patch = {}
+
+    web_doc_cursor = db.aql.execute(
+        """
+        FOR webV, e IN 1 ANY @web_scan_id webToWebScans
+            LIMIT 1
+            RETURN webV._id
+        """,
+        bind_vars={"web_scan_id": f"webScan/{web_scan_key}"},
+    )
+    if not web_doc_cursor.empty():
+        patch["latestWebScan"] = web_doc_cursor.next()
+
+    status = {}
+    if domain.get("status", None) == None:
+        status = {
+            "certificates": "info",
+            "ciphers": "info",
+            "curves": "info",
+            "dkim": "info",
+            "dmarc": "info",
+            "hsts": "info",
+            "https": "info",
+            "protocols": "info",
+            "spf": "info",
+            "ssl": "info",
+        }
+
+    all_web_scan_cursor = db.aql.execute(
+        """
+        WITH web, webScan
+        FOR webV,e IN 1 ANY @web_scan_id webToWebScans
+            FOR webScanV, webScanE IN 1 ANY webV._id webToWebScans
+                FILTER webScanV.status == "complete"
+                RETURN {
+                    "scan_status": webScanV.status,
+                    "https_status": webScanV.results.connectionResults.httpsStatus,
+                    "hsts_status": webScanV.results.connectionResults.hstsStatus,
+                    "certificate_status": webScanV.results.tlsResult.certificateStatus,
+                    "tls_result": webScanV.results.tlsResult,
+                    "connection_results": webScanV.results.connectionResults,
+                    "has_entrust_certificate": webScanV.results.tlsResult.certificateChainInfo.hasEntrustCertificate,
+                    "ssl_status": webScanV.results.tlsResult.sslStatus,
+                    "protocol_status": webScanV.results.tlsResult.protocolStatus,
+                    "cipher_status": webScanV.results.tlsResult.cipherStatus,
+                    "curve_status": webScanV.results.tlsResult.curveStatus,
+                    "blocked_category": webScanV.results.connectionResults.httpsChainResult.connections[0].connection.blockedCategory,
+                }
+        """,
+        bind_vars={"web_scan_id": f"webScan/{web_scan_key}"},
+    )
+
+    all_web_scans = [web_scan for web_scan in all_web_scan_cursor]
+    https_statuses = []
+    hsts_statuses = []
+    ssl_statuses = []
+    protocol_statuses = []
+    cipher_statuses = []
+    curve_statuses = []
+    certificate_statuses = []
+    blocked_categories = []
+    has_entrust_certificate = False
+    scan_pending = False
+    web_negative_findings = set()
+    for web_scan in all_web_scans:
+        # Skip incomplete scans
+        if web_scan["scan_status"] != "complete":
+            scan_pending = True
+            continue
+        if web_scan["has_entrust_certificate"]:
+            has_entrust_certificate = True
+        https_statuses.append(web_scan["https_status"])
+        hsts_statuses.append(web_scan["hsts_status"])
+        ssl_statuses.append(web_scan["ssl_status"])
+        protocol_statuses.append(web_scan["protocol_status"])
+        cipher_statuses.append(web_scan["cipher_status"])
+        curve_statuses.append(web_scan["curve_status"])
+        certificate_statuses.append(web_scan["certificate_status"])
+        blocked_categories.append(web_scan["blocked_category"])
+        web_negative_findings.update(web_scan.get("tls_result", {"negativeTags": []}).get("negativeTags"))
+        web_negative_findings.update(web_scan.get("connection_results", {"negativeTags": []}).get("negativeTags"))
+
+    def get_status(statuses):
+        if "fail" in statuses:
+            return "fail"
+        elif "pass" in statuses:
+            return "pass"
+        else:
+            return "info"
+
+    status["https"] = get_status(https_statuses)
+    status["hsts"] = get_status(hsts_statuses)
+
+    status["ssl"] = get_status(ssl_statuses)
+    status["protocols"] = get_status(protocol_statuses)
+    status["ciphers"] = get_status(cipher_statuses)
+    status["curves"] = get_status(curve_statuses)
+    status["certificates"] = get_status(certificate_statuses)
+    patch["blocked"] = any(
+        [bool(blocked_category) for blocked_category in blocked_categories]
+    )
+    patch["webScanPending"] = scan_pending
+    patch["hasEntrustCertificate"] = has_entrust_certificate
+    try:
+        patch["phpResult"] = php_result_for_run(
+            completed_web_scans=all_web_scans,
+            domain_name=domain["domain"],
+        )
+    except Exception as e:
+        patch["phpResult"] = None
+        logger.error(
+            f"Error while detecting PHP for received message: {msg}: {str(e)} \n\nFull traceback: {traceback.format_exc()}"
+        )
+    try:
+        patch["poweredByDotnet"] = powered_by_dotnet_for_run(
+            completed_web_scans=all_web_scans,
+            domain_name=domain["domain"],
+        )
+    except Exception as e:
+        patch["poweredByDotnet"] = None
+        logger.error(
+            f"Error while detecting .NET Framework for received message: {msg}: {str(e)} \n\nFull traceback: {traceback.format_exc()}"
+        )
+    patch["status"] = status
+    patch["negativeTags"] = {"web": list(web_negative_findings)}
+    return patch
+
+
 def process_msg(msg):
     subject = msg.subject
     reply = msg.reply
@@ -125,156 +254,11 @@ def process_msg(msg):
                 },
             )
 
-            domain = db.collection("domains").get({"_key": domain_key})
-
-            web_doc_cursor = db.aql.execute(
-                """
-                FOR webV, e IN 1 ANY @web_scan_id webToWebScans
-                    LIMIT 1
-                    RETURN webV._id
-                """,
-                bind_vars={"web_scan_id": f"webScan/{web_scan_key}"},
+            update_domain(
+                db,
+                domain_key,
+                lambda current: build_web_domain_patch(current, web_scan_key, msg),
             )
-            if not web_doc_cursor.empty():
-                domain.update({"latestWebScan": web_doc_cursor.next()})
-
-            if domain.get("status", None) == None:
-                domain.update(
-                    {
-                        "status": {
-                            "certificates": "info",
-                            "ciphers": "info",
-                            "curves": "info",
-                            "dkim": "info",
-                            "dmarc": "info",
-                            "hsts": "info",
-                            "https": "info",
-                            "protocols": "info",
-                            "spf": "info",
-                            "ssl": "info",
-                        }
-                    }
-                )
-
-            all_web_scan_cursor = db.aql.execute(
-                """
-                WITH web, webScan
-                FOR webV,e IN 1 ANY @web_scan_id webToWebScans
-                    FOR webScanV, webScanE IN 1 ANY webV._id webToWebScans
-                        FILTER webScanV.status == "complete"
-                        RETURN {
-                            "scan_status": webScanV.status,
-                            "https_status": webScanV.results.connectionResults.httpsStatus,
-                            "hsts_status": webScanV.results.connectionResults.hstsStatus,
-                            "certificate_status": webScanV.results.tlsResult.certificateStatus,
-                            "tls_result": webScanV.results.tlsResult,
-                            "connection_results": webScanV.results.connectionResults,
-                            "has_entrust_certificate": webScanV.results.tlsResult.certificateChainInfo.hasEntrustCertificate,
-                            "ssl_status": webScanV.results.tlsResult.sslStatus,
-                            "protocol_status": webScanV.results.tlsResult.protocolStatus,
-                            "cipher_status": webScanV.results.tlsResult.cipherStatus,
-                            "curve_status": webScanV.results.tlsResult.curveStatus,
-                            "blocked_category": webScanV.results.connectionResults.httpsChainResult.connections[0].connection.blockedCategory,
-                        }
-                """,
-                bind_vars={"web_scan_id": f"webScan/{web_scan_key}"},
-            )
-
-            all_web_scans = [web_scan for web_scan in all_web_scan_cursor]
-            https_statuses = []
-            hsts_statuses = []
-            ssl_statuses = []
-            protocol_statuses = []
-            cipher_statuses = []
-            curve_statuses = []
-            certificate_statuses = []
-            blocked_categories = []
-            has_entrust_certificate = False
-            scan_pending = False
-            web_negative_findings = set()
-            for web_scan in all_web_scans:
-                # Skip incomplete scans
-                if web_scan["scan_status"] != "complete":
-                    scan_pending = True
-                    continue
-                if web_scan["has_entrust_certificate"]:
-                    has_entrust_certificate = True
-                https_statuses.append(web_scan["https_status"])
-                hsts_statuses.append(web_scan["hsts_status"])
-                ssl_statuses.append(web_scan["ssl_status"])
-                protocol_statuses.append(web_scan["protocol_status"])
-                cipher_statuses.append(web_scan["cipher_status"])
-                curve_statuses.append(web_scan["curve_status"])
-                certificate_statuses.append(web_scan["certificate_status"])
-                blocked_categories.append(web_scan["blocked_category"])
-                web_negative_findings.update(web_scan.get("tls_result", {"negativeTags": []}).get("negativeTags"))
-                web_negative_findings.update(web_scan.get("connection_results", {"negativeTags": []}).get("negativeTags"))
-
-            def get_status(statuses):
-                if "fail" in statuses:
-                    return "fail"
-                elif "pass" in statuses:
-                    return "pass"
-                else:
-                    return "info"
-
-            domain["status"]["https"] = get_status(https_statuses)
-            domain["status"]["hsts"] = get_status(hsts_statuses)
-
-            domain["status"]["ssl"] = get_status(ssl_statuses)
-            domain["status"]["protocols"] = get_status(protocol_statuses)
-            domain["status"]["ciphers"] = get_status(cipher_statuses)
-            domain["status"]["curves"] = get_status(curve_statuses)
-            domain["status"]["certificates"] = get_status(certificate_statuses)
-            domain["blocked"] = any(
-                [bool(blocked_category) for blocked_category in blocked_categories]
-            )
-            domain["webScanPending"] = scan_pending
-            domain["hasEntrustCertificate"] = has_entrust_certificate
-            try:
-                domain["phpResult"] = php_result_for_run(
-                    completed_web_scans=all_web_scans,
-                    domain_name=domain["domain"],
-                )
-            except Exception as e:
-                domain["phpResult"] = None
-                logger.error(
-                    f"Error while detecting PHP for received message: {msg}: {str(e)} \n\nFull traceback: {traceback.format_exc()}"
-                )
-            try:
-                domain["poweredByDotnet"] = powered_by_dotnet_for_run(
-                    completed_web_scans=all_web_scans,
-                    domain_name=domain["domain"],
-                )
-            except Exception as e:
-                domain["poweredByDotnet"] = None
-                logger.error(
-                    f"Error while detecting .NET Framework for received message: {msg}: {str(e)} \n\nFull traceback: {traceback.format_exc()}"
-                )
-            domain["negativeTags"]["web"] = list(web_negative_findings)
-
-            del domain["_rev"]
-            try:
-                db.collection("domains").update(domain)
-            except DocumentUpdateError as e:
-                error_str = str(e)
-                start_retry = time.monotonic()
-                document_updated = False
-                # Retry for 5 seconds in case another process is updating the same document
-                while time.monotonic() - start_retry < 5:
-                    try:
-                        db.collection("domains").update(domain)
-                        document_updated = True
-                        break
-                    except DocumentUpdateError as while_e:
-                        time.sleep(0.1)
-                        error_str = str(while_e)
-                        continue
-                if not document_updated:
-                    logger.error(
-                        f"Error while updating domain after retrying for received message: {msg}: {error_str}"
-                    )
-
         except Exception as e:
             logger.error(
                 f"Error while inserting processed results for received message: {msg}: {str(e)} \n\nFull traceback: {traceback.format_exc()}"

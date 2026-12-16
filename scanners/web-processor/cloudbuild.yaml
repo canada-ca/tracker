@@ -1,4 +1,17 @@
 steps:
+  - name: "docker:29"
+    id: start_testdb
+    entrypoint: "ash"
+    args:
+      [
+        "-c",
+        "docker run --net cloudbuild --name testdb -e ARANGO_NO_AUTH=1 -d -p 127.0.0.1:8529:8529 arangodb/arangodb:3.12.1",
+      ]
+
+  - name: mikewilliamson/wait-for
+    id: wait_testdb
+    args: ["testdb:8529"]
+
   - name: "gcr.io/cloud-builders/docker"
     id: build-test-image
     dir: scanners/web-processor
@@ -9,6 +22,8 @@ steps:
     dir: /web-processor
     entrypoint: python3
     args: ["-m", "pytest", "-v"]
+    env:
+      - "DB_URL=http://testdb:8529"
 
   - name: "gcr.io/cloud-builders/docker"
     id: generate-image-name
