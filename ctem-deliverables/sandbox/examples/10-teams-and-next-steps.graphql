@@ -1,0 +1,109 @@
+# Teams (1.11), grouped next steps (1.8, B3), myQueue with team membership, and preferences (0.8).
+# Six operations: set operationName to Teams, NextSteps, MyQueue, AssignToTeam, CreateTeam or Preferences.
+# Send with x-mock-role: org_admin (gc_viewer gets the error member on the mutations; org_user too, except Preferences).
+
+query Teams($slug: Slug!, $teamFilter: FilterValue) {
+  findOrganizationBySlug(orgSlug: $slug) {
+    acronym
+    teams(first: 10) {
+      totalCount
+      edges {
+        node {
+          id
+          name
+          description
+          contactEmail
+          memberCount
+          domainCount
+          openFindingCount
+          members(first: 5) { edges { node { user { displayName } teams { name } } } }
+        }
+      }
+    }
+    teamSummaries(period: LAST30DAYS) { team { name } openCount gcComplianceOpenCount threatExposureOpenCount breachedCount slaCompliancePercentage }
+    domains(filters: [{ filterCategory: TEAM, comparison: EQUAL, filterValue: $teamFilter }], first: 10) {
+      totalCount
+      edges { node { domain claim(orgSlug: $slug) { owner { team { name } user { displayName } contactName } } } }
+    }
+  }
+}
+
+query NextSteps($slug: Slug!, $teamId: ID) {
+  findOrganizationBySlug(orgSlug: $slug) {
+    nextSteps(first: 6) {
+      totalCount
+      findingCount
+      edges {
+        node {
+          rank
+          title
+          guidanceTag { tagId plainName standardName action }
+          category
+          severity
+          findingCount
+          domainCount
+          domains(first: 5) { edges { node { domain } } }
+          owner { team { name } user { displayName } }
+          owners { owner { team { name } user { displayName } } findingCount }
+          dueDate
+          slaState
+          impact { complianceGain webCompliantDomains emailCompliantDomains domainsAdvancingStep }
+          riskScore
+        }
+      }
+    }
+    teamLevel: nextSteps(teamId: $teamId, first: 3) { totalCount edges { node { rank title findingCount owner { team { name } } } } }
+  }
+  findDomainByDomain(domain: "api.hc-sc.gc.ca") {
+    nextSteps { summary actions(first: 3) { rank title owner { team { name } } } }
+  }
+}
+
+query MyQueue {
+  mine: myQueue(scope: MINE, first: 10) { totalCount edges { node { id title orgs { assignee { user { displayName } team { name } source } } } } }
+  myTeams: myQueue(scope: MY_TEAMS, first: 10) { totalCount edges { node { id title orgs { assignee { user { displayName } team { name } source } } } } }
+  all: myQueue(first: 20) { totalCount }
+}
+
+mutation AssignToTeam($assign: AssignFindingsInput!) {
+  assignFindings(input: $assign) {
+    clientMutationId
+    result {
+      __typename
+      ... on FindingBulkResult { status findings { id orgs { assignee { user { displayName } team { name } source } } } }
+      ... on FindingError { code description }
+    }
+  }
+}
+
+mutation CreateTeam($team: CreateTeamInput!) {
+  createTeam(input: $team) {
+    clientMutationId
+    result {
+      __typename
+      ... on Team { id name contactEmail memberCount organization { acronym } }
+      ... on TeamError { code description }
+    }
+  }
+}
+
+mutation Preferences($prefs: UpdateUserPreferencesInput!) {
+  updateUserPreferences(input: $prefs) {
+    clientMutationId
+    result {
+      __typename
+      ... on UserPreferences { colorMode viewMode density showTechnical }
+      ... on PlatformError { code description }
+    }
+  }
+}
+# Variables: {
+#   "slug": "health-canada",
+#   "teamId": "team-hc-network",
+#   "teamFilter": "team-hc-network",
+#   "assign": { "findingIds": ["F-10444"], "orgId": "org-hc", "teamId": "team-hc-web", "assigneeId": "user-a-singh", "clientMutationId": "demo-assign" },
+#   "team": { "orgId": "org-hc", "name": "Incident response", "description": "Urgent CCCS and SSC notifications", "contactEmail": "ir@hc-sc.gc.ca", "memberIds": ["user-a-singh", "user-k-nguyen"], "clientMutationId": "demo-team" },
+#   "prefs": { "density": "COMPACT", "showTechnical": true, "clientMutationId": "demo-prefs" }
+# }
+# AssignToTeam is stateful: F-10444 stays with A. Singh in Web platform until the server restarts. CreateTeam returns a
+# TeamError (409) the second time, because the team name is already taken.

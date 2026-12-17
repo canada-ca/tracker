@@ -10,14 +10,23 @@
 #
 # Sources
 #   - ctem-deliverables/CTEM_PLAN_v2.md, plan version v2, 2 December 2026,
-#     updated 15 December 2026: "Decisions, 15 December 2026"; Mandate
-#     (Classification and Exclusions); Part B1 (the finding model, the schema
-#     of record), B2, B4 and B7; Appendix B (finding catalogue); and the Data
-#     and API bullets of every work item in Part D.
+#     updated 15 and 16 December 2026: "Decisions, 15 December 2026" and
+#     "Decisions, 16 December 2026"; Mandate (Classification and
+#     Exclusions); Part B1 (the finding model, the schema of record), B2, B3,
+#     B4 and B7; Part C; Appendix B (finding catalogue); the Data and API
+#     bullets of every work item in Part D; and the Open items.
 #   - ctem-deliverables/tracker-ctem-system-model.html, built by
 #     ctem-deliverables/scripts/build_uml.py (target data model, NATS events,
-#     roles and permissions table, collection catalogue).
+#     roles and permissions table, storage catalogue).
 #   - The existing API in api/src, for names and conventions.
+#
+# Storage
+#   - Storage moves from ArangoDB to PostgreSQL (work item 1.12). The API
+#     surface in this file does not change because of the move. Storage
+#     names in descriptions (domains, claims, domainAssets, findings, edges
+#     such as orgClaimsAsset) follow the plan: each document collection
+#     becomes a table and each edge collection a join table. DATA_MODEL.md
+#     sets the final table names.
 #
 # Conventions copied from the existing API
 #   - Object types implement the relay Node interface where they are
@@ -31,7 +40,50 @@
 #   - Enum names end in Enum or Enums as in the existing modules. Enum values
 #     are never translated.
 #
-# New in this revision (15 December 2026)
+# New in this revision (16 December 2026)
+#   - Teams (1.11): the Team type (organization, name, description, optional
+#     contactEmail, members) with Organization.teams and Team lookups;
+#     membership lives on affiliations (Affiliation.teams, OrgRole.teams),
+#     a user can be in several teams of one organization, and teams never
+#     span organizations. createTeam, updateTeam, deleteTeam and
+#     setTeamMembers (org:admin), with TeamError and TeamUnion.
+#   - Ownership and assignment (1.2, 1.11, 4.2): ClaimOwner is {user, team,
+#     contact}; FindingOrgOverlay.assignee is an Assignee {user, team,
+#     source}, so a finding goes to a person, a team, or a person within a
+#     team, and a new finding defaults to its domain's owning team.
+#     assignFindings takes assigneeId and teamId; the bulk domain update
+#     takes ownerTeamId. FindingFilter gains teamId and assignedToMyTeams;
+#     DomainFilterCategory gains TEAM. myQueue includes findings assigned to
+#     the user's teams, with a scope argument (QueueScopeEnum) for "My work"
+#     and "My team's work".
+#   - Team rollups (1.11, 5.1): Organization.teamSummaries and Team.summary
+#     give per-team open counts and SLA % in the organization's own views.
+#     GcSummary and OrgScorecard stay per organization.
+#   - Grouped next steps (1.8, B3, Part C Overview): Organization.nextSteps
+#     and Team.nextSteps, a connection of NextStep actions that group open
+#     findings by guidance entry: guidance tag, plain-language title (for
+#     example "Turn on HSTS on 12 websites"), counts, affected domains,
+#     owner (team or person), due date and the compliance impact and risk
+#     that order the list. DomainNextSteps gains summary and actions.
+#   - Plain labels (B3): GuidanceTag gains plainName, standardName and
+#     action in EN and FR (for example "Email spoofing protection" with
+#     "DMARC"); Finding.title resolves from plainName. ControlPassRate
+#     gains plainName and standardName.
+#   - Preferences (0.8, B3): UserPreferences and UpdateUserPreferencesInput
+#     gain density (DensityEnum, COMFORTABLE by default) and showTechnical
+#     (false by default).
+#   - Partner aggregated pipelines (2.11): renamed from "optional partner
+#     findings sources". SourceAgreement gains aggregationLevel
+#     (AggregationLevelEnum: per-org counts or per-asset records). The
+#     pipeline needs design work with CCCS and SSC first. Partner findings
+#     carry source CCCS or SSC; Finding.sourceLabel gives the "Reported by
+#     CCCS" or "Reported by SSC" label.
+#   - PostgreSQL (1.12): no API change; storage wording updated (see
+#     Storage above).
+#   - Staging (0.16): no API change. The schema does not expose the
+#     deployment environment, so no environment field is added.
+#
+# Earlier revision (15 December 2026)
 #   - Scope: Tracker runs no active checks. The dropped active-check items
 #     are listed under "Removed elements". ServiceAsset stays, sourced from
 #     passive datasets (2.8).
@@ -124,6 +176,10 @@
 #     aggregates.
 #   - riskAuthority is an affiliation flag granted by an org owner or admin,
 #     never to themselves (4.3).
+#   - Team membership (1.11) grants no permission of its own: a team member
+#     is an org user who also sees their team's work. Open: whether teams
+#     need a lead role, and whether a team can be the scope of a risk
+#     authority.
 #   - The API enforces every permission in api/src/access-control.js and in
 #     the loaders. The frontend can() hook only decides what the UI shows.
 #
@@ -245,7 +301,7 @@ interface Node {
 }
 
 """
-New in 1.1. An asset derived from a GC domain and stored in the domainAssets collection. A derived asset has no claims: its organizations, scope and reachability come from the domains that link to it, and when they disagree it takes the highest criticality and the most-public reachability. The one exception is a domainless IP in a GC-attributed range, approved through candidate review with an orgClaimsAsset edge (IpAsset.claims, 2.3). Storage choice (one collection with a type field, or one per type) is open until 1.1 decides it; the API shape is the same either way.
+New in 1.1. An asset derived from a GC domain and stored in domainAssets (B1; a table in PostgreSQL, 1.12). A derived asset has no claims: its organizations, scope and reachability come from the domains that link to it, and when they disagree it takes the highest criticality and the most-public reachability. The one exception is a domainless IP in a GC-attributed range, approved through candidate review with an orgClaimsAsset edge (IpAsset.claims, 2.3). Storage choice (one table with a type field, or one per type) is open until 1.1 decides it; the API shape is the same either way.
 """
 interface DomainAsset implements Node {
   """
@@ -755,7 +811,7 @@ enum DiscoveryOriginEnum {
   """
   TBS_DISCOVERED
   """
-  A partner source supplied the domain (2.11, only if an unclassified extract is agreed).
+  A partner aggregated pipeline supplied the domain (2.11, once the pipeline is agreed with CCCS or SSC).
   """
   PARTNER
 }
@@ -791,7 +847,7 @@ enum DomainAssetTypeEnum {
   """
   CERTIFICATE
   """
-  A network service, ip:port, from a commercial passive dataset or an agreed partner extract (2.8). Tracker does not scan ports.
+  A network service, ip:port, from a commercial passive dataset or the partner aggregated pipeline once agreed (2.8, 2.11). Tracker does not scan ports.
   """
   SERVICE
   """
@@ -909,7 +965,7 @@ enum FindingResolutionEnum {
   """
   RESCAN
   """
-  A feed or partner source reported it closed. Open: what resolves findings that no scan covers (B1).
+  A feed or partner pipeline reported it closed. Open: what resolves findings that no scan covers (B1), including whether a partner says when something is fixed or findings resolve when they drop out of the feed (2.11).
   """
   FEED
   """
@@ -967,11 +1023,11 @@ enum FindingSourceEnum {
   """
   TRACKER
   """
-  A CCCS unclassified extract (2.11), only if agreed.
+  The CCCS aggregated pipeline (ObservationDeck, 2.11), once agreed. Shown as "Reported by CCCS" (Finding.sourceLabel).
   """
   CCCS
   """
-  An SSC unclassified extract (2.11), only if agreed.
+  The SSC aggregated pipeline (attack surface management, 2.11), once agreed. Shown as "Reported by SSC" (Finding.sourceLabel).
   """
   SSC
   """
@@ -1049,7 +1105,7 @@ enum FindingTypeEnum {
   """
   HACKERONE_REPORT
   """
-  THREAT_EXPOSURE, entry threat-partner, source CCCS or SSC. A finding from an unclassified partner extract, only if one is agreed. Work item 2.11.
+  THREAT_EXPOSURE, entry threat-partner, source CCCS or SSC. A per-asset record from a partner aggregated pipeline (CCCS ObservationDeck, SSC ASM), once the pipeline is agreed. Work item 2.11, which needs design work with CCCS and SSC first. Open (2.11): which source wins when a partner and Tracker report the same issue (the dedupe key includes source), and which partner types are restricted.
   """
   PARTNER_FINDING
 }
@@ -1513,17 +1569,31 @@ enum UntrustedCaOrderField {
 }
 
 """
-New in 2.11. Partner organizations that may supply an unclassified extract.
+New in 2.11. Partners that may supply a partner aggregated pipeline.
 """
 enum PartnerEnum {
   """
-  Canadian Centre for Cyber Security.
+  Canadian Centre for Cyber Security (ObservationDeck, threat-surface notifications).
   """
   CCCS
   """
-  Shared Services Canada.
+  Shared Services Canada (attack surface management, vulnerability scans).
   """
   SSC
+}
+
+"""
+New in 2.11. The aggregation level a partner agreement releases. Agreeing it with CCCS and SSC is part of the 2.11 design work (Open), as is confirming that per-asset records can be released at Tracker's level.
+"""
+enum AggregationLevelEnum {
+  """
+  Per-organization counts by finding type and severity. Enough for exec views only; raises no findings. Open: where these counts appear (2.11 design).
+  """
+  ORG_COUNTS
+  """
+  Per-asset records (hostname or IP, finding type, severity, first and last seen, no exploit detail). What operators need to fix things; raises PARTNER_FINDING findings with source CCCS or SSC.
+  """
+  ASSET_RECORDS
 }
 
 """
@@ -1694,6 +1764,38 @@ enum ViewModeEnum {
   Sections as one scrolling page with a section index.
   """
   SCROLL
+}
+
+"""
+New in 0.8 (B3). Display density, a per-user preference.
+"""
+enum DensityEnum {
+  """
+  The default everywhere.
+  """
+  COMFORTABLE
+  """
+  Opt-in for heavy users: 32px table rows.
+  """
+  COMPACT
+}
+
+"""
+New in 4.2; extended in 1.11. Which assigned findings myQueue returns.
+"""
+enum QueueScopeEnum {
+  """
+  "My work": findings assigned to the current user, including those assigned to them within a team.
+  """
+  MINE
+  """
+  "My team's work": findings assigned to a team the current user belongs to, whether or not a person within the team holds them.
+  """
+  MY_TEAMS
+  """
+  Both. The default.
+  """
+  ALL
 }
 
 """
@@ -1963,6 +2065,10 @@ enum DomainFilterCategory {
   """
   OWNER_TYPE
   """
+  New in 1.11. Owning team on the claim (Claim.owner.team). filterValue is the team's global ID, or none for domains with no owning team.
+  """
+  TEAM
+  """
   New in 2.1. Discovery origin.
   """
   ORIGIN
@@ -2172,6 +2278,46 @@ enum ScorecardOrderField {
   COVERAGE
 }
 
+"""
+New in 1.8. Fields to order grouped next steps by.
+"""
+enum NextStepOrderField {
+  """
+  The default (B3, 1.8): how much the action moves the organization toward full web and email compliance (NextStep.impact.complianceGain, then impact.domainsAdvancingStep), then risk (NextStep.riskScore). Ties break on finding count. Proposed: actions outside the two roadmaps (for example dns5 takeovers or CVEs) have no compliance gain, so they order by risk after the roadmap actions.
+  """
+  IMPACT
+  """
+  Highest risk score among the action's open findings (3.2).
+  """
+  RISK_SCORE
+  """
+  Number of open findings in the action.
+  """
+  FINDING_COUNT
+  """
+  Earliest due date among the action's open findings (4.2).
+  """
+  DUE_DATE
+}
+
+"""
+New in 1.11. Fields to order teams by.
+"""
+enum TeamOrderField {
+  """
+  Team name.
+  """
+  NAME
+  """
+  Number of open findings assigned to the team.
+  """
+  OPEN_FINDING_COUNT
+  """
+  Number of members.
+  """
+  MEMBER_COUNT
+}
+
 # -----------------------------------------------------------------------------
 # Shared pagination, errors and filters
 # -----------------------------------------------------------------------------
@@ -2244,6 +2390,20 @@ type AffiliationError {
 Existing. An error returned by tag mutations.
 """
 type TagError {
+  """
+  Error code to inform user what the issue is related to.
+  """
+  code: Int
+  """
+  Description of the issue that was encountered.
+  """
+  description: String
+}
+
+"""
+New in 1.11. An error returned by team mutations, for example a duplicate team name in the organization, a member who is not affiliated with the team's organization (teams never span organizations), or a caller without org:admin.
+"""
+type TeamError {
   """
   Error code to inform user what the issue is related to.
   """
@@ -2449,7 +2609,7 @@ type Scope {
 # -----------------------------------------------------------------------------
 
 """
-Existing; changed in 0.10, 1.2, 1.3, 1.5, 2.1, 2.3, 2.21, 4.2, 4.4, 4.5, 5.1 and 5.2. A department or agency.
+Existing; changed in 0.10, 1.2, 1.3, 1.5, 1.8, 1.11, 2.1, 2.3, 2.21, 4.2, 4.4, 4.5, 5.1 and 5.2. A department or agency.
 """
 type Organization implements Node {
   """
@@ -2674,6 +2834,48 @@ type Organization implements Node {
   ): OrganizationComplianceRoadmap
 
   """
+  New in 1.8 (grouped next steps; B3 and the Part C Overview). The few actions that would most improve this organization's compliance and exposure. Open findings are grouped by fix: one guidance entry (with its subject, for threat entries) across many domains is one action with a count, the domains and an owner. Ordered by how much each action moves the organization toward full compliance, then by risk (NextStepOrderField.IMPACT). Only open and in-progress findings are grouped; accepted and false-positive findings are not. Permission: org:read; actions over restricted types need org:sensitive (gc:read reads them, audit-logged).
+  """
+  nextSteps(
+    """
+    New in 1.11. Only findings assigned to this team, including people within it (the team-level list).
+    """
+    teamId: ID
+    """
+    Only findings in this category. Default both.
+    """
+    category: FindingCategoryEnum
+    """
+    Restrict to domains with this reachability.
+    """
+    reachability: ReachabilityEnum
+    """
+    Tag filter (1.10).
+    """
+    tagFilter: TagFilter
+    """
+    Ordering options. Default IMPACT, descending.
+    """
+    orderBy: NextStepOrder
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): NextStepConnection
+
+  """
   New in 5.1. Exposure, MTTR and SLA metrics, split by finding category and reachability. Permission: org:read.
   """
   exposureSummary(
@@ -2705,6 +2907,50 @@ type Organization implements Node {
   New in 4.2. The organization's SLA policy, with the GC-recommended baseline. Permission: org:read; changed by org:admin.
   """
   slaPolicy: SlaPolicy
+
+  """
+  New in 1.11. The organization's teams. Teams are optional with no size threshold: an organization with no teams returns an empty connection and its screens show no team controls. Permission: org:read; changed by org:admin (createTeam, updateTeam, deleteTeam, setTeamMembers).
+  """
+  teams(
+    """
+    String used to search team names.
+    """
+    search: String
+    """
+    Ordering options. Default NAME, ascending.
+    """
+    orderBy: TeamOrder
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): TeamConnection
+
+  """
+  New in 1.11 and 5.1. Per-team open finding counts and SLA %, for the organization's own views. Exec views (GcSummary, OrgScorecard, gcScorecards) stay per organization and carry no team breakdown. Empty when the organization has no teams. Permission: org:read.
+  """
+  teamSummaries(
+    """
+    The reporting period, for SLA %.
+    """
+    period: PeriodEnums
+    """
+    The year, with a monthly period.
+    """
+    year: Year
+  ): [TeamSummary]
 
   """
   New in 1.3. This organization's changes waiting for, or decided in, TBS review, so departments can see what is pending TBS review. Permission: org:read.
@@ -2931,7 +3177,7 @@ type Domain implements Node {
   """
   webPhase: WebPhaseEnum
   """
-  New in 1.8. The first unmet step on each roadmap and the guidance tags that block it.
+  New in 1.8. The first unmet step on each roadmap and the guidance tags that block it, with a plain-language summary and the domain's next steps as actions (B3, asset detail Overview).
   """
   nextSteps: DomainNextSteps
   """
@@ -3597,7 +3843,7 @@ type Claim implements Node {
   """
   criticality: CriticalityEnum
   """
-  The owner: a Tracker user or a contact.
+  The owner: a Tracker user, a team (1.11) or a contact. The owning team is the default assignee of new findings on the domain, and derived assets inherit it.
   """
   owner: ClaimOwner
   """
@@ -3655,13 +3901,17 @@ type ClaimEdge {
 }
 
 """
-New in 1.2. A domain owner: a Tracker user, or a named contact who is not a user.
+New in 1.2; team in 1.11. A domain owner (owner {user, team, contact}): a Tracker user, a team of the claiming organization, or a named contact who is not a user. Shown as the Owner column (team or person) on Assets.
 """
 type ClaimOwner {
   """
   The owner, when the owner is a Tracker user.
   """
   user: SharedUser
+  """
+  New in 1.11. The owning team, from the claiming organization. New findings on the domain and its derived assets default to this team.
+  """
+  team: Team
   """
   The contact name, when the owner is not a user.
   """
@@ -4139,7 +4389,7 @@ type TLSResult {
 }
 
 """
-Existing; changed in 0.14. The certificate chain the server presented. 2.4 and 2.25 reuse it; no second chain collection is added.
+Existing; changed in 0.14. The certificate chain the server presented. 2.4 and 2.25 reuse it; no second chain store is added.
 """
 type CertificateChainInfo {
   """
@@ -4615,7 +4865,7 @@ type DomainAssetEdge {
   """
   relation: AssetRelationEnum
   """
-  What recorded the link, for example dns-processor, web-processor, a passive service dataset (2.8) or a partner extract (2.11).
+  What recorded the link, for example dns-processor, web-processor, a passive service dataset (2.8) or the partner aggregated pipeline (2.11).
   """
   source: String
   """
@@ -4939,7 +5189,7 @@ type CertificateAsset implements DomainAsset & Node {
 }
 
 """
-New in 2.8. A network service (ip:port), linked from its IP. Data comes from an unclassified commercial passive dataset, or an agreed CCCS or SSC extract (2.11); Tracker does not scan ports. Banners also feed the component inventory (1.9). Open: which passive dataset.
+New in 2.8. A network service (ip:port), linked from its IP. Data comes from an unclassified commercial passive dataset, or the partner aggregated pipeline once agreed (2.11); Tracker does not scan ports. Banners also feed the component inventory (1.9). Open: which passive dataset.
 """
 type ServiceAsset implements DomainAsset & Node {
   """
@@ -5057,7 +5307,7 @@ type ServiceAsset implements DomainAsset & Node {
   """
   role: AssetRoleEnum
   """
-  Where the data came from: the passive dataset name, or cccs or ssc for a partner extract (2.11).
+  Where the data came from: the passive dataset name, or cccs or ssc for the partner aggregated pipeline (2.11).
   """
   source: String
 }
@@ -5707,6 +5957,10 @@ type Finding implements Node {
   """
   source: FindingSourceEnum!
   """
+  New in 2.11. The source label in the reader's language: "Reported by CCCS" or "Reported by SSC" for partner findings (2.11 FE Operator); null for other sources. The partner's guidance link is in guidance.refLinks (threat-partner). Proposed: the plan names the label, not the field.
+  """
+  sourceLabel: String
+  """
   The detector that raised it, for example dns-processor, web-processor, subdomain-takeover, lookalike-scanner or cve-matcher. Carried on false-positive events for detector-owner review.
   """
   detector: String
@@ -5719,7 +5973,7 @@ type Finding implements Node {
   """
   subject: String
   """
-  A display title, resolved at read time from the guidance entry's name (with the subject for threat types, for example the CVE ID). Never stored on the finding.
+  A plain-language display title (B3), resolved at read time in the reader's language from the guidance entry's plainName (with the subject for threat types, for example the CVE ID). Never stored on the finding. The tag ID and clause belong to the technical layer (guidance.tagId, guidance.requirement).
   """
   title: String
   """
@@ -5897,7 +6151,7 @@ type FindingEndpoint {
 }
 
 """
-New in 1.1 (criticality), 3.2 (risk), 4.2 (assignment and SLA) and 4.3 (acceptance). One claiming organization's view of a finding (B1 orgs[]).
+New in 1.1 (criticality), 3.2 (risk), 4.2 (assignment and SLA), 1.11 (team assignment) and 4.3 (acceptance). One claiming organization's view of a finding (B1 orgs[]).
 """
 type FindingOrgOverlay {
   """
@@ -5909,9 +6163,9 @@ type FindingOrgOverlay {
   """
   criticality: CriticalityEnum
   """
-  The assignee (4.2).
+  The assignee (4.2; team in 1.11): a user, a team, or a user within a team. A new finding takes its domain's owning team (Claim.owner.team) by default. Shown as the Owner column (team or person) on Exposures.
   """
-  assignee: SharedUser
+  assignee: Assignee
   """
   The due date (4.2), set by the system from the organization's SLA policy and the finding's severity. A KEV due date (3.1) wins when it is earlier. The override, when set, replaces it.
   """
@@ -5944,6 +6198,32 @@ type FindingOrgOverlay {
   The risk model version (3.2).
   """
   riskModelVersion: String
+}
+
+"""
+New in 4.2; team in 1.11. Who a finding or a next step is assigned to (assignee {user, team}): a user, a team, or a user within a team. Both null means unassigned.
+"""
+type Assignee {
+  """
+  The assigned user. With team set, a person within that team.
+  """
+  user: SharedUser
+  """
+  New in 1.11. The assigned team, from the finding's organization.
+  """
+  team: Team
+  """
+  SYSTEM when the findings lifecycle job set the default team from the claim owner (1.11); OPERATOR after assignFindings. Null on next steps.
+  """
+  source: AssignmentSourceEnum
+  """
+  Who last assigned it, for OPERATOR assignments.
+  """
+  assignedBy: SharedUser
+  """
+  When it was last assigned.
+  """
+  assignedAt: DateTime
 }
 
 """
@@ -6067,13 +6347,25 @@ input FindingFilter {
   """
   matchAll: Boolean = false
   """
-  Assignee global ID. Work item 4.2.
+  Assigned user's global ID. Work item 4.2.
   """
   assigneeId: ID
   """
   Only findings assigned to the current user. Work item 4.2.
   """
   assignedToMe: Boolean
+  """
+  Findings assigned to this team, including those held by a person within it. Work item 1.11.
+  """
+  teamId: ID
+  """
+  Only findings assigned to a team the current user belongs to ("My team's work"). Work item 1.11.
+  """
+  assignedToMyTeams: Boolean
+  """
+  Only unassigned findings (no user and no team) when true. Work item 4.2.
+  """
+  unassigned: Boolean
   """
   SLA state. Work item 4.2.
   """
@@ -6464,6 +6756,225 @@ type DomainNextSteps {
   The email roadmap.
   """
   email: EmailRoadmapProgress
+  """
+  New in 1.8 (B3). The domain's status in one plain-language sentence, in the reader's language, for the asset header (layer 1), for example "2 steps to full web compliance; email is fully compliant". Proposed wording.
+  """
+  summary: String
+  """
+  New in 1.8 (B3). This domain's next steps as grouped actions, in the same shape and order as Organization.nextSteps, with domainCount 1. Includes threat-exposure actions; the roadmap blockers above stay gc-compliance only.
+  """
+  actions(
+    """
+    Only findings in this category. Default both.
+    """
+    category: FindingCategoryEnum
+    """
+    Ordering options. Default IMPACT, descending.
+    """
+    orderBy: NextStepOrder
+    """
+    Returns the first n actions.
+    """
+    first: Int
+  ): [NextStep]
+}
+
+"""
+New in 1.8 (grouped next steps; B3, Part C). One action that fixes a group of open findings: every open finding in scope that references the same guidance entry (and, for threat entries, the same subject, for example one CVE). "Turn on HSTS on 12 websites" is one action over 12 findings on 12 domains. Computed at read time from findings and their per-org overlay; not stored. Proposed: the grouping key and the impact measure.
+"""
+type NextStep {
+  """
+  A stable key for the action within its list: organization, team when the list is team-level, guidance entry and subject.
+  """
+  key: String!
+  """
+  The 1-based position in the list under the requested order.
+  """
+  rank: Int
+  """
+  The guidance entry the action fixes: plain name, standard name, guidance and links, in the reader's language. Its tagId is technical detail (layer 3, or inline with showTechnical).
+  """
+  guidanceTag: GuidanceTag
+  """
+  The threat-exposure subject shared by the group, for example a CVE ID. Null for gc-compliance actions.
+  """
+  subject: String
+  """
+  The plain-language title in the reader's language, built from the entry's action and the count, for example "Turn on HSTS on 12 websites" or "Remove 3 dangling DNS records".
+  """
+  title: String
+  """
+  GC compliance or threat exposure, from the guidance entry.
+  """
+  category: FindingCategoryEnum
+  """
+  The highest severity among the action's findings.
+  """
+  severity: SeverityEnum
+  """
+  Number of open findings in the action.
+  """
+  findingCount: Int
+  """
+  Number of distinct affected domains.
+  """
+  domainCount: Int
+  """
+  The affected domains.
+  """
+  domains(
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): DomainConnection
+  """
+  The findings in the action, for bulk assign and the drill-down.
+  """
+  findings(
+    """
+    Ordering options for finding connections.
+    """
+    orderBy: FindingOrder
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): FindingConnection
+  """
+  The owner (team or person): set when every finding in the action has the same assignee; null when owners differ (see owners) or nothing is assigned.
+  """
+  owner: Assignee
+  """
+  Each distinct owner in the action, with its share, for "Assign" and the owner chips. Unassigned findings appear as one entry with an empty owner.
+  """
+  owners: [NextStepOwnerCount]
+  """
+  The earliest due date among the action's findings (4.2).
+  """
+  dueDate: DateTime
+  """
+  The worst SLA state among the action's findings (4.2).
+  """
+  slaState: SlaStateEnum
+  """
+  How much the action moves the organization toward full compliance. Zero for threat-exposure actions.
+  """
+  impact: NextStepImpact
+  """
+  The highest risk score among the action's findings (3.2). Orders actions with equal impact.
+  """
+  riskScore: Float
+}
+
+"""
+New in 1.8. One owner's share of a next step.
+"""
+type NextStepOwnerCount {
+  """
+  The owner. Both user and team are null for the unassigned share.
+  """
+  owner: Assignee
+  """
+  Open findings held by this owner.
+  """
+  findingCount: Int
+}
+
+"""
+New in 1.8. What completing a next step would change, computed against the organization's current roadmap positions. Proposed measure: the plan orders actions by how much they move the department toward full compliance, without a formula.
+"""
+type NextStepImpact {
+  """
+  The first ordering value: percentage points of the organization's domains that would become fully web-compliant, plus those that would become fully email-compliant, if the action were done.
+  """
+  complianceGain: Float
+  """
+  Domains that would become fully web-compliant.
+  """
+  webCompliantDomains: Int
+  """
+  Domains that would become fully email-compliant.
+  """
+  emailCompliantDomains: Int
+  """
+  The second ordering value: domains that would move to a later roadmap step without reaching full compliance.
+  """
+  domainsAdvancingStep: Int
+}
+
+"""
+New in 1.8. Ordering options for next steps.
+"""
+input NextStepOrder {
+  """
+  The field to order next steps by.
+  """
+  field: NextStepOrderField!
+  """
+  The ordering direction.
+  """
+  direction: OrderDirection!
+}
+
+"""
+New in 1.8. A relay connection of grouped next steps.
+"""
+type NextStepConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  A list of edges.
+  """
+  edges: [NextStepEdge]
+  """
+  The total number of actions.
+  """
+  totalCount: Int
+  """
+  The total number of open findings the actions cover.
+  """
+  findingCount: Int
+}
+
+"""
+New in 1.8. An edge in a next-step connection.
+"""
+type NextStepEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: NextStep
+  """
+  A cursor for use in pagination.
+  """
+  cursor: String!
 }
 
 """
@@ -6659,7 +7170,7 @@ type PolicyRequirementResult {
 #     ra2    Remote-access version with a KEV flaw or no support RA 2.1, 3.3     Required     2.24 (live with 3.1)
 #     prn1   Printer or MFD reachable from the Internet         Print 4.1.8      Required     2.23
 #   ssl26 and ssl27 are the next free ssl IDs after ssl25; confirm against the
-#   guidance collection. Untrusted-CA certificates (2.25) have no tag; ssl28
+#   guidance catalogue. Untrusted-CA certificates (2.25) have no tag; ssl28
 #   is not assigned. The 37 live tags (https, ssl, spf, dkim, dmarc) keep
 #   their IDs and gain the 0.12 fields.
 #   Threat guidance entries: threat-cve, threat-advisory,
@@ -6670,7 +7181,7 @@ type PolicyRequirementResult {
 #   INFORMATIONAL until then. Open: who assigns tag IDs and approves each
 #   tag's requirementLevel and countsFrom.
 """
-Existing; changed in 0.12, 1.1, 2.6 and 4.6. An entry in the guidance catalogue: a guidance tag (B7) or a threat guidance entry (B1). It is reference data: the repeatable content that findings reference by ID and never copy. Text fields are returned in the reader's language (EN or FR). Only CTEM-relevant fields are shown.
+Existing; changed in 0.12, 1.1, 1.8, 2.6 and 4.6. An entry in the guidance catalogue: a guidance tag (B7) or a threat guidance entry (B1). It is reference data: the repeatable content that findings reference by ID and never copy. Text fields are returned in the reader's language (EN or FR). Plain labels (plainName, standardName, action) lead; tagId, requirement and the clause are technical detail (B3 layer 3, or inline when UserPreferences.showTechnical is on). Only CTEM-relevant fields are shown.
 """
 type GuidanceTag implements Node {
   """
@@ -6686,9 +7197,21 @@ type GuidanceTag implements Node {
   """
   kind: GuidanceEntryKindEnum
   """
-  Existing. The name, in the reader's language.
+  Existing. The name as the catalogue holds it today, in the reader's language. Often technical; screens lead with plainName (B3).
   """
   tagName: String
+  """
+  New in 1.1 (B3). The plain-language name of the outcome, in the reader's language, for example "Email spoofing protection" or "Secure connections only". Labels show it first, with standardName after it. Finding.title and next-step titles are built from it. Written with 4.6 in Canada.ca plain-language style, EN and FR.
+  """
+  plainName: String
+  """
+  New in 1.1 (B3). The standard name that follows the plain name, for example "DMARC" or "HSTS". Null when there is none.
+  """
+  standardName: String
+  """
+  New in 1.8 (B3). The fix as a short imperative phrase, in the reader's language, for example "Turn on HSTS" or "Remove dangling DNS records". NextStep.title adds the count. Proposed name.
+  """
+  action: String
   """
   Existing. Guidance text, in the reader's language.
   """
@@ -7431,7 +7954,7 @@ New in 4.1. Validation evidence: an attachment or a reference.
 """
 type ValidationEvidence {
   """
-  A reference to a report Tracker does not store (system, report ID and date). Used for Protected B reports and partner results (2.11).
+  A reference to a report Tracker does not store (system, report ID and date). Used for Protected B reports, and for CCCS or SSC results until the partner pipeline is agreed (2.11).
   """
   reference: ReportReference
   """
@@ -7893,7 +8416,7 @@ input ChangeEventOrder {
 }
 
 """
-New in 2.5. A per-user change subscription, read by the Notify digest. Collection name not set by the plan.
+New in 2.5. A per-user change subscription, read by the Notify digest. Table name not set by the plan.
 """
 type ChangeSubscription implements Node {
   """
@@ -8038,6 +8561,14 @@ type ControlPassRate {
   The control, matching a CHARTS key, for example https or dkim.
   """
   control: String
+  """
+  New in 1.8 (B3). The control's plain-language name in the reader's language, for example "Email spoofing protection".
+  """
+  plainName: String
+  """
+  New in 1.8 (B3). The standard name, for example "DMARC".
+  """
+  standardName: String
   """
   Percent of domains that pass.
   """
@@ -8719,7 +9250,7 @@ type SharedUser implements Node {
 }
 
 """
-Existing; changed in 0.8, 1.3, 4.2 and 5.2. The signed-in user. Only CTEM-relevant fields are shown.
+Existing; changed in 0.8, 1.3, 1.11, 4.2 and 5.2. The signed-in user. Only CTEM-relevant fields are shown.
 """
 type PersonalUser implements Node {
   """
@@ -8788,10 +9319,14 @@ type OrgRole {
   New in 5.2. Whether the user has department exec mode in this organization (/o/:org/exec).
   """
   execAccess: Boolean
+  """
+  New in 1.11. The user's teams in this organization, for "My team's work" and the team filter.
+  """
+  teams: [Team]
 }
 
 """
-New in 0.8; extended in 4.2. User preferences, stored in users.preferences.
+New in 0.8; extended in 4.2. User preferences (preferences { colorMode, viewMode, density, showTechnical }), stored in users.preferences.
 """
 type UserPreferences {
   """
@@ -8802,6 +9337,14 @@ type UserPreferences {
   New in 0.8. Tabbed or scroller view for data pages.
   """
   viewMode: ViewModeEnum
+  """
+  New in 0.8 (B3). Display density. COMFORTABLE by default; COMPACT is an opt-in for heavy users.
+  """
+  density: DensityEnum
+  """
+  New in 0.8 (B3). Technical labels: show tag IDs, clauses and raw values inline. False by default; technical detail is otherwise one click away (layer 3).
+  """
+  showTechnical: Boolean
   """
   Notification preferences (4.2).
   """
@@ -8849,7 +9392,7 @@ type EmailUpdateOptions {
 }
 
 """
-Existing; changed in 4.3 and 5.2. A user's affiliation with an organization.
+Existing; changed in 1.11, 4.3 and 5.2. A user's affiliation with an organization. Team membership lives here (1.11).
 """
 type Affiliation implements Node {
   """
@@ -8872,6 +9415,10 @@ type Affiliation implements Node {
   New in 5.2. Department exec mode for department CIOs and DGs. Open: who grants the flag.
   """
   execAccess: Boolean
+  """
+  New in 1.11. The teams the user belongs to in this organization (teamIds[] on the affiliation). A user can be in several teams; every team is in this affiliation's organization. Set with setTeamMembers.
+  """
+  teams: [Team]
   """
   Existing. The affiliated user.
   """
@@ -8912,6 +9459,199 @@ type AffiliationEdge {
   A cursor for use in pagination.
   """
   cursor: String!
+}
+
+"""
+New in 1.11. A team within one organization. Larger organizations split work by team; smaller ones assign to people. Teams are optional, with no size threshold. A team never spans organizations; membership lives on affiliations, and a user can be in several teams of the same organization. Assigning findings to a team notifies its members, or contactEmail when it is set; SLA alerts (4.2) go to the assigned person, otherwise to the team. Stored in the teams table (org, name, description, contact email, createdBy). Open: whether teams need a lead role, and whether a team can be the scope of a risk authority (4.3).
+"""
+type Team implements Node {
+  """
+  The ID of an object.
+  """
+  id: ID!
+  """
+  The organization the team belongs to.
+  """
+  organization: Organization
+  """
+  The team name, unique within the organization, for example "Web platform".
+  """
+  name: String
+  """
+  What the team looks after.
+  """
+  description: String
+  """
+  Optional shared contact email. When set, team notifications go here instead of to each member.
+  """
+  contactEmail: EmailAddress
+  """
+  The members: affiliations of the team's organization whose teams include this team.
+  """
+  members(
+    """
+    String used to search member names and emails.
+    """
+    search: String
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): AffiliationConnection
+  """
+  Number of members.
+  """
+  memberCount: Int
+  """
+  Number of claimed domains the team owns (Claim.owner.team).
+  """
+  domainCount: Int
+  """
+  Open and in-progress findings assigned to the team, including those held by a person within it.
+  """
+  openFindingCount: Int
+  """
+  The team-level grouped next steps: Organization.nextSteps for this team's findings.
+  """
+  nextSteps(
+    """
+    Only findings in this category. Default both.
+    """
+    category: FindingCategoryEnum
+    """
+    Ordering options. Default IMPACT, descending.
+    """
+    orderBy: NextStepOrder
+    """
+    Returns the items in the list that come after the specified cursor.
+    """
+    after: String
+    """
+    Returns the first n items from the list.
+    """
+    first: Int
+    """
+    Returns the items in the list that come before the specified cursor.
+    """
+    before: String
+    """
+    Returns the last n items from the list.
+    """
+    last: Int
+  ): NextStepConnection
+  """
+  The team's open counts and SLA % (5.1), as in Organization.teamSummaries.
+  """
+  summary(
+    """
+    The reporting period, for SLA %.
+    """
+    period: PeriodEnums
+    """
+    The year, with a monthly period.
+    """
+    year: Year
+  ): TeamSummary
+  """
+  Who created the team.
+  """
+  createdBy: SharedUser
+  """
+  When the team was created.
+  """
+  createdAt: DateTime
+}
+
+"""
+New in 1.11. A relay connection of teams.
+"""
+type TeamConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  A list of edges.
+  """
+  edges: [TeamEdge]
+  """
+  The total amount of teams.
+  """
+  totalCount: Int
+}
+
+"""
+New in 1.11. An edge in a team connection.
+"""
+type TeamEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: Team
+  """
+  A cursor for use in pagination.
+  """
+  cursor: String!
+}
+
+"""
+New in 1.11. Ordering options for team connections.
+"""
+input TeamOrder {
+  """
+  The field to order teams by.
+  """
+  field: TeamOrderField!
+  """
+  The ordering direction.
+  """
+  direction: OrderDirection!
+}
+
+"""
+New in 1.11 and 5.1. One team's rollup in its organization's own views, computed daily by services/summaries with the B1 counting rules. Exec views stay per organization.
+"""
+type TeamSummary {
+  """
+  The team. Null for the row that counts findings with no team (unassigned, or assigned to a person only).
+  """
+  team: Team
+  """
+  Open and in-progress findings.
+  """
+  openCount: Int
+  """
+  Open gc-compliance findings. The two categories are always reported separately.
+  """
+  gcComplianceOpenCount: Int
+  """
+  Open threat-exposure findings.
+  """
+  threatExposureOpenCount: Int
+  """
+  Open findings by severity.
+  """
+  openBySeverity: [SeverityCount]
+  """
+  Open findings past their due date.
+  """
+  breachedCount: Int
+  """
+  SLA %: the share of the team's findings resolved in the period that closed by their due date.
+  """
+  slaCompliancePercentage: Float
 }
 
 """
@@ -9195,7 +9935,7 @@ type OrganizationScanHealth {
 }
 
 """
-New in 2.11. A partner agreement that allows an unclassified extract.
+New in 2.11. A partner agreement for an aggregated pipeline (CCCS ObservationDeck, SSC ASM): the classification and aggregation level of the released data, its scope, and its review date. Shown to super admins with the agreement status and the last successful ingest. Open: owners on each side, what Tracker may show to whom, and retention (2.11 design work).
 """
 type SourceAgreement implements Node {
   """
@@ -9214,6 +9954,10 @@ type SourceAgreement implements Node {
   The classification of the released data.
   """
   classification: String
+  """
+  The aggregation level the agreement allows: per-org counts or per-asset records.
+  """
+  aggregationLevel: AggregationLevelEnum
   """
   The data scope.
   """
@@ -9251,7 +9995,7 @@ type UntrustedCaEvidenceRule {
 }
 
 """
-New in 2.25. An entry in the list of untrusted certificate authorities. Basis: DSD-G Web 1.3 (to confirm). The list is stored in the untrustedCas collection (name proposed), is versioned and is audit-logged. Super admins manage it. Every signed-in user can read it, so departments can see why a certificate is flagged.
+New in 2.25. An entry in the list of untrusted certificate authorities. Basis: DSD-G Web 1.3 (to confirm). The list is stored in untrustedCas (name proposed; DATA_MODEL.md sets table names, 1.12), is versioned and is audit-logged. Super admins manage it. Every signed-in user can read it, so departments can see why a certificate is flagged.
 """
 type UntrustedCa implements Node {
   """
@@ -9473,7 +10217,7 @@ type Query {
   ): Node
 
   """
-  Existing; changed in 0.8, 1.3, 4.2 and 5.2. The signed-in user, with roles per organization (including riskAuthority and execAccess), gc:read and gc:review, and preferences. Permission: signed in.
+  Existing; changed in 0.8, 1.3, 1.11, 4.2 and 5.2. The signed-in user, with roles per organization (including riskAuthority, execAccess and teams), gc:read and gc:review, and preferences (colorMode, viewMode, density, showTechnical). Permission: signed in.
   """
   findMe: PersonalUser
 
@@ -9639,9 +10383,13 @@ type Query {
   ): FindingConnection
 
   """
-  New in 4.2. Findings assigned to the current user in any of their organizations, ranked by risk score by default. Permission: org:read; restricted types need org:sensitive.
+  New in 4.2; extended in 1.11. Findings assigned to the current user in any of their organizations, plus findings assigned to any team they belong to, ranked by risk score by default. scope splits "My work" from "My team's work" (Overview). Permission: org:read; restricted types need org:sensitive.
   """
   myQueue(
+    """
+    New in 1.11. Which assigned findings to return. Default ALL.
+    """
+    scope: QueueScopeEnum = ALL
     """
     Filters applied to the findings.
     """
@@ -10061,7 +10809,7 @@ type Query {
   ): ScanRunConnection
 
   """
-  New in 2.11. Partner source agreements. Permission: super_admin.
+  New in 2.11. Partner aggregated pipeline agreements. Permission: super_admin.
   """
   sourceAgreements: [SourceAgreement]
 
@@ -10184,7 +10932,7 @@ type Mutation {
     input: RequestDiscoveryInput!
   ): RequestDiscoveryPayload
   """
-  Existing; changed in 1.2 and 1.10. Bulk-edits the claims and domain fields that match the filters. A reachability override that takes a domain out of public KPIs, and a compensating control, show as pending TBS review until a gc:review holder approves them (1.3). Audit-logged. Permission: org:admin.
+  Existing; changed in 1.2, 1.10 and 1.11. Bulk-edits the claims and domain fields that match the filters, including the owner (a user, a team or a contact). A reachability override that takes a domain out of public KPIs, and a compensating control, show as pending TBS review until a gc:review holder approves them (1.3). Audit-logged. Permission: org:admin.
   """
   updateDomainsByFilters(
     """
@@ -10193,7 +10941,7 @@ type Mutation {
     input: UpdateDomainsByFiltersInput!
   ): UpdateDomainsByFiltersPayload
   """
-  Existing; changed in 1.2 and 1.10. Bulk-edits the listed claims and domain fields. Reachability overrides and compensating controls wait for TBS review as in updateDomainsByFilters. Audit-logged. Permission: org:admin.
+  Existing; changed in 1.2, 1.10 and 1.11. Bulk-edits the listed claims and domain fields, including the owner (a user, a team or a contact). Reachability overrides and compensating controls wait for TBS review as in updateDomainsByFilters. Audit-logged. Permission: org:admin.
   """
   updateDomainsByDomainIds(
     """
@@ -10239,7 +10987,7 @@ type Mutation {
     input: UpdateFindingStatusInput!
   ): UpdateFindingStatusPayload
   """
-  New in 4.2. Assigns findings in one organization's overlay. Publishes findings.events.assigned. Permission: org:admin.
+  New in 4.2; teams in 1.11. Assigns findings in one organization's overlay to a user, a team, or a user within a team (assigneeId and teamId together). Assigning to a team notifies its members, or the team's contactEmail when set. Publishes findings.events.assigned. Permission: org:admin.
   """
   assignFindings(
     """
@@ -10447,6 +11195,43 @@ type Mutation {
     """
     input: SetExecAccessInput!
   ): SetExecAccessPayload
+  # Teams
+  """
+  New in 1.11. Creates a team in an organization. Audit-logged. Permission: org:admin in that organization.
+  """
+  createTeam(
+    """
+    The mutation input.
+    """
+    input: CreateTeamInput!
+  ): CreateTeamPayload
+  """
+  New in 1.11. Renames a team or changes its description or contact email. Audit-logged. Permission: org:admin in the team's organization.
+  """
+  updateTeam(
+    """
+    The mutation input.
+    """
+    input: UpdateTeamInput!
+  ): UpdateTeamPayload
+  """
+  New in 1.11. Deletes a team and removes it from its members' affiliations. Audit-logged. Proposed (the plan does not say): findings assigned to the team keep any person assignee and otherwise become unassigned, and domains it owned lose their owning team. Permission: org:admin in the team's organization.
+  """
+  deleteTeam(
+    """
+    The mutation input.
+    """
+    input: DeleteTeamInput!
+  ): DeleteTeamPayload
+  """
+  New in 1.11. Replaces a team's members. Every user must be affiliated with the team's organization (teams never span organizations); otherwise the result is a TeamError. Audit-logged. Permission: org:admin in the team's organization.
+  """
+  setTeamMembers(
+    """
+    The mutation input.
+    """
+    input: SetTeamMembersInput!
+  ): SetTeamMembersPayload
   # Integrations
   """
   New in 4.4. Creates an API token; the secret is returned once. Audit-logged. Permission: org:admin.
@@ -10549,7 +11334,7 @@ type Mutation {
     input: UnsubscribeFromChangesInput!
   ): UnsubscribeFromChangesPayload
   """
-  New in 0.8; extended in 4.2. Updates the current user's preferences. Assumption: could instead extend updateUserProfile. Permission: signed in.
+  New in 0.8; extended in 4.2. Updates the current user's preferences: colorMode, viewMode, density and showTechnical, and notification settings. Unset fields stay as they are. Assumption: could instead extend updateUserProfile. Permission: signed in.
   """
   updateUserPreferences(
     """
@@ -10704,7 +11489,7 @@ type Mutation {
     input: RemoveBannerInput!
   ): RemoveBannerPayload
   """
-  New in 2.11. Records a partner agreement for an unclassified extract. Permission: super_admin.
+  New in 2.11. Records a partner agreement for an aggregated pipeline. Permission: super_admin.
   """
   createSourceAgreement(
     """
@@ -10775,7 +11560,7 @@ type ScanRequestResult {
 }
 
 """
-New in 1.2. Claim and domain fields a bulk edit can set. Unset fields stay as they are.
+New in 1.2; owning team in 1.11. Claim and domain fields a bulk edit can set. Unset fields stay as they are.
 """
 input DomainBulkChangesInput {
   """
@@ -10802,6 +11587,10 @@ input DomainBulkChangesInput {
   Owner user's global ID.
   """
   ownerUserId: ID
+  """
+  New in 1.11. Owning team's global ID, from the claiming organization. New findings on the domain default to this team. Proposed (the plan does not say): open findings keep their current assignee.
+  """
+  ownerTeamId: ID
   """
   Owner contact name, when the owner is not a user.
   """
@@ -10956,6 +11745,16 @@ union CreateApiTokenUnion = IntegrationError | ApiTokenCreated
 New in 4.4. A status, or an error.
 """
 union IntegrationStatusUnion = IntegrationError | StatusResult
+
+"""
+New in 1.11. The team, or an error.
+"""
+union TeamUnion = TeamError | Team
+
+"""
+New in 1.11. A status message, or an error.
+"""
+union TeamStatusUnion = TeamError | StatusResult
 
 """
 New in 4.4. The webhook, or an error.
@@ -11351,9 +12150,13 @@ input AssignFindingsInput {
   """
   orgId: ID!
   """
-  The assignee's global ID. Null unassigns.
+  The assigned user's global ID. With teamId, a person within that team (the user must be a member). Null with a null teamId unassigns.
   """
   assigneeId: ID
+  """
+  New in 1.11. The assigned team's global ID, from the same organization as orgId.
+  """
+  teamId: ID
   """
   Relay client mutation ID, echoed in the payload.
   """
@@ -12182,6 +12985,156 @@ type SetExecAccessPayload {
   clientMutationId: String
 }
 
+# Inputs and payloads: teams (1.11)
+
+"""
+Input for createTeam.
+"""
+input CreateTeamInput {
+  """
+  The organization's global ID.
+  """
+  orgId: ID!
+  """
+  The team name, unique within the organization.
+  """
+  name: String!
+  """
+  What the team looks after.
+  """
+  description: String
+  """
+  Optional shared contact email for team notifications.
+  """
+  contactEmail: EmailAddress
+  """
+  Initial members' user global IDs. Each must be affiliated with the organization.
+  """
+  memberIds: [ID!]
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for createTeam.
+"""
+type CreateTeamPayload {
+  """
+  `TeamUnion`: the success type or an error.
+  """
+  result: TeamUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Input for updateTeam. Unset fields stay as they are.
+"""
+input UpdateTeamInput {
+  """
+  Global ID of the team.
+  """
+  teamId: ID!
+  """
+  The new name, unique within the organization.
+  """
+  name: String
+  """
+  The new description.
+  """
+  description: String
+  """
+  The new contact email.
+  """
+  contactEmail: EmailAddress
+  """
+  Clear the contact email, so notifications go to each member.
+  """
+  clearContactEmail: Boolean
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for updateTeam.
+"""
+type UpdateTeamPayload {
+  """
+  `TeamUnion`: the success type or an error.
+  """
+  result: TeamUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Input for deleteTeam.
+"""
+input DeleteTeamInput {
+  """
+  Global ID of the team.
+  """
+  teamId: ID!
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for deleteTeam.
+"""
+type DeleteTeamPayload {
+  """
+  `TeamStatusUnion`: the success type or an error.
+  """
+  result: TeamStatusUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Input for setTeamMembers.
+"""
+input SetTeamMembersInput {
+  """
+  Global ID of the team.
+  """
+  teamId: ID!
+  """
+  The complete member list as user global IDs. An empty list removes every member.
+  """
+  memberIds: [ID!]!
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
+"""
+Payload for setTeamMembers.
+"""
+type SetTeamMembersPayload {
+  """
+  `TeamUnion`: the success type or an error.
+  """
+  result: TeamUnion
+  """
+  Relay client mutation ID, echoed in the payload.
+  """
+  clientMutationId: String
+}
+
 # Inputs and payloads: integrations
 
 """
@@ -12602,6 +13555,14 @@ input UpdateUserPreferencesInput {
   New in 0.8. Tabbed or scroller view.
   """
   viewMode: ViewModeEnum
+  """
+  New in 0.8 (B3). Display density.
+  """
+  density: DensityEnum
+  """
+  New in 0.8 (B3). Show technical labels inline.
+  """
+  showTechnical: Boolean
   """
   Email on a new critical finding (4.2).
   """
@@ -13287,6 +14248,10 @@ input CreateSourceAgreementInput {
   """
   classification: String!
   """
+  The aggregation level the agreement allows.
+  """
+  aggregationLevel: AggregationLevelEnum!
+  """
   The data scope.
   """
   dataScope: String!
@@ -13326,6 +14291,10 @@ input UpdateSourceAgreementInput {
   The classification of the released data.
   """
   classification: String
+  """
+  The aggregation level the agreement allows.
+  """
+  aggregationLevel: AggregationLevelEnum
   """
   The data scope.
   """

@@ -49,6 +49,16 @@ const FINDINGS = [
   { id: 'F-10400', category: 'THREAT_EXPOSURE', guidanceTag: 'threat-leaked-credential', subject: 'sha256:9f2c...e41a', risk: 62, sev: 'HIGH', sevSource: 'TAG_DEFAULT', domain: 'www.hc-sc.gc.ca', type: 'LEAKED_CREDENTIAL', source: 'TRACKER', detector: 'credential-feed', status: 'OPEN', conf: 'PROBABLE', restricted: true, observed: '[redacted]', proof: '[redacted: identifier, source, date and hash only]' },
   { id: 'F-10398', category: 'GC_COMPLIANCE', guidanceTag: 'sys2', risk: 40, sev: 'LOW', sevSource: 'TAG_DEFAULT', domain: 'grants.hc-sc.gc.ca', type: 'END_OF_LIFE', source: 'TRACKER', detector: 'eol', status: 'RESOLVED', resolution: 'RESCAN', conf: 'CONFIRMED', observed: 'Server: Apache/2.4.54', proof: 'Server: Apache/2.4.54' },
   { id: 'F-10390', category: 'GC_COMPLIANCE', guidanceTag: 'web5', risk: 30, sev: 'LOW', sevSource: 'TAG_DEFAULT', domain: 'library.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'web-processor', status: 'FALSE_POSITIVE', conf: 'CONFIRMED', observed: '404 /.well-known/security.txt', proof: 'GET /.well-known/security.txt returned 404', falsePositive: { tbs: 'PENDING' } },
+  // Added for grouped next steps (1.8): the same guidance tag on several domains becomes one action.
+  { id: 'F-10446', category: 'GC_COMPLIANCE', guidanceTag: 'web1', risk: 43, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'api.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'web-processor', status: 'OPEN', conf: 'CONFIRMED', observed: '(no Content-Security-Policy header)', proof: 'Final HTTPS response has no Content-Security-Policy header' },
+  { id: 'F-10445', category: 'GC_COMPLIANCE', guidanceTag: 'web1', risk: 39, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'library.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'web-processor', status: 'OPEN', conf: 'CONFIRMED', observed: '(no Content-Security-Policy header)', proof: 'Final HTTPS response has no Content-Security-Policy header' },
+  { id: 'F-10443', category: 'GC_COMPLIANCE', guidanceTag: 'web1', risk: 45, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'booking.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'web-processor', status: 'OPEN', conf: 'CONFIRMED', observed: '(no Content-Security-Policy header)', proof: 'Final HTTPS response has no Content-Security-Policy header' },
+  { id: 'F-10449', category: 'GC_COMPLIANCE', guidanceTag: 'https9', risk: 35, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'intranet.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'web-processor', status: 'OPEN', conf: 'CONFIRMED', observed: '(no Strict-Transport-Security header)', proof: 'No Strict-Transport-Security header' },
+  { id: 'F-10436', category: 'GC_COMPLIANCE', guidanceTag: 'dmarc2', risk: 48, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'grants.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', observed: '(no _dmarc TXT record)', proof: 'No v=DMARC1 TXT record at _dmarc.grants.hc-sc.gc.ca' },
+  { id: 'F-10435', category: 'GC_COMPLIANCE', guidanceTag: 'dmarc2', risk: 46, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'old-clinics.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', observed: '(no _dmarc TXT record)', proof: 'No v=DMARC1 TXT record at _dmarc.old-clinics.hc-sc.gc.ca' },
+  { id: 'F-10434', category: 'GC_COMPLIANCE', guidanceTag: 'dmarc2', risk: 40, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'print.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', observed: '(no _dmarc TXT record)', proof: 'No v=DMARC1 TXT record at _dmarc.print.hc-sc.gc.ca' },
+  // A partner finding (2.11): a per-asset record from an aggregated pipeline, once agreed. Invented sample.
+  { id: 'F-10388', category: 'THREAT_EXPOSURE', guidanceTag: 'threat-partner', risk: 63, sev: 'HIGH', sevSource: 'DETECTOR', domain: 'api.hc-sc.gc.ca', type: 'PARTNER_FINDING', source: 'CCCS', detector: 'cccs-pipeline', status: 'OPEN', conf: 'PROBABLE', observed: 'partner record: weak remote service, severity high', proof: 'Aggregated partner record: hostname, finding type, severity, first and last seen (no exploit detail)' },
 ];
 
 // Finding F-10501 (work item 2.25) mirrors the console mockup. Evidence is typed in `untrustedCertificate`.
@@ -77,6 +87,65 @@ const CERTIFICATES = [
   { fingerprint: '77:B0:5A:E1:3D:98:C2:46:0F:B3:7E:29:D5:8A:61:F4:1C:E7:30:9B:A8:52:0D:C6:7F:14:E9:83:2B:D0:6A:E4', domains: ['intranet.hc-sc.gc.ca'], notAfter: '2027-06-02T23:59:59.000Z', chain: [['LEAF', 'Government of Canada', 'Health Canada']] },
   { fingerprint: UNTRUSTED_CERTIFICATE_FINDING.untrustedCertificate.fingerprint, domains: ['booking.hc-sc.gc.ca'], notAfter: '2027-03-14T23:59:59.000Z', chain: [['LEAF', 'Example Untrusted Authority Ltd', 'Health Canada']] },
 ];
+
+// Users (invented). orgs lists the organizations each user is affiliated with; teams never span organizations (1.11).
+// user-1001 is the signed-in mock user (findMe) for every role that has organizations.
+const USERS = [
+  { id: 'user-1001', name: 'Mock Tester', email: 'mock.tester@hc-sc.gc.ca', orgs: ['org-hc', 'org-phac'] },
+  { id: 'user-a-singh', name: 'A. Singh', email: 'a.singh@hc-sc.gc.ca', orgs: ['org-hc'] },
+  { id: 'user-m-tremblay', name: 'M. Tremblay', email: 'm.tremblay@hc-sc.gc.ca', orgs: ['org-hc'] },
+  { id: 'user-j-roy', name: 'J. Roy', email: 'j.roy@hc-sc.gc.ca', orgs: ['org-hc'] },
+  { id: 'user-k-nguyen', name: 'K. Nguyen', email: 'k.nguyen@hc-sc.gc.ca', orgs: ['org-hc'] },
+  { id: 'user-p-leblanc', name: 'P. Leblanc', email: 'p.leblanc@hc-sc.gc.ca', orgs: ['org-hc'] },
+  { id: 'user-r-martin', name: 'R. Martin', email: 'r.martin@phac-aspc.gc.ca', orgs: ['org-phac'] },
+];
+
+// Teams (1.11). Health Canada splits work by team; the smaller organizations (for example CIHR and OAG) have none.
+// K. Nguyen is in two teams. Membership lives on affiliations (teamIds[]); members lists user IDs.
+const TEAMS = [
+  { id: 'team-hc-web', org: 'org-hc', name: 'Web platform', description: 'Public websites and web applications', contactEmail: null, members: ['user-1001', 'user-a-singh', 'user-m-tremblay'], createdBy: 'P. Leblanc', createdDays: 40 },
+  { id: 'team-hc-email', org: 'org-hc', name: 'Email and DNS', description: 'Mail domains, DNS zones and records', contactEmail: 'dns-email@hc-sc.gc.ca', members: ['user-j-roy', 'user-k-nguyen'], createdBy: 'P. Leblanc', createdDays: 40 },
+  { id: 'team-hc-network', org: 'org-hc', name: 'Network', description: 'Perimeter, remote access, printers and internal hosts', contactEmail: null, members: ['user-p-leblanc', 'user-k-nguyen'], createdBy: 'P. Leblanc', createdDays: 38 },
+];
+
+// Owning team on each claim (Claim.owner.team, 1.11). New findings default to it. Domains not listed have no owning team.
+const DOMAIN_TEAMS = {
+  'www.hc-sc.gc.ca': 'team-hc-web', 'booking.hc-sc.gc.ca': 'team-hc-web', 'forms.hc-sc.gc.ca': 'team-hc-web', 'api.hc-sc.gc.ca': 'team-hc-web',
+  'grants.hc-sc.gc.ca': 'team-hc-web', 'library.hc-sc.gc.ca': 'team-hc-web', 'news.hc-sc.gc.ca': 'team-hc-web',
+  'old-clinics.hc-sc.gc.ca': 'team-hc-email',
+  'intranet.hc-sc.gc.ca': 'team-hc-network', 'vpn.hc-sc.gc.ca': 'team-hc-network', 'print.hc-sc.gc.ca': 'team-hc-network',
+};
+for (const d of DOMAINS) d.team = DOMAIN_TEAMS[d.domain] || null;
+
+// Operator assignments that differ from the default (the domain's owning team, source SYSTEM).
+// team: null means no team; assignee is a person (by name), alone or within the team.
+const ASSIGNMENTS = {
+  'F-10439': { team: 'team-hc-email', assignee: 'J. Roy' },
+  'F-10463': { team: 'team-hc-network' },
+  'F-10431': { team: 'team-hc-email' },
+  'F-10436': { team: 'team-hc-email' },
+  'F-10434': { team: 'team-hc-email' },
+  'F-10420': { team: null, assignee: 'Mock Tester' },
+  'F-10400': { team: null },
+};
+for (const f of FINDINGS) {
+  const a = ASSIGNMENTS[f.id];
+  const d = DOMAINS.find((x) => x.domain === f.domain);
+  f.team = a && 'team' in a ? a.team : (d ? d.team : null);
+  if (a && a.assignee) f.assignee = a.assignee;
+  f.assignSource = !f.team && !f.assignee ? null : a || f.assignee ? 'OPERATOR' : 'SYSTEM';
+}
+
+// Plain labels for the scorecard and summary controls (B3): [plain name EN, plain name FR, standard name].
+const CONTROL_LABELS = {
+  HTTPS: ['Secure connections', 'Connexions sécurisées', 'HTTPS'],
+  HSTS: ['Secure connections only', 'Connexions sécurisées seulement', 'HSTS'],
+  TLS: ['Up-to-date encryption', 'Chiffrement à jour', 'TLS'],
+  Certificates: ['Valid certificates', 'Certificats valides', 'TLS certificates'],
+  SPF: ['Approved mail senders', 'Expéditeurs de courriel autorisés', 'SPF'],
+  DKIM: ['Email signing', 'Signature des courriels', 'DKIM'],
+  DMARC: ['Email spoofing protection', 'Protection contre l\'usurpation de courriel', 'DMARC'],
+};
 
 // Guidance catalogue (B1, B7): reference data. Findings reference entries by ID and never copy their text.
 // Names and guidance are short invented samples in EN and FR.
@@ -132,7 +201,57 @@ const GUIDANCE = [
   { tagId: 'threat-untrusted-certificate', kind: 'THREAT_ENTRY', defaultSeverity: 'HIGH', findingType: 'UNTRUSTED_CERTIFICATE',
     en: ['Certificate from an untrusted CA', 'The served chain includes a certificate from a CA on the untrusted list.', ['Replace the certificate with one from a CA that follows the GC recommendations for TLS server certificates (DSD-G Web 1.3).']],
     fr: ['Certificat d\'une AC non fiable', 'La chaîne servie comprend un certificat d\'une AC de la liste des AC non fiables.', ['Remplacer le certificat par un certificat d\'une AC conforme aux recommandations du GC (DSD-G Web 1.3).']] },
+  { tagId: 'dmarc2', kind: 'GUIDANCE_TAG', requirement: 'DSD-G Email 1.3.6 (CCCS B.3.1)', level: 'REQUIRED', countsFrom: '2025-01-01', defaultSeverity: 'MEDIUM', control: 'dmarc', roadmap: ['EMAIL', 'DEPLOY'], findingType: null,
+    en: ['DMARC missing', 'Publish a DMARC policy with an RUA address so receivers can reject mail that spoofs the domain.', ['Publish v=DMARC1 with p=none and an RUA address, then move to p=reject.']],
+    fr: ['DMARC absent', 'Publier une politique DMARC avec une adresse RUA pour que les destinataires puissent rejeter les courriels qui usurpent le domaine.', ['Publier v=DMARC1 avec p=none et une adresse RUA, puis passer à p=reject.']] },
+  { tagId: 'threat-partner', kind: 'THREAT_ENTRY', defaultSeverity: 'HIGH', findingType: 'PARTNER_FINDING',
+    en: ['Partner finding', 'A partner reported an issue on this asset through an aggregated pipeline (2.11).', ['Follow the partner\'s guidance, then record validation.']],
+    fr: ['Constatation d\'un partenaire', 'Un partenaire a signalé un problème sur cet actif par un pipeline agrégé (2.11).', ['Suivre les directives du partenaire, puis consigner la validation.']] },
 ];
+
+// Plain labels (B3), by entry ID: [plain name, standard name, action, title for 1, title for n]. {n} is the count, {subject} the CVE or advisory ID.
+// countBy 'findings' counts findings instead of domains in next-step titles.
+const PLAIN = {
+  dns3: { en: ['Lookalike domain run by someone else', null, 'Report lookalike domains to CCCS', 'Report {n} lookalike domain to CCCS', 'Report {n} lookalike domains to CCCS'],
+    fr: ['Domaine semblable exploité par un tiers', null, 'Signaler les domaines semblables au CCC', 'Signaler {n} domaine semblable au CCC', 'Signaler {n} domaines semblables au CCC'] },
+  dns5: { en: ['Subdomain takeover risk', 'Dangling CNAME', 'Remove dangling DNS records', 'Remove {n} dangling DNS record', 'Remove {n} dangling DNS records'],
+    fr: ['Risque de prise de contrôle de sous-domaine', 'CNAME orphelin', 'Supprimer les enregistrements DNS orphelins', 'Supprimer {n} enregistrement DNS orphelin', 'Supprimer {n} enregistrements DNS orphelins'] },
+  dns7: { en: ['DNS record pointing to a released address', 'A/AAAA', 'Remove records for released cloud addresses', 'Remove {n} record for a released cloud address', 'Remove {n} records for released cloud addresses'],
+    fr: ['Enregistrement DNS vers une adresse libérée', 'A/AAAA', 'Supprimer les enregistrements vers des adresses infonuagiques libérées', 'Supprimer {n} enregistrement vers une adresse infonuagique libérée', 'Supprimer {n} enregistrements vers des adresses infonuagiques libérées'] },
+  web1: { en: ['Protection against injected content', 'Content-Security-Policy', 'Add a content security policy', 'Add a content security policy to {n} website', 'Add a content security policy to {n} websites'],
+    fr: ['Protection contre le contenu injecté', 'Content-Security-Policy', 'Ajouter une politique de sécurité du contenu', 'Ajouter une politique de sécurité du contenu à {n} site Web', 'Ajouter une politique de sécurité du contenu à {n} sites Web'] },
+  web5: { en: ['Security contact file', 'security.txt', 'Publish a security contact file', 'Publish a security contact file on {n} website', 'Publish a security contact file on {n} websites'],
+    fr: ['Fichier de contact de sécurité', 'security.txt', 'Publier un fichier de contact de sécurité', 'Publier un fichier de contact de sécurité sur {n} site Web', 'Publier un fichier de contact de sécurité sur {n} sites Web'] },
+  sys1: { en: ['Admin console open to the internet', null, 'Close admin consoles to the internet', 'Close {n} admin console to the internet', 'Close {n} admin consoles to the internet'],
+    fr: ['Console d\'administration ouverte sur Internet', null, 'Fermer les consoles d\'administration à Internet', 'Fermer {n} console d\'administration à Internet', 'Fermer {n} consoles d\'administration à Internet'] },
+  sys2: { en: ['Unsupported software', null, 'Upgrade unsupported software', 'Upgrade unsupported software on {n} website', 'Upgrade unsupported software on {n} websites'],
+    fr: ['Logiciel non pris en charge', null, 'Mettre à niveau les logiciels non pris en charge', 'Mettre à niveau les logiciels non pris en charge sur {n} site Web', 'Mettre à niveau les logiciels non pris en charge sur {n} sites Web'] },
+  ra2: { en: ['Remote access gateway needs an urgent patch', 'VPN', 'Patch remote access gateways', 'Patch {n} remote access gateway', 'Patch {n} remote access gateways'],
+    fr: ['Passerelle d\'accès à distance à corriger d\'urgence', 'RPV', 'Corriger les passerelles d\'accès à distance', 'Corriger {n} passerelle d\'accès à distance', 'Corriger {n} passerelles d\'accès à distance'] },
+  prn1: { en: ['Printer reachable from the internet', null, 'Block internet access to printers', 'Block internet access to {n} printer', 'Block internet access to {n} printers'],
+    fr: ['Imprimante joignable depuis Internet', null, 'Bloquer l\'accès Internet aux imprimantes', 'Bloquer l\'accès Internet à {n} imprimante', 'Bloquer l\'accès Internet à {n} imprimantes'] },
+  ssl24: { en: ['Old encryption versions turned on', 'TLS 1.0 and 1.1', 'Turn off old encryption versions', 'Turn off old encryption versions on {n} website', 'Turn off old encryption versions on {n} websites'],
+    fr: ['Anciennes versions du chiffrement activées', 'TLS 1.0 et 1.1', 'Désactiver les anciennes versions du chiffrement', 'Désactiver les anciennes versions du chiffrement sur {n} site Web', 'Désactiver les anciennes versions du chiffrement sur {n} sites Web'] },
+  https9: { en: ['Secure connections only', 'HSTS', 'Turn on HSTS', 'Turn on HSTS on {n} website', 'Turn on HSTS on {n} websites'],
+    fr: ['Connexions sécurisées seulement', 'HSTS', 'Activer HSTS', 'Activer HSTS sur {n} site Web', 'Activer HSTS sur {n} sites Web'] },
+  spf2: { en: ['Approved mail senders', 'SPF', 'Publish an SPF record', 'Publish an SPF record for {n} domain', 'Publish an SPF record for {n} domains'],
+    fr: ['Expéditeurs de courriel autorisés', 'SPF', 'Publier un enregistrement SPF', 'Publier un enregistrement SPF pour {n} domaine', 'Publier un enregistrement SPF pour {n} domaines'] },
+  dkim16: { en: ['Email signing', 'DKIM', 'Give Tracker your DKIM selectors', 'Give Tracker the DKIM selectors for {n} domain', 'Give Tracker the DKIM selectors for {n} domains'],
+    fr: ['Signature des courriels', 'DKIM', 'Fournir les sélecteurs DKIM à Suivi', 'Fournir à Suivi les sélecteurs DKIM de {n} domaine', 'Fournir à Suivi les sélecteurs DKIM de {n} domaines'] },
+  dmarc2: { en: ['Email spoofing protection', 'DMARC', 'Turn on email spoofing protection', 'Turn on email spoofing protection for {n} domain', 'Turn on email spoofing protection for {n} domains'],
+    fr: ['Protection contre l\'usurpation de courriel', 'DMARC', 'Activer la protection contre l\'usurpation de courriel', 'Activer la protection contre l\'usurpation de courriel pour {n} domaine', 'Activer la protection contre l\'usurpation de courriel pour {n} domaines'] },
+  'threat-cve': { en: ['Known security flaw', 'CVE', 'Patch a known flaw', 'Patch {subject} on {n} website', 'Patch {subject} on {n} websites'],
+    fr: ['Faille de sécurité connue', 'CVE', 'Corriger une faille connue', 'Corriger {subject} sur {n} site Web', 'Corriger {subject} sur {n} sites Web'] },
+  'threat-advisory': { en: ['Cyber Centre alert that affects you', 'CCCS advisory', 'Follow the Cyber Centre alert', 'Follow alert {subject} on {n} website', 'Follow alert {subject} on {n} websites'],
+    fr: ['Alerte du Centre pour la cybersécurité qui vous touche', 'Avis du CCC', 'Suivre l\'alerte du Centre pour la cybersécurité', 'Suivre l\'alerte {subject} sur {n} site Web', 'Suivre l\'alerte {subject} sur {n} sites Web'] },
+  'threat-leaked-credential': { countBy: 'findings', en: ['Leaked password or account', null, 'Reset leaked accounts', 'Reset {n} leaked account', 'Reset {n} leaked accounts'],
+    fr: ['Mot de passe ou compte divulgué', null, 'Réinitialiser les comptes divulgués', 'Réinitialiser {n} compte divulgué', 'Réinitialiser {n} comptes divulgués'] },
+  'threat-untrusted-certificate': { en: ['Certificate from an untrusted issuer', 'CA', 'Replace untrusted certificates', 'Replace the untrusted certificate on {n} website', 'Replace the untrusted certificates on {n} websites'],
+    fr: ['Certificat d\'un émetteur non fiable', 'AC', 'Remplacer les certificats non fiables', 'Remplacer le certificat non fiable sur {n} site Web', 'Remplacer les certificats non fiables sur {n} sites Web'] },
+  'threat-partner': { countBy: 'findings', en: ['Issue reported by a partner', null, 'Fix issues reported by partners', 'Fix {n} issue reported by a partner', 'Fix {n} issues reported by partners'],
+    fr: ['Problème signalé par un partenaire', null, 'Corriger les problèmes signalés par les partenaires', 'Corriger {n} problème signalé par un partenaire', 'Corriger {n} problèmes signalés par les partenaires'] },
+};
+for (const g of GUIDANCE) g.plain = PLAIN[g.tagId];
 
 // TBS review queue (1.3, 4.3). tbs states mirror the finding and domain flags above.
 const TBS_REVIEWS = [
@@ -185,4 +304,4 @@ const SCANNERS = [
   { scanner: 'subdomain-takeover', failureCount24h: 0, queueDepth: 5, deadLetterCount: 0 },
 ];
 
-module.exports = { WEB_PHASES, MAIL_PHASES, ORGS, DOMAINS, FINDINGS, GUIDANCE, TBS_REVIEWS, IP_CANDIDATES, COMPONENTS, ADVISORIES, CANDIDATES, SCANNERS, UNTRUSTED_LIST_VERSION, UNTRUSTED_CAS, CERTIFICATES };
+module.exports = { WEB_PHASES, MAIL_PHASES, ORGS, DOMAINS, FINDINGS, GUIDANCE, USERS, TEAMS, CONTROL_LABELS, TBS_REVIEWS, IP_CANDIDATES, COMPONENTS, ADVISORIES, CANDIDATES, SCANNERS, UNTRUSTED_LIST_VERSION, UNTRUSTED_CAS, CERTIFICATES };

@@ -1,6 +1,6 @@
 # Tracker → GC Continuous Threat Exposure Management (CTEM) Platform: Full-Stack Roadmap (v2)
 
-> **v2, 2 December 2026.** Revises v1 with fifteen decisions on the data model, compliance focus, data classification, tags, discovery and EASM. **What changed in v2** lists each one and where it lands. **Updated 15 December 2026** with decisions on scope, metrics, the finding lifecycle and guidance tags; **Decisions, 15 December 2026** records them.
+> **v2, 2 December 2026.** Revises v1 with fifteen decisions on the data model, compliance focus, data classification, tags, discovery and EASM. **What changed in v2** lists each one and where it lands. **Updated 15 December 2026** with decisions on scope, metrics, the finding lifecycle and guidance tags, and **16 December 2026** with teams, staging, partner pipelines, a guided experience and a database move. The **Decisions** sections record both.
 
 ## Context
 
@@ -50,10 +50,10 @@ Every gap in Part A and every screen in Part C points to the work item that deli
 **Decisions (user)**
 
 - Evolve the existing React/Chakra/Apollo frontend; don't rewrite it.
-- Visual direction: Chakra UI restyled as a modern security console, with light and dark themes.
+- Experience: a guided, plain-language product for operators and analysts who aren't security specialists. Every screen leads with what to do next, and technical detail is one click away but never the default. Chakra UI, with light and dark themes (B3).
 - The "operator" is the department security operator: org users and org admins. Tracker super admins keep a separate Admin area.
 - **EASM (v2).** The Microsoft Defender EASM integration is removed (0.11). Weekly discovery (2.1) and the CT monitor (2.2) replace it, with no side-by-side run.
-- Tracker's own passive discovery is the primary source. CCCS and SSC attack-surface data is Protected B and Tracker is unclassified, so that data is used only if an unclassified extract is agreed (ECSS 2.3.1, "leveraging existing tools where possible").
+- Tracker's own passive discovery is the primary source. An aggregated pipeline from CCCS ObservationDeck or SSC attack surface management is a realistic option. Tracker already hosts aggregated EASM CVE data and receives aggregated sensitive DMARC data from CCCS, so there is precedent. 2.11 scopes the pipeline, and no other item depends on it.
 - HackerOne: push scope, ingest reports as findings, sync status both ways, in support of each department's own vulnerability disclosure program.
 - Feeds: CCCS advisories, CISA KEV + EPSS, leaked credentials (plus the existing CCCS DMARC data). Leaked credentials come from CCCS first, or a commercial feed if legal approves, and go live only after privacy and legal sign-off.
 - Exec view: full web and email compliance scorecards, exposure and mean time to remediate (MTTR), department ranking and drill-down, briefing packs, and evidence for the Risk and Compliance Process (which replaced the Management Accountability Framework in June 2025).
@@ -66,6 +66,7 @@ Every gap in Part A and every screen in Part C points to the work item that deli
 **Production facts that drive priorities**
 
 - The EASM CVE import is suspended (`k8s/apps/overlays/production/import-easm-additional-findings-suspend-patch.yaml`). EASM is otherwise used only for asset discovery.
+- Flux syncs the staging and production clusters from `master`. Image tags live in the shared bases (`k8s/apps/bases/*`), and Flux image automation commits tag bumps there (the `[ci skip]` commits), so a merge reaches both environments at once. Staging runs fewer services than production (no `findings-processor` or `subdomain-takeover`), and its daily dispatcher is suspended.
 - #7815 replaced the old Additional Findings UI with `guidance/AdditionalFindingsList.js`, a paginated list on the domain page (`GuidancePage.js`) that reads the `additionalFindings` collection `findings-processor` writes. It also removed the Top 25 reports and CVE detection. `ignoreCve` / `unignoreCve`, `domains.cveDetected` and `IgnoredCves.js` remain.
 - `domain-cleanup` is suspended in production.
 - log4shell and spring4shell are not deployed.
@@ -85,7 +86,7 @@ Every gap in Part A and every screen in Part C points to the work item that deli
 | 2 | **Two finding categories** | A failed check (a negative guidance tag) raises a `gc-compliance` finding that references the tag. Any finding that breaks an Appendix G or H requirement references that requirement's tag (takeovers `dns5`/`dns6`, lookalikes `dns2`/`dns3`) and is `gc-compliance` (B7). Everything else is `threat-exposure`. Positive and neutral tags stay on scan results. Rollups always report the two separately | B1, 1.1, 3.2, 5.1 |
 | 3 | **No sector or zone** | The deprecated `orgDetails.sector` and `zone` fields are removed. The sector taxonomy, sector view and sector rollups are out of the plan, with no replacement grouping of departments | 0.10, 1.2, 1.5, 5.2 |
 | 4 | **Complete compliance replaces tiers** | Tier 1–3 summaries are retired. Operators and execs see two headline measures, domains fully web-compliant and fully email-compliant, plus a compliance roadmap per domain. The web roadmap is new and modelled on the existing DMARC phases | 1.8, C1, C2, 1.5 |
-| 5 | **Protected B partner data is optional** | CCCS ObservationDeck and SSC ASM data are Protected B; Tracker is unclassified. No work item depends on them. They're used only if an unclassified extract is agreed | Classification, Phase 2, 2.8, 2.11, 4.1 |
+| 5 | **Protected B partner data is optional** | CCCS ObservationDeck and SSC ASM data are Protected B; Tracker is unclassified. No work item depends on them. Revised 16 December 2026: an aggregated pipeline is a realistic option, scoped in 2.11 | Classification, Phase 2, 2.8, 2.11, 4.1 |
 | 6 | **Public or internal, per domain** | Each domain carries a `reachability` label (public, internal, unknown), set by the system from DNS and overridable by operators | 1.2 |
 | 7 | **Tags reworked** | One shared catalogue visible to every user, with categories. Tags are applied by system rules or by operators, and every list, chart and report can filter and group by them | 1.10 |
 | 8 | **Component inventory and patch lists** | What each web asset visibly runs (product and version) is asset data, outside findings, so a new vulnerability can be turned into a patch list immediately | 1.9, 3.3 |
@@ -116,6 +117,14 @@ Answers to the plan review. Items still open are in **Open items**.
 - **Roles.** `gc_viewer` and super admins see restricted findings in full, audit-logged. Owners or admins grant risk authority. Department exec mode is built in 5.2.
 - **Grouping.** There is no grouping of departments by tag.
 - **Frontend.** Per-department counts come from the 5.1 rollup. Built-in saved views ship with 0.8. Phase 0 frontend work lands in the 1.4 and 1.6 screens. 2.25 is in Phase 2. Passive DNS, reverse WHOIS and SIEM/STIX are delivered (2.2, 4.4). Components is a top-level screen and an Assets sub-view. The compliance heatmap is 1.6, and 5.2 adds exposure.
+
+# Decisions, 16 December 2026
+
+- **Teams.** Larger orgs can split into teams and assign assets and findings to a team. Smaller orgs assign to people. Teams are optional, with no size threshold (1.11).
+- **Staging is the dev deployment.** Every change lands in staging first and is promoted to production after its checks pass (0.16).
+- **Partner pipelines.** An aggregated pipeline from CCCS ObservationDeck or SSC attack surface management is a realistic option, following the EASM CVE and CCCS DMARC precedents. 2.11 lists the design work still needed.
+- **Guided experience.** Tracker must not look or behave like an interface onto a data lake. Screens lead with plain-language next steps and keep tables and charts to what helps people act. Technical detail stays available one click deeper (B3, Part C).
+- **Database.** Move off ArangoDB to PostgreSQL as part of the data model change. The direction is agreed; the hosting is still open (1.12).
 
 # Mandate and authority
 
@@ -148,15 +157,15 @@ Tracker records, tracks and reports these, but the decisions belong to the depar
 
 | Partner                                                    | What they already provide                                                                                                                                                                                                                                               | How Tracker works with it                                                                                                                                |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CCCS (CSE)**                                             | Lead technical authority for IT security. Sensors; ObservationDeck, which summarizes "departmental IT assets and their vulnerabilities"; external threat-surface notifications; alerts and advisories; DMARC aggregate reports; domain takedowns with industry partners | Consume public CCCS advisories and the DMARC data already shared. ObservationDeck and threat-surface data are Protected B and stay out of Tracker unless CCCS releases an unclassified extract. Refer active impersonation domains to CCCS. Don't duplicate CCCS services |
-| **SSC**                                                    | Enterprise perimeter, email and network services; vulnerability scanning across SSC-managed assets; attack surface management (2026–27 plan); penetration testing; Cloud Guardrails validation                                                                          | SSC ASM and scan results are Protected B. Take them in only as an unclassified extract under a data-sharing agreement (2.11); otherwise departments record a reference to the SSC result on the finding (4.1)                                                                    |
+| **CCCS (CSE)** | Lead technical authority for IT security. Sensors; ObservationDeck, which summarizes "departmental IT assets and their vulnerabilities"; external threat-surface notifications; alerts and advisories; DMARC aggregate reports; domain takedowns with industry partners | Consume public CCCS advisories and the DMARC data already shared. ObservationDeck and threat-surface data are Protected B in detail; an aggregated pipeline is a realistic option (2.11). Refer active impersonation domains to CCCS. Don't duplicate CCCS services |
+| **SSC** | Enterprise perimeter, email and network services; vulnerability scanning across SSC-managed assets; attack surface management (2026–27 plan); penetration testing; Cloud Guardrails validation | SSC ASM and scan results are Protected B in detail. Take them in through an aggregated pipeline under a data-sharing agreement (2.11); otherwise departments record a reference to the SSC result on the finding (4.1) |
 | **Departmental privacy (ATIP) offices and legal services** | Privacy Impact Assessments (Directive on Privacy Practices 4.1.12), privacy protocols, legal opinions | Required before leaked-credential data (2.9), HackerOne researcher data (4.5) and employee-created repository data (2.12) go live |
 
 ## Classification
 
 Tracker is an unclassified system. It holds public DNS, web and certificate data, plus departmental metadata about those assets. It must not store Protected B information. This affects the plan in three places:
 
-- **Partner data.** CCCS ObservationDeck and threat-surface notifications, and SSC attack surface management and vulnerability scan results, are Protected B. They are nice to have, not dependencies. 2.11 takes them in only if an unclassified extract is agreed.
+- **Partner data.** CCCS ObservationDeck and threat-surface notifications, and SSC attack surface management and vulnerability scan results, are Protected B in their detailed form. An aggregated pipeline that releases data at a level Tracker can hold is a realistic option. Tracker was allowed to host aggregated EASM CVE data, and CCCS already sends aggregated DMARC data (`services/dmarc-report`). 2.11 scopes the pipeline; nothing else depends on it.
 - **Validation evidence.** For Protected B test reports, Tracker records a reference (system, report ID, date), not the content (4.1).
 - **Feeds.** Leaked-credential intelligence (2.9) comes from CCCS where it can be released at the unclassified level, otherwise from a commercial feed once legal approves.
 - **Restricted finding types.** Aggregated, some findings describe unfixed, exploitable weaknesses in named departmental systems, which is what makes ObservationDeck Protected B. Until a classification assessment decides (see open items), these types are restricted: `leaked-credential`, `exposed-secret`, HackerOne reports, `cve` findings with a KEV match or confirmed exploitability, and `ra2`.
@@ -329,7 +338,7 @@ Tracker is an unclassified system. It holds public DNS, web and certificate data
 
 ## B1. Domain-centred asset and finding model (the keystone)
 
-Most Missing items depend on this model. It is built in work item 1.1 and extended in Phase 2.
+Most Missing items depend on this model. It is built in work item 1.1 and extended in Phase 2. It is built in PostgreSQL (1.12): "collection" below means a table, and "edge" means a join table.
 
 - **`domains` stays the anchor**
 
@@ -372,7 +381,7 @@ Most Missing items depend on this model. It is built in work item 1.1 and extend
     - `firstSeen`, `lastSeen`, `occurrenceCount`.
   - Lifecycle: `status`, `statusHistory[]` (one entry per open interval), `resolvedAt`, `resolution` (`rescan`, `feed`, `manual`, `tag-retired`), `consecutiveMisses`, `backfilled`.
   - Per-org overlay `orgs[]`, one entry per claiming org:
-    - `org`, `criticality`, `assignee`, `dueDate`, `dueDateOverride {date, reason, setBy}`, `slaClass`;
+    - `org`, `criticality`, `assignee {user, team}` (1.11), `dueDate`, `dueDateOverride {date, reason, setBy}`, `slaClass`;
     - `acceptance {reason, compensatingControls, requestedBy, approvedBy, approverAuthority, approvedAt, expiresAt, reviewAt, tbsReview}`;
     - `riskScore`, `riskFactors[]`.
   - Context:
@@ -433,6 +442,7 @@ Most Missing items depend on this model. It is built in work item 1.1 and extend
 | ------------------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Department analyst / sysadmin        | org `user`                             | **Operator** (read, triage own queue, rescan)                                                                        |
 | Department security lead | org `admin` / `owner` | **Operator** + Org settings (assign, integrations, CVD, grant risk authority) |
+| Team member | org `user` in one or more teams (1.11) | **Operator**, with their own and their team's work |
 | Department risk-acceptance authority | org role with the `riskAuthority` flag, granted by an org owner or admin, never to themselves | **Operator**; approves risk acceptances (DSM B.2.6.4) |
 | TBS executive | new `gc_viewer` | **Exec** (`/gc/*`, read-only); asset drill-down opens operator pages read-only. Can't change findings or accept risk. Sees restricted findings in full, audit-logged |
 | TBS compliance reviewer | `gc_viewer` with `gc:review` | Reviews department false positives, acceptances, reachability overrides and compensating controls before they change compliance or exposure numbers (1.3) |
@@ -440,11 +450,21 @@ Most Missing items depend on this model. It is built in work item 1.1 and extend
 | Tracker operator                     | `super_admin`                          | Admin (`/admin/*`) plus both views                                                                                   |
 | Public                               | —                                      | Public landing with verified summaries                                                                               |
 
-## B3. Visual direction: Chakra as a security console
+## B3. Experience and visual direction: guided, plain language, Chakra
 
 **Principles:**
 
-- **Data first.** Numbers, tables and trends replace large doughnuts and cards.
+- **Guided, not a data lake.** Each screen answers "what should I do next?" first. No screen exists only to display data.
+- **Three layers of detail.**
+  1. **Summary:** plain-language status and the next step, for example "Turn on HSTS for 12 websites".
+  2. **Explanation:** why it matters, how to fix it, and what Tracker saw, in words.
+  3. **Technical:** the raw record, such as headers, cipher lists, DNS records, the certificate chain, and the tag ID and clause.
+
+  Layer 3 is always one click away and never the default.
+- **Plain language first.** Labels describe the outcome ("Email spoofing protection") with the standard name after it ("DMARC"). Tag IDs and clause numbers appear in layer 3, or inline for users who turn on technical labels.
+- **Fewer, leaner tables.** Use tables only where people work through a list: Assets, Exposures and admin lists. Default columns are limited to what helps people decide and act. Other fields live in the drawer or as optional columns.
+- **Charts only to answer a question.** A chart appears only where it answers a question people ask ("Are we improving?", "Which departments need help?"). It always comes with a sentence that states the answer, and a table alternative.
+- **Grouped actions.** Next steps group findings by fix: one guidance tag across many domains becomes one action with a count (1.8).
 - **Calm by default, loud for risk.** Neutral greys, with colour reserved for severity and status.
 - **GC identity stays.** The Federal Identity Program (FIP) signature and wordmark go in the top bar, and the Canada.ca footer links stay. Public pages keep the current Canada.ca-like look.
 - **No status by colour alone.** Every status pairs an icon or text label with its colour (WCAG 2.1 AA, per the GC Standard on Web Accessibility).
@@ -467,7 +487,8 @@ Most Missing items depend on this model. It is built in work item 1.1 and extend
 Severity and status tokens each come as a `fg` / `bg` / `border` triplet.
 
 - **Typography.** Noto Sans with tabular numerals for metrics; Noto Mono for technical values (IPs, ciphers, records).
-- **Density.** `comfortable` (exec) and `compact` (operator, 32px table rows) size variants.
+- **Density.** `comfortable` by default everywhere. `compact` (32px table rows) is an opt-in for heavy users.
+- **Technical labels.** A per-user preference (`showTechnical`) shows tag IDs, clauses and raw values inline. It is off by default.
 - **Migration.** A codemod in `scripts/` maps `bg="white"` → `bg.surface`, `color="black"` → `fg.default`, `gray.50/100` → `bg.subtle`, and so on. A lint rule then bans raw colour literals outside `theme/`.
 
 **Shared components (`components/ui/`):**
@@ -477,6 +498,7 @@ Severity and status tokens each come as a `fg` / `bg` / `border` triplet.
 | Shell    | `AppShell`, `SideNav`, `TopBar`, `ScopeSwitcher`, `CommandPalette` (Ctrl+K / ⌘K), `PageHeader`, `Breadcrumbs`, `SectionLayout` (tabs or scroll, section index, lazy sections), `ViewModeToggle`                                                                                                                                    |
 | Data     | `DataTable` on `@tanstack/react-table` v8 (sorting, column visibility, row selection, sticky header, relay-cursor server pagination), `FilterBar` (chip-style, URL-synced; replaces `DomainListFilters`/`FilterList`), `SavedViews`, `DetailDrawer` |
 | Metrics  | `KpiTile` (value, delta, sparkline, target), `TrendChart` (responsive visx with a table alternative), `RankingBar`, `Heatmap`, `SeverityBadge`, `StatusPill`, `RiskScore`                                                                           |
+| Guidance | `NextStepsList` (grouped actions with counts and owners), `LayeredDetail` (summary, explanation, technical), `PlainLabel` (plain name with the standard name), `TechnicalToggle` |
 | Feedback | `EmptyState`, `ErrorState`, `SkeletonTable`, `useApolloToast` (replaces ~160 inline toast copies)                                                                                                                                                   |
 
 ## B4. App shell, routing and permissions
@@ -618,13 +640,14 @@ Appendix B lists every finding type: live tags, planned tags and threat exposure
 - Comfortable density, large numbers, few colours.
 - Every chart has a "view as table" option.
 - Print and PDF styles for briefings.
+- Few numbers. GC Overview shows the two headline compliance measures and at most four exposure measures. Each KPI and chart carries a one-line reading, for example "Up 4 points since last month".
 - Data pages offer a tabbed view and a scroller view (0.8). The choice is a per-user preference. Exec pages already read as scrolling pages, so they get the section index only, in both modes.
 - Every number drills down: GC → department → domain → derived asset.
 
 | Screen                       | Content                                                                                                                                                                                                                                        | Available on existing data                                                                    | Full version needs                                            |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | **GC Overview** | Two headline KPIs against targets: % of domains fully web-compliant and % fully email-compliant. Compliance roadmap mix (how many domains sit at each web step and DMARC phase). Threat exposure shown separately: open criticals, KEV, MTTR, SLA %, untrusted-CA certificate count (2.25), certificates expiring in 30 days (2.4). Coverage KPI (1.5). Domains monitored, split public and internal; new domains (30 days). Compliance trend. Top 10 departments by gap to full compliance, and by open criticals. Active advisories with affected-department counts | Web and email compliance and trends from the existing `web` and `mail` summaries (`LANDING_PAGE_SUMMARIES`, `GET_HISTORICAL_CHART_SUMMARIES`); DMARC phase mix — 1.6 | Web roadmap mix — 1.8; public/internal — 1.2; exposure, MTTR, SLA — 5.1; KEV — 3.1; untrusted CAs — 2.25; certificate expiry — 2.4; coverage — 1.5; advisories — 3.3; new domains — 2.5 |
-| **Department scorecards** | Sortable ranking: % fully web-compliant, % fully email-compliant, roadmap step mix, per-control pass rates as the breakdown, exposure score, criticals, MTTR, SLA %, trend sparkline; department × control heatmap (compliance in 1.6, exposure added in 5.2); finding counts by type (5.1); filter by PSD/PGS scope, reachability and tag | Compliance columns via the server-side aggregate — 1.5 | Roadmap mix — 1.8; reachability filter — 1.2; tag filter — 1.10; exposure score — 3.2; exposure / MTTR / SLA columns and finding counts — 5.1, 5.2 |
+| **Department scorecards** | Sortable ranking. Default columns: department, % fully web-compliant, % fully email-compliant, open critical exposures, trend. Optional column groups: roadmap step mix, per-control pass rates, exposure score, MTTR, SLA %, finding counts by type (5.1). The department × control heatmap is an optional view (compliance in 1.6, exposure added in 5.2). Filter by PSD/PGS scope, reachability and tag | Compliance columns via the server-side aggregate — 1.5 | Roadmap mix — 1.8; reachability filter — 1.2; tag filter — 1.10; exposure score — 3.2; exposure / MTTR / SLA columns and finding counts — 5.1, 5.2 |
 | **Department detail** | Same KPIs for one department, its roadmap mix and trends, its 10 domains furthest from full compliance and its 10 worst by risk, and a link to its operator view (read-only) | `ORG_DETAILS_PAGE`, `GET_HISTORICAL_ORG_SUMMARIES` — 1.6 | Roadmap 1.8; worst domains by risk — 3.2 |
 | **Policy compliance**        | DSD Appendix G common configurations (web sites, email, DNS, system management) and the CCCS guidance they cite: % compliant per requirement, gap to target, most common failing guidance tags. CCCS-only recommendations are shown separately | `ORG_NEGATIVE_FINDINGS`, `chartSummaries` — 1.6                                               | Real policy verdict — 3.4                                     |
 | **Threat & advisory impact** | Per CCCS advisory, KEV entry, major CVE or component search (product and version range): affected departments and domains, remediation progress over time (CSEMP government-wide impact assessment) | — | 1.9, 3.1, 3.3 |
@@ -635,26 +658,26 @@ Appendix B lists every finding type: live tags, planned tags and threat exposure
 
 **Design:**
 
-- Compact density, tables first.
+- Next steps first. The Overview and each asset lead with a short list of plain-language actions; tables are for working through lists.
 - Data pages offer a tabbed view and a scroller view (0.8). The choice is a per-user preference.
-- Keyboard triage: `j`/`k` to move between rows, `x` to select, `a` to assign, `e` to open, `/` to filter.
+- Keyboard triage for power users: `j`/`k` to move between rows, `x` to select, `a` to assign, `e` to open, `/` to filter.
 - The detail drawer opens beside the table so operators keep their place.
 - Dark mode is first-class.
 - Admin-only actions are gated with `can('org:admin')`.
 
 | Screen                   | Content                                                                                                                                                                                                                                                                                                                                | Available on existing data                                                                            | Full version needs                                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview** | My queue, SLA breaches this week, new exposures since last visit, full web and email compliance with this department's next roadmap steps, recent changes, scan health, watched domains | Compliance tiles from the existing `web` and `mail` summaries and DMARC phases — 1.4 | Roadmap next steps — 1.8; queue and new since last visit — 1.1; SLA — 4.2; changes — 2.5; scan health — 0.9 |
-| **Exposures** | Ranked table with a category facet (GC compliance or threat exposure): risk, severity, type, domain and derived asset, source (scanner, HackerOne, feed, and CCCS or SSC if an extract is agreed), KEV/EPSS badges, status, assignee, due date, first and last seen. Saved views. Bulk assign / status / request acceptance / ticket / rescan. Drawer with evidence, guidance, timeline, comments, tickets, H1 report, validation evidence | Interim: `AdditionalFindingsList` on the domain page (#7815) | Lifecycle and guidance 1.1 · rescan 0.5 · partner source 2.11 · risk 3.2 · KEV/EPSS 3.1 · validation 4.1 · workflow 4.2 · acceptance 4.3 · tickets 4.4 · H1 4.5 · guidance content 4.6 · built-in views 0.8, user-saved views 5.4 |
-| **Assets** | Domain inventory table: per-control status, roadmap step, risk, public/internal, asset state, tags grouped by category, criticality, owner, last scan; bulk edit. Derived-asset sub-views (IPs, certificates, services, components, cloud endpoints, lookalikes, repositories), each listing the domains it comes from. Candidates sub-view | Domains via `PAGINATED_ORG_DOMAINS`, `UPDATE_DOMAINS_BY_FILTERS` — 1.4 | Criticality/owner/reachability 1.2 · roadmap step 1.8 · risk 3.2 · services 2.8 · repositories 2.12 · tags 1.10 · components 1.9 · candidates 2.1/2.2 · IP 2.3 · certs 2.4, 2.25 · lookalikes 2.7 · cloud 2.10 |
+| **Overview** | **Next steps:** the few actions that would most improve this department's compliance and exposure, grouped by fix ("Turn on HSTS on 12 websites", "Remove 3 dangling DNS records"), each showing who owns it. Then my work and my team's work, items due soon, full web and email compliance as one sentence each, and what's new since the last visit. Scan health, recent changes and watched domains are links, not panels | Compliance tiles from the existing `web` and `mail` summaries and DMARC phases — 1.4 | Roadmap next steps — 1.8; queue and new since last visit — 1.1; SLA — 4.2; changes — 2.5; scan health — 0.9 |
+| **Exposures** | Work list of findings. Default columns: finding (plain-language title), asset, severity, status, owner (team or person), due. Optional columns: risk score, category, source, KEV/EPSS, first and last seen, tag ID. Saved views. Bulk assign / status / request acceptance / ticket / rescan. The drawer has three layers (B3): what's wrong and what to do; why it matters and the evidence in words; then technical detail (observed value, tag and clause, timeline, comments, tickets, H1 report, validation evidence) | Interim: `AdditionalFindingsList` on the domain page (#7815) | Lifecycle and guidance 1.1 · rescan 0.5 · partner source 2.11 · risk 3.2 · KEV/EPSS 3.1 · validation 4.1 · workflow 4.2 · acceptance 4.3 · tickets 4.4 · H1 4.5 · guidance content 4.6 · built-in views 0.8, user-saved views 5.4 |
+| **Assets** | Domain list. Default columns: domain, web and email compliance step, open findings, owner (team or person), public or internal. Optional columns: risk, asset state, tags, criticality, last scan. Bulk edit. Derived-asset sub-views (IPs, certificates, services, components, cloud endpoints, lookalikes, repositories) and a Candidates sub-view, each lean in the same way | Domains via `PAGINATED_ORG_DOMAINS`, `UPDATE_DOMAINS_BY_FILTERS` — 1.4 | Criticality/owner/reachability 1.2 · roadmap step 1.8 · risk 3.2 · services 2.8 · repositories 2.12 · tags 1.10 · components 1.9 · candidates 2.1/2.2 · IP 2.3 · certs 2.4, 2.25 · lookalikes 2.7 · cloud 2.10 |
 | **Components / patch list** (top-level screen; also an Assets sub-view) | Search by product and version range ("nginx < 1.25.4", "PHP 8.1.x"); matching domains with owner, criticality, public/internal and last seen; CSV export; linked from each advisory | PHP detection results (`phpResult`, `php-*` tags) — 1.9 | Fingerprint library 1.9 · advisory match 3.3 · CVE match 2.8 |
-| **Asset detail** | Header: risk, criticality, owner, asset state, public/internal, rescan, watch. Tabs: Overview · Compliance roadmap · Exposures · Web/TLS · Email/DNS · Components · Certificates · Network · Registration (WHOIS) · DMARC · History · Graph | Web/TLS, Email/DNS and DMARC tabs re-host existing `guidance/*` components — 1.4 | Roadmap 1.8 · Exposures 1.1 · Components 1.9 · Registration 0.4 · Certificates 2.4, 2.25 · Network 2.3/2.8 · History 2.5 · DNS extras 2.6 · Graph 5.5 |
-| **Compliance** | Headline: % of domains fully web-compliant and fully email-compliant. Compliance roadmap: domains at each web step (1.8) and each DMARC phase, and for each domain its next step with the guidance tags that block it. Control-by-control breakdown (HTTPS, HSTS, TLS protocols, ciphers, curves, certificates and keys, security headers, security.txt, deprecated technology, SPF, DKIM, DMARC, DNSSEC, DNS hygiene), each labelled with its tag IDs (B7); recommended practices shown separately: pass/fail counts, failing domains, guidance, trend | `HistoricalSummariesGraph`, `AggregatedGuidanceSummary`, `DmarcPhaseStepper` — 1.4 (`TieredSummaries` retired) | Web roadmap 1.8 · new controls 0.12–0.15, 2.6, 2.18 · policy verdict 3.4 |
+| **Asset detail** | Header: plain-language status, owner (team or person), rescan, watch. Tabs: Overview (summary and next steps for this domain) · Exposures · Compliance roadmap, then a **Technical details** group: Web/TLS · Email/DNS · Components · Certificates · Network · Registration (WHOIS) · DMARC · History · Graph | Web/TLS, Email/DNS and DMARC tabs re-host existing `guidance/*` components — 1.4 | Roadmap 1.8 · Exposures 1.1 · Components 1.9 · Registration 0.4 · Certificates 2.4, 2.25 · Network 2.3/2.8 · History 2.5 · DNS extras 2.6 · Graph 5.5 |
+| **Compliance** | Headline: % of domains fully web-compliant and fully email-compliant. Compliance roadmap: domains at each web step (1.8) and each DMARC phase, and for each domain its next step with the guidance tags that block it. Control-by-control breakdown, with plain names first and tag IDs in the technical layer (HTTPS, HSTS, TLS protocols, ciphers, curves, certificates and keys, security headers, security.txt, deprecated technology, SPF, DKIM, DMARC, DNSSEC, DNS hygiene), each labelled with its tag IDs (B7); recommended practices shown separately: pass/fail counts, failing domains, guidance, trend | `HistoricalSummariesGraph`, `AggregatedGuidanceSummary`, `DmarcPhaseStepper` — 1.4 (`TieredSummaries` retired) | Web roadmap 1.8 · new controls 0.12–0.15, 2.6, 2.18 · policy verdict 3.4 |
 | **Email / DMARC**        | Domain summary table and per-domain report                                                                                                                                                                                                                                                                                             | `DmarcByDomainPage.js`, `DmarcReportPage.js` (split into hook + presentational parts) — 1.4           | —                                                                                                                               |
 | **Changes**              | Feed of new assets, ports, certificate and technology changes, regressions, new CVEs; filterable and subscribable                                                                                                                                                                                                                      | —                                                                                                     | 2.5                                                                                                                             |
 | **Validation**           | Rescan requests with live status; validation evidence attached from departmental, SSC and CCCS testing (a reference only for Protected B reports); results history                                                                                                                                                                                                                | Revived `ScanDomain.js`, `subscriptions.js` — 0.5                                                     | 4.1                                                                                                                             |
 | **Reports**              | Org CSV/PDF, Risk and Compliance Process evidence, scheduled reports                                                                                                                                                                                                                                                                   | `GET_ORGANIZATION_DOMAINS_STATUSES_CSV` — 1.4                                                         | 5.3, 5.4                                                                                                                        |
-| **Org settings** (admin) | Users and risk-acceptance authorities, tags, primary email domain, SLA policy, CVD/HackerOne, integrations, audit log | `AdminPanel.js` tabs moved here — 1.4 | Tags 1.10 · primary email domain 2.21 · SLA policy 4.2 · risk authority 4.3 · integrations 4.4 · H1 4.5 |
+| **Org settings** (admin) | Users and risk-acceptance authorities, teams, tags, primary email domain, SLA policy, CVD/HackerOne, integrations, audit log | `AdminPanel.js` tabs moved here — 1.4 | Teams 1.11 · tags 1.10 · primary email domain 2.21 · SLA policy 4.2 · risk authority 4.3 · integrations 4.4 · H1 4.5 |
 | **IP detail** | An IP with its ASN, provider, country and the domains on it | — | 2.3 |
 | **Advisories** | The org's view of each CCCS advisory, with its affected domains and patch list | — | 3.3 |
 
@@ -710,6 +733,7 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
 | 0.13 | security.txt scoring                                                       | DSD-G Web 4.5                         |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 0.14 | Certificate key strength and full-chain signature hashes                   | DSD-G Web 1.4.2, PKI 4.1              |  ✓   |    ✓     |  ✓  |      |    ✓     |
 | 0.15 | Deprecated GC technology detection                                         | DSD-H, DSD-G AppHost 2.1              |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 0.16 | Staging as the dev deployment | — |  | ✓ |  |  |  |
 | 1.1 | Domain-centred asset model, finding categories, lifecycle and auto-resolve | ECSS 2.3.1 | ✓ | ✓ | ✓ |  | ✓ |
 | 1.2 | Criticality, owner, scoping and public/internal reachability | PSD 4.3.1 | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 1.3 | `gc_viewer` role | PSD 4.3.1–4.3.2 | ✓ |  | ✓ | ✓ | ✓ |
@@ -720,6 +744,8 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
 | 1.8  | Compliance roadmap replaces tiered summaries                               | DSD-G Web / Email, PSD 4.3.1          |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 1.9  | Web component inventory and patch lists                                    | ECSS 2.3.1, CSEMP                     |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 1.10 | Tags: shared, categorised, applied by system or operator | PSD 4.3.1 | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 1.11 | Teams | — | ✓ | ✓ | ✓ |  | ✓ |
+| 1.12 | Move from ArangoDB to PostgreSQL | — | ✓ | ✓ | ✓ |  |  |
 | 2.1 | Weekly per-org subdomain enumeration, candidate review and registry reconciliation | ECSS 2.3.1, DSD-G DNS 1.1 | ✓ | ✓ | ✓ |  | ✓ |
 | 2.2 | Certificate transparency, passive DNS and reverse WHOIS, with attribution confidence | ECSS 2.3.1 | ✓ | ✓ | ✓ |  | ✓ |
 | 2.3 | IP, ASN and geolocation assets | ECSS 2.3.1 | ✓ | ✓ | ✓ |  | ✓ |
@@ -730,7 +756,7 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
 | 2.8  | Ports and services → CVE                                                   | ECSS 2.3.1                            |  ✓   |    ✓     |  ✓  |      |    ✓     |
 | 2.9 | Leaked credentials and secrets feed* | ECSS 2.3.1, Privacy Act | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 2.10 | Passive cloud-endpoint and management-interface detection                  | DSD-G Sys 4.1.2, DSD-G DNS 2.2        |  ✓   |    ✓     |  ✓  |      |    ✓     |
-| 2.11 | Optional partner findings sources (CCCS, SSC)* | ECSS 2.3.1 | ✓ | ✓ | ✓ |  | ✓ |
+| 2.11 | Partner aggregated pipelines (CCCS ObservationDeck, SSC ASM)* | ECSS 2.3.1 | ✓ | ✓ | ✓ |  | ✓ |
 | 2.12 | Public repository inventory* | ECSS 2.3.1 | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 2.15 | Dangling A/AAAA and PTR records                                            | DSD-G DNS 2.2                         |  ✓   |    ✓     |  ✓  |      |    ✓     |
 | 2.16 | 24-hour purge flag on dangling records | DSD-G DNS 2.3 | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -817,7 +843,7 @@ Phase 0 ships backend and pipeline work first. Its frontend bullets land in the 
   - Start the feature-folder move (B5).
   - `SavedViews` with built-in presets: the URL-encoded filter views named in later items (for example "Critical + KEV" and "DNS hygiene"). User-saved views come in 5.4.
 
-- **API:** the current-user query returns roles per affiliated org and a `preferences { colorMode, viewMode }` field. The update-preferences mutation accepts both.
+- **API:** the current-user query returns roles per affiliated org and a `preferences { colorMode, viewMode, density, showTechnical }` field. The update-preferences mutation accepts them all.
 - **Data:** `users.preferences` gets `viewMode` (`tabbed` | `scroll`) next to `colorMode`.
 
 ### 0.9 Scanner platform health
@@ -919,6 +945,23 @@ Phase 0 ships backend and pipeline work first. Its frontend bullets land in the 
 - **FE Operator:** a badge in the asset header, a "Deprecated technology" saved view, and the TBS list date in the drawer.
 - **FE Exec:** deprecated-technology count per department, by technology.
 
+### 0.16 Staging as the dev deployment
+
+- **Basis:** —
+- **Goal:** every change lands in staging first, and production moves forward only by promotion after staging checks pass.
+- **Today:** Flux syncs both clusters from `master`. Image tags live in the shared bases, and image automation commits tag bumps there, so a merge deploys to staging and production together. Staging runs fewer services, and its daily dispatcher is suspended (`k8s/apps/overlays/staging/domain-dispatcher-suspend-patch.yaml`).
+- **Pipeline (k8s and Flux):**
+
+  - Staging follows the newest `master` images automatically: its image policies and automation write to the staging overlay (`k8s/clusters/auto-image-update/*`, `k8s/apps/overlays/staging`).
+  - Production pins its image tags in its own overlay. A promotion pull request moves it forward, either opened by hand or proposed on a schedule with the tags currently in staging.
+  - Staging runs the full production service set, plus new services as they're built, with feature flags (1.7) on for testing.
+  - Staging has its own database, seeded with synthetic orgs and users and a bounded set of real public domains (for example Tracker's own and TBS domains). Its dispatcher runs on that set only.
+  - Staging never reaches real people or partners: GC Notify test keys, no HackerOne writes, and ITSM connectors pointed at sandboxes.
+  - Database migrations run in staging first, and in production on promotion.
+
+- **Promotion checks (proposed):** API and frontend end-to-end smoke tests pass, migrations succeed, and there is no new error-rate alarm for one business day.
+- **FE:** the existing staging banner names the environment as "Development (staging)".
+
 ## Phase 1 — Foundations: model, roles, and both views on existing data
 
 ### 1.1 Domain-centred asset model, finding categories, lifecycle and auto-resolve
@@ -926,7 +969,7 @@ Phase 0 ships backend and pipeline work first. Its frontend bullets land in the 
 - **Basis:** ECSS 2.3.1.
 - **Data:**
 
-  - `domains` stays as it is. Add the `domainAssets` collection, the `domainsToAssets` and `assetLinks` edge collections (B1), and a `findings` collection.
+  - `domains` keeps its role and keys. Add the `domainAssets` collection, the `domainsToAssets` and `assetLinks` edge collections (B1), and a `findings` collection.
   - Decide between one `domainAssets` collection (recommended) and one collection per type (see B1) before Phase 2 starts.
   - `findings` follows the B1 schema. `findings.category` is `gc-compliance` or `threat-exposure`. Each finding references its guidance tag or threat entry (`guidanceTag`) and keeps its detector, evidence, domain and (when set) derived asset, so a false-positive event can carry them.
   - Backfill `gc-compliance` findings from each domain's current negative tags (latest DNS and web scan results), one per domain, guidance tag and endpoint, with `firstSeen` taken from scan history where it's available. Backfilled findings are marked `backfilled`, fire no Notify or webhook events, start their SLA on the migration date, and are left out of MTTR.
@@ -964,7 +1007,7 @@ Phase 0 ships backend and pipeline work first. Its frontend bullets land in the 
 - **Basis:** PSD 4.3.1.
 - **Data:**
 
-  - `criticality` (tier 1–4) and `owner` (user or contact) on claims, so each claiming org sets its own. Findings carry them in their per-org overlay (B1).
+  - `criticality` (tier 1–4) and `owner` (user, team or contact; teams in 1.11) on claims, so each claiming org sets its own. Findings carry them in their per-org overlay (B1).
   - `businessService` and `dataClassification` on domains.
   - **Reachability** on each domain: `reachability {value, system {value: public | internal | unknown, reason, setAt}, override {value, reason, setBy, setAt, tbsReview}}`. `value` is the effective label: the override when one is approved, otherwise the system value.
 
@@ -1085,6 +1128,8 @@ Phase 0 ships backend and pipeline work first. Its frontend bullets land in the 
 
   A domain's step is the last one whose conditions it meets in order. Its next-steps list names every failing check, not only the next one.
 
+- **Grouped next steps:** at org and team level, next steps group open findings by guidance tag, so one fix across many domains is one action with a count, the domains and an owner. The list is ordered by how much each action moves the department toward full compliance, then by risk. The API computes them at read time from findings, overlays, claims and guidance tags; a materialized view is the fallback if load tests show the query is slow (see open items on ordering).
+
 - **Next steps per domain:** the first unmet step on each roadmap and the guidance tags that block it, taken from the domain's open `gc-compliance` findings (1.1). Each finding's guidance text and canada.ca or CCCS link come from its tag (B1). At org level: domains at each step, and the most common blocking tags.
 - **Data:** `domains.webPhase` beside the existing `domains.phase` (DMARC). Phase mixes on the rollups.
 - **Pipeline:** the findings lifecycle job (1.1) computes `webPhase` and the DMARC `phase` from the domain's open `gc-compliance` findings, so a TBS-reviewed false positive or acceptance no longer blocks a step. The processors' existing phase logic supplies the step conditions. `services/summaries` adds the web and email phase mix to `organizationSummaries` and `chartSummaries`. The `CHARTS` keys stay as the per-control breakdown; the tier grouping goes.
@@ -1150,9 +1195,79 @@ Phase 0 ships backend and pipeline work first. Its frontend bullets land in the 
 - **FE (both views):** tag facets grouped by category in `FilterBar`; chips that show whether a tag came from the system or an operator; bulk tagging; chart and report builders can split or filter by tag category (5.4).
 - **FE Admin:** category and rule editor; merge tool.
 
+### 1.11 Teams
+
+- **Basis:** —
+- **Goal:** larger orgs split work by team; smaller orgs assign to people. Teams are optional and there is no size threshold. An org with no teams works exactly as before and never sees team controls.
+- **Data:**
+
+  - A `teams` collection: org, name, description, optional contact email, `createdBy`.
+  - Team membership on affiliations (`teamIds[]`). A user can belong to several teams in the same org. Teams never span orgs.
+  - Claims: `owner {user, team, contact}` names the domain's owning team (1.2). Derived assets inherit it.
+  - Findings: the per-org overlay's `assignee` is `{user, team}` (B1). A new finding takes its domain's owning team by default, and can be reassigned to another team, a person, or a person within a team.
+
+- **Pipeline:**
+
+  - The findings lifecycle job (1.1) sets the default team from the claim's owner.
+  - Assigning to a team notifies its members, or the team's contact email if one is set.
+  - SLA alerts (4.2) go to the assigned person, otherwise to the team.
+
+- **API:** `teams`, `createTeam`, `updateTeam`, `deleteTeam` and `setTeamMembers` (org admins); `assignFindings` and the bulk domain update take a user or a team; `team` filters on findings and domains; `myQueue` includes findings assigned to the user's teams.
+- **FE Operator:**
+
+  - Org settings → Teams.
+  - The Owner column on Assets and Exposures shows a team or a person, with a team filter.
+  - Overview shows "My work" and "My team's work".
+
+- **Rollups:** per-team open counts and SLA % appear in the org's own views (5.1). Exec views stay per org.
+
+### 1.12 Move from ArangoDB to PostgreSQL
+
+- **Basis:** —
+- **Why now:**
+
+  - The data is already relational: orgs, claims, domains, findings with per-org overlays, and derived assets with edges.
+  - 1.1 rebuilds most of the model anyway, so it is cheaper to build it once in the target database than to build it in ArangoDB and move it later.
+  - Tracker runs ArangoDB 3.12.3. From 3.12, the Community Edition binaries are under the ArangoDB Community License, which caps a deployment at 100 GB of data and rules out hosted use. Check today's database size against that cap.
+  - AQL skills are rare; SQL skills are common across the API (Node), the services (Python) and the scanners (Go).
+
+- **Requirements (from this plan):**
+
+  - Relational integrity across orgs, claims, domains, findings and overlays, with transactions.
+  - JSON documents for raw scan results and evidence.
+  - Shallow graph traversals (domain → IP → service; chokepoints in 5.5).
+  - Text search, replacing the `domainSearch`, `organizationSearch`, `userSearch` and `auditLogSearch` views.
+  - Daily rollups and history kept for 7 years.
+  - Multi-org access rules.
+  - Drivers for Node, Python and Go.
+  - Hosting in Canada.
+  - Open source first, and cloud mobility (the Directive on Service and Digital, as the README cites).
+
+- **Approach:**
+
+  - Model B1 and `DATA_MODEL.md` as tables:
+    - JSONB for scan payloads and evidence;
+    - partitioned tables for scan results, rollups and change events;
+    - recursive queries for graph traversals;
+    - full-text search and `pg_trgm` for search;
+    - row-level security keyed on org as defence in depth (the API still enforces every permission).
+  - Build the new 1.1 tables in PostgreSQL from the start.
+  - Move each existing ArangoDB collection with a one-off ETL. Verify with row counts and spot checks, in staging first (0.16).
+  - Replace data access in every component:
+    - the API's AQL loaders (`arangojs`, about 36 files) with SQL through one query library (proposed: Kysely on `pg`). The Node services and jobs (`domain-dispatcher`, `dmarc-report` and the others) use the same library;
+    - the Python services (`python-arango`) with `psycopg`;
+    - the Go `findings-processor` with `pgx`;
+    - the `database-migration` service with plain-SQL migrations (proposed: dbmate), run as a Job.
+  - Cut over one service at a time behind a flag. Keep ArangoDB read-only until the last service moves, then remove the `kube-arangodb` operator and backups.
+
+- **Hosting:** a managed PostgreSQL service in a Canadian region (Cloud SQL or AlloyDB on GCP, Azure Database for PostgreSQL), or the CloudNativePG operator on Tracker's own clusters, which keeps today's run-anywhere model. See open items.
+- **Sequencing:** choose the hosting before 1.1 starts. 1.1 then creates its tables in PostgreSQL.
+- **Naming:** each document collection in this plan becomes a table, and each edge collection becomes a join table (for example `claims`, `domains_to_assets`). Names stay as written in the plan until `DATA_MODEL.md` sets the table names.
+- **Verification:** data-parity checks per collection; load tests on the findings queue and rollups at 7-year volume.
+
 ## Phase 2 — Discovery: Tracker's own passive collection first
 
-Tracker is unclassified, so its discovery can't depend on Protected B partner data such as CCCS ObservationDeck or SSC attack surface management. Every item in this phase works on passive sources: public data, DNS, CT logs, commercial passive datasets, and the HTTPS requests Tracker already makes to public web endpoints. If CCCS or SSC later agree an unclassified extract, 2.11 adds it as one more source. Every derived asset is stored in `domainAssets` and linked to the domain it came from (B1).
+Tracker's discovery doesn't depend on partner data. An aggregated pipeline from CCCS ObservationDeck or SSC attack surface management (2.11) may add to it later. Every item in this phase works on passive sources: public data, DNS, CT logs, commercial passive datasets, and the HTTPS requests Tracker already makes to public web endpoints. 2.11 scopes that pipeline. Every derived asset is stored in `domainAssets` and linked to the domain it came from (B1).
 
 ### 2.1 Weekly per-org subdomain enumeration, candidate review and registry reconciliation
 
@@ -1255,7 +1370,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **Basis:** ECSS 2.3.1.
 - **Pipeline:**
 
-  - Port and service data comes from an unclassified commercial passive dataset (source to be chosen, see open items), or from CCCS or SSC if an unclassified extract is agreed (2.11). Tracker doesn't scan ports.
+  - Port and service data comes from an unclassified commercial passive dataset (source to be chosen, see open items), or from the partner pipeline once it is agreed (2.11). Tracker doesn't scan ports.
   - It produces `domainAssets(type=service)` (ip:port, banner, product, version, CPE), linked from the IP. Banners also feed the component inventory (1.9).
   - A shared CPE → CVE matcher runs over services and the whole component inventory (1.9). It replaces the matching in the EASM import's `kusto_client.py`, which 0.11 deletes.
   - It publishes `cve` findings (`threat-exposure`), and passes open-port data to 2.10 for `exposed-management-interface` findings.
@@ -1295,15 +1410,29 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **API:** `CloudEndpointAsset`, plus `cloud-storage-endpoint` and `exposed-management-interface` finding types. `exposed-management-interface` findings carry `sys1` (B7). Cloud endpoints carry no tag unless they dangle (`dns7`, 2.15).
 - **FE Operator:** cloud asset type, an "Exposed management interfaces" saved view, and a "Request validation" action that asks the department to confirm through its own testing. The action goes live with 4.1.
 
-### 2.11 Optional partner findings sources (CCCS, SSC)*
+### 2.11 Partner aggregated pipelines (CCCS ObservationDeck, SSC ASM)*
 
 - **Basis:** ECSS 2.3.1 ("leveraging existing tools where possible").
-- **Classification:** Tracker is unclassified. CCCS ObservationDeck and threat-surface data, and SSC attack surface management and vulnerability scan results, are Protected B. Tracker can't ingest them as they are, and no other work item depends on them.
-- **Pipeline:** if CCCS or SSC release an unclassified extract (for example hostname, finding type, severity and date, without Protected B detail), a connector publishes it onto `scans.findings.*`, and any names onto discovery candidates, with source `cccs` or `ssc`. Until then, departments can record a reference to a CCCS or SSC result on a finding (4.1), without its content.
-- **Data:** `findings.source` values `cccs` and `ssc`; `sourceAgreements` (partner, agreement reference, classification of the released data, data scope, review date).
-- **FE Operator:** the source facet shows any partner source alongside Tracker's own detections.
-- **FE Admin:** each source agreement's status, the classification it allows, and the last successful ingest per source.
-- EASM is not a source; it is retired in 0.11.
+- **Status:** needs design work with CCCS and SSC before it can be built. Nothing else in the plan depends on it.
+- **Precedent:** Tracker was allowed to host aggregated EASM CVE data, and CCCS already sends aggregated sensitive DMARC data through a pipeline (`services/dmarc-report` reads the pre-aggregated summaries).
+- **Goal:** bring partner attack-surface results into Tracker at an aggregation level Tracker can hold. Departments then see one work list and TBS one picture, without Tracker duplicating CCCS or SSC scanning.
+- **To work out with CCCS and SSC:**
+
+  - **Aggregation level.**
+    - Per-org counts by finding type and severity are enough for exec views only.
+    - Per-asset records (hostname or IP, finding type, severity, first and last seen, no exploit detail) are what operators need to fix things. Confirm they can be released at Tracker's level.
+  - **Classification.** The classification of the aggregate, and which fields stay out.
+  - **Delivery.** Pull or push, format and frequency. Reuse the DMARC pattern where possible.
+  - **Matching.** Hostnames to domains and IPs to `ip` assets (2.3). Unknown names become discovery candidates (2.1).
+  - **Overlap.** When a partner and Tracker report the same issue, which source wins and how the two merge (the B1 dedupe key includes `source`).
+  - **Lifecycle.** Whether the partner says when something is fixed, or findings resolve when they drop out of the feed (open item in B1).
+  - **Access.** Which partner finding types are restricted, and who sees them (Classification).
+  - **Agreement.** An owner on each side, a review date, what Tracker may show to whom, and retention.
+
+- **Pipeline (once agreed):** a connector publishes partner findings onto `scans.findings.*` with source `cccs` or `ssc`, and unknown names onto discovery candidates. Until then, departments can record a reference to a CCCS or SSC result on a finding (4.1).
+- **Data:** `findings.source` values `cccs` and `ssc`; `sourceAgreements` (partner, agreement reference, classification of the released data, aggregation level, data scope, review date).
+- **FE Operator:** partner findings show "Reported by CCCS" or "Reported by SSC", with the partner's guidance link.
+- **FE Admin:** each agreement's status, the classification and aggregation level it allows, and the last successful ingest.
 
 ### 2.12 Public repository inventory*
 
@@ -1524,7 +1653,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **Data:** `findings.validation {source: department|ssc|cccs|hackerone, result: confirmed|not-reproducible|fixed, evidence (attachment or reference), testedAt, recordedBy}`.
 - **Pipeline:**
 
-  - If an unclassified extract is agreed (2.11), SSC and CCCS results arrive through its connectors and attach to matching findings.
+  - Once the partner pipeline is agreed (2.11), SSC and CCCS results arrive through it and attach to matching findings.
   - Evidence stored in Tracker must be unclassified. For Protected B reports (penetration tests, SSC scans), record a reference only: system, report ID and date.
   - A confirmed result raises the finding's confidence and feeds the risk score (3.2).
   - A "fixed" result triggers a Tracker rescan (0.5) so the passive checks confirm closure.
@@ -1537,7 +1666,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 - **Basis:** VMG (recommended remediation timelines and SLA metrics); DSD 4.3.27 (departments patch "according to the departmental patch management plan"). Each department sets its own SLA policy; Tracker suggests the VMG timelines as defaults.
 - **Data:**
 
-  - `assignee`, `dueDate`, `dueDateOverride` and `slaClass` in each finding's per-org overlay (B1), and a `findingComments` collection.
+  - `assignee` (a user, a team, or a user within a team; 1.11), `dueDate`, `dueDateOverride` and `slaClass` in each finding's per-org overlay (B1), and a `findingComments` collection.
   - An `slaPolicies` document per org, seeded provisionally from VMG Table C.6 (Critical 48 hours, High 14 days, Medium 30 days, Low 90 days) and editable by the org admin. It also stores the GC-recommended baseline for comparison.
   - SLAs apply to both `gc-compliance` and `threat-exposure` findings.
   - `dueDate` is set by the system from the org's SLA policy and the finding's severity. A KEV due date (3.1) wins when it is earlier. An operator can override the date with a reason, audit-logged.
@@ -1688,6 +1817,7 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
   - Charts have a table alternative and a text summary.
   - View mode works in both modes: a real heading per section, a skip link to the section index, and `role=tablist` only in tabbed mode. Shortcuts (`j`/`k`, `x`, `a`, `e`, `/`) work in both and do not clash with tab navigation.
 
+- **Plain language.** Labels, next steps and guidance follow Canada.ca plain-language style in EN and FR. Standard names (DMARC, HSTS) follow a plain name. Tag IDs appear only in the technical layer or with technical labels on.
 - **EN/FR.**
 
   - Every string goes through Lingui, including new guidance and Notify templates.
@@ -1716,13 +1846,20 @@ Tracker is unclassified, so its discovery can't depend on Protected B partner da
 
 Items marked **Gate** block that item's go-live. The rest are to confirm during Phase 1.
 
+**Platform**
+
+- **Gate: Database hosting (1.12).** PostgreSQL is agreed. Choose the hosting before 1.1 starts: a managed service in a Canadian region (Cloud SQL or AlloyDB on GCP, Azure Database for PostgreSQL), or CloudNativePG on Tracker's clusters.
+- **Staging (0.16).** The bounded domain set staging scans, the promotion checks, and who approves a promotion.
+- **Teams (1.11).** Whether teams need a lead role; whether a team can be the risk authority's scope; and what happens to assignments when a team is deleted or a domain's owning team changes (the schema proposes: person assignees stay, team-only assignments become unassigned, open findings keep their current assignee).
+- **Next-step ordering (1.8).** Compliance gain first puts critical threat fixes outside the roadmaps (for example a `dns5` takeover) below small roadmap fixes. Decide whether critical and KEV findings always rank first.
+
 **Policy, privacy and partners**
 
 - **Gate: Classification assessment (Classification).** Which finding types are Protected B once aggregated. Until it's done, the restricted types are handled as stated in Classification.
 - **Gate: Leaked credentials (2.9).** PIA or privacy protocol; the legal opinion on sourcing; CCCS as first source, and which commercial feed if not.
 - **Gate: HackerOne (4.5).** PIA and contract review for researcher data.
 - **Gate: Employee-created repositories (2.12).** The privacy check.
-- **Gate: Unclassified partner extracts (2.11).** Whether CCCS (ObservationDeck, threat-surface notifications, leaked-credential intelligence) or SSC (attack surface management, vulnerability scans) can release one. 2.11 depends on it; 2.9 can use a commercial feed instead.
+- **Gate: Partner aggregated pipeline (2.11).** The design questions in 2.11, agreed with CCCS (ObservationDeck, threat-surface notifications, leaked-credential intelligence) and SSC (attack surface management, vulnerability scans). 2.9 can use a commercial feed instead.
 - **TBS review (1.3).** Who holds `gc:review`, the target turnaround, and what happens to an item left unreviewed.
 - **Risk and Compliance Process evidence format (5.3).** Which RCP "security" and "technology" questions Tracker can evidence.
 - **SSO (4.7).** Whether GC identity federation must replace Tracker's own login and TFA.
@@ -1753,7 +1890,7 @@ Items marked **Gate** block that item's go-live. The rest are to confirm during 
 
 **Sources and data**
 
-- **Port and service data (2.8).** Which commercial passive dataset to use, or a CCCS or SSC extract (2.11).
+- **Port and service data (2.8).** Which commercial passive dataset to use, or the partner pipeline (2.11).
 - **Passive DNS and reverse WHOIS (2.2).** The source for each.
 - **End-of-life and fix-availability data (3.1).** The source for each dataset.
 - **CCCS advisory parsing (3.3).** Where structured product and version data comes from, since CCCS advisories are prose, and how matches are confirmed.
@@ -1807,6 +1944,7 @@ Items marked **Gate** block that item's go-live. The rest are to confirm during 
   - **Interim view:** `AdditionalFindingsList` keeps working until 1.1 replaces it.
   - **FE:** Jest and Testing Library plus jest-axe in light and dark mode for every `components/ui` component and screen; tests of `can()` against role fixtures (`src/fixtures`). jest-axe also runs in tabbed and scroller mode for every page built on `SectionLayout`.
 
+- **Usability.** Before a screen becomes the default, run task-based tests with 5 to 8 operators and analysts who aren't security specialists. Tasks: find what to fix next, assign it to a team or person, confirm it's fixed, and find the technical detail. Fix what blocks them first.
 - **Visual review.** A Storybook (or `/dev/ui`) catalogue of components in both themes, EN and FR.
 - **End-to-end.** Playwright against the docker-compose / skaffold stack:
 
@@ -1817,7 +1955,7 @@ Items marked **Gate** block that item's go-live. The rest are to confirm during 
   - a user switches to scroller mode, deep-links to a section, reloads, and the mode persists;
   - old URLs redirect correctly.
 
-- **Rollout.** Soak in staging, then flags for inside users, then 2–3 pilot departments and TBS, then make the new views the default. Manual screen-reader passes (NVDA and VoiceOver) on Overview, Exposures and GC Overview before each production enablement.
+- **Rollout.** Every change lands in staging (0.16) and is promoted to production after its checks pass. New views then go to inside users by flag, then 2–3 pilot departments and TBS, then make the new views the default. Manual screen-reader passes (NVDA and VoiceOver) on Overview, Exposures and GC Overview before each production enablement.
 - **Outcome metrics:**
 
   - % of domains fully web-compliant and fully email-compliant, and the spread across roadmap steps
@@ -1840,7 +1978,7 @@ This maps CTEM taxonomy source IDs to v2 work items. It is documentation only. T
 - EXP-6 → 1.2 (vendor detail), 4.5
 - SRC-1 to SRC-5 → 2.12 (inventory), 2.9 (secrets)
 - CRD-1, CRD-2 → 2.9
-- INF-1 to INF-7 and RAN-1, RAN-2 → 2.11 (only if CCCS or SSC release an unclassified extract); otherwise not covered
+- INF-1 to INF-7 and RAN-1, RAN-2 → 2.11 (once the partner pipeline is agreed); otherwise not covered
 - BND-1, FIN-1, FIN-2 → not covered; low relevance to GC
 - Added in v2, no taxonomy ID yet: GC compliance checks 0.12–0.15, 2.6, 2.18; component inventory 1.9; untrusted-CA certificates 2.25
 

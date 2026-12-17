@@ -39,7 +39,10 @@ npm start
   - `gc_viewer` is read-only: every mutation returns the schema's error union member (for example `FindingError` with `code: 403`). Mutations whose payload has no error union fail with a GraphQL error with code `FORBIDDEN`.
   - `gc_reviewer` is a `gc_viewer` who also holds `gc:review` (plan 1.3). It can read and decide the TBS review queue; its other mutations behave like `gc_viewer`.
   - Restricted findings (plan, Classification) are returned to `super_admin`, `gc_viewer`, `gc_reviewer` and `org_admin` (who stands in for an `org:sensitive` holder), and hidden from `org_user`.
-- `accept-language`: `fr` or `fr-CA` returns French guidance text from `Finding.guidance` and `GuidanceTag`; anything else returns English.
+  - Team mutations (`createTeam`, `updateTeam`, `deleteTeam`, `setTeamMembers`) and `assignFindings` need `org:admin`: `org_user` gets the error member (code 403) as well as `gc_viewer`.
+  - `updateUserPreferences` is open to every signed-in role, including `gc_viewer`. Preferences are kept per role.
+  - The signed-in user (`findMe`, id `user-1001`, "Mock Tester") is a member of Health Canada's "Web platform" team for `super_admin`, `org_admin` and `org_user`. `gc_viewer` and `gc_reviewer` have no affiliations, so no queue.
+- `accept-language`: `fr` or `fr-CA` returns French text from `Finding.guidance`, `Finding.title`, `GuidanceTag` (including `plainName`, `standardName`, `action`), next-step titles, `DomainNextSteps.summary`, `ControlPassRate.plainName` and `Finding.sourceLabel`; anything else returns English.
 - `x-mock-error: true`: every result union (`XResult = X | XError`) returns its error member instead of the success member.
 
 ## How the mocks work
@@ -50,17 +53,23 @@ npm start
 
 Handwritten and filter-aware:
 
-- `findings`, `myQueue`: `category`, `statuses`, `severities`, `types`, `sources`, `detectors`, `reachability`, `kev` and `orderBy`. Restricted findings follow the role rule above.
-- `Finding.guidance` and `Finding.title`: resolved by reference from the guidance catalogue in `data.js` (requirement tags and threat entries), never copied onto the finding. `Finding.orgs` returns the per-org overlay.
+- `findings`, `Organization.findings`, `myQueue`: `category`, `statuses`, `severities`, `types`, `sources`, `detectors`, `reachability`, `kev`, `teamId`, `assigneeId`, `assignedToMe`, `assignedToMyTeams`, `unassigned` and `orderBy`. Restricted findings follow the role rule above. `Organization.findings` defaults to open and in-progress findings.
+- `myQueue` (4.2, 1.11): `scope` `MINE` (assigned to the signed-in user), `MY_TEAMS` (assigned to a team they belong to) or `ALL` (default, both).
+- `Finding.guidance` and `Finding.title`: resolved by reference from the guidance catalogue in `data.js` (requirement tags and threat entries), never copied onto the finding. `Finding.title` uses the entry's plain-language `plainName` (B3). `Finding.orgs` returns the per-org overlay, whose `assignee` is `{user, team, source}`. `Finding.sourceLabel` is "Reported by CCCS" or "Reported by SSC" for partner findings (2.11).
+- Teams (1.11): `Organization.teams` (`search`, `orderBy`), `Organization.teamSummaries` (per-team open counts and SLA %, plus a no-team row; empty for organizations without teams), `Team` (`members`, `memberCount`, `domainCount`, `openFindingCount`, `nextSteps`, `summary`), `Affiliation.teams`, `OrgRole.teams`, and `Claim.owner.team` on `Domain.claims` and `Domain.claim`. Health Canada has "Web platform", "Email and DNS" and "Network"; K. Nguyen is in two. CIHR, OAG and the other organizations have no teams.
+- Team filter on domains: `findMyDomains` and `Organization.domains` honour a `DomainFilter` with `filterCategory: TEAM` and `filterValue` set to a team ID or `none` (`EQUAL` or `NOT_EQUAL`). Other domain filter categories are ignored.
+- Grouped next steps (1.8, B3): `Organization.nextSteps` (`teamId`, `category`, `reachability`, `orderBy`) and `Team.nextSteps` group open findings by guidance entry (and subject, for threat entries) into actions with a plain-language title ("Add a content security policy to 4 websites"), counts, domains, owner or owners, earliest due date and impact. The default order is compliance gain, then domains advancing a step, then risk. The mock impact is approximate: a domain becomes fully compliant when it sits one step short and the action's tag is its only open blocker on that roadmap. `Domain.nextSteps` adds `summary` and per-domain `actions`.
+- Preferences (0.8, B3): `findMe.preferences` (`colorMode`, `viewMode`, `density`, `showTechnical`; defaults `SYSTEM`, `TABBED`, `COMFORTABLE`, `false`) and `updateUserPreferences` round trip.
+- `gcSummary.controls` and scorecard controls carry `plainName` and `standardName` (for example "Email spoofing protection" and "DMARC").
 - TBS review (plan 1.3, 4.3): `tbsReviewQueue` (`gc:review` only), `Organization.tbsReviews`, and the stateful `decideTbsReviews`. Setting a `gc-compliance` finding to false positive adds a pending review item.
 - `Organization.ipCandidates` (plan 2.3, domainless IPs), `Organization.scorecard` (department exec mode, 5.2), `Organization.primaryEmailDomain`, and `Domain.reachability` in the plan 1.2 shape.
 - `patchList`: `product` (substring), `versionRange` (comparators such as `< 8.2.20` or `>= 1.18.0, < 1.26.2`), `advisoryId`, and `scope` with `ORGANIZATION` plus `orgId`.
 - `findDomainByDomain`, `findMyDomains`, `Domain` (`reachability`, `webPhase`, `dmarcPhase`, `nextSteps`, `assets`, `components`).
 - Work item 2.25, untrusted-CA certificates: `untrustedCas` (`status`, `orderBy`, `listVersion`), `untrustedCa(caId)`, `certificates` (`untrusted`, `caId`, `issuer`, `expiresBefore`), `CertificateAsset.untrustedCa`, finding `F-10501` (type `UNTRUSTED_CERTIFICATE`) with typed evidence, and the `UntrustedCa` list entries (two active, one retired; the `matchingCertificates` counts are computed by matching the sample certificate chains, case-insensitive and exact on the `O=` value).
 - `gcSummary`, `gcScorecards`, `advisories`, `activeBanners`, `platformHealth`, `findMe`, `findMyOrganizations`, `findOrganizationBySlug`, `Organization.candidates`.
-- Stateful mutations (in memory, reset on restart): `updateFindingStatus` changes the finding, `overrideDueDate` sets the overlay's due date override, `setPrimaryEmailDomain` changes the org's primary email domain, `decideTbsReviews` approves or rejects review items, `reviewCandidates` removes reviewed candidates from `Organization.candidates`, and `createUntrustedCa`, `updateUntrustedCa` and `retireUntrustedCa` change the list (version and list version increase). An unknown `caId` returns a `PlatformError` with code 404. `gc_viewer` gets the `PlatformError` member (code 403), as for the other mutations. All mutations echo `clientMutationId`.
+- Stateful mutations (in memory, reset on restart): `createTeam`, `updateTeam`, `deleteTeam` and `setTeamMembers` change the teams (a duplicate name gives `TeamError` 409, a member from another organization 400; deleting a team clears it from findings and domains), `assignFindings` assigns to a user, a team or a user within a team (`FindingError` 400 when the team is from another organization or the user is not a member), `updateDomainsByDomainIds` and `updateDomainsByFilters` apply `changes.ownerTeamId`, `updateUserPreferences` stores the preferences, `updateFindingStatus` changes the finding, `overrideDueDate` sets the overlay's due date override, `setPrimaryEmailDomain` changes the org's primary email domain, `decideTbsReviews` approves or rejects review items, `reviewCandidates` removes reviewed candidates from `Organization.candidates`, and `createUntrustedCa`, `updateUntrustedCa` and `retireUntrustedCa` change the list (version and list version increase). An unknown `caId` returns a `PlatformError` with code 404. `gc_viewer` gets the `PlatformError` member (code 403), as for the other mutations. All mutations echo `clientMutationId`.
 
-Seeded handwritten data includes `forms.hc-sc.gc.ca`, finding `F-10482`, `CVE-2024-4577`, `AL26-026`, PHP `8.1.12`, and (2.25) list entry `UCA-0001` with finding `F-10501` on `booking.hc-sc.gc.ca`. The sample CA names are invented.
+Seeded handwritten data includes the teams above, the partner finding `F-10388` (source `CCCS`, invented), grouped next steps such as `web1` on four websites and `dmarc2` on three domains, `forms.hc-sc.gc.ca`, finding `F-10482`, `CVE-2024-4577`, `AL26-026`, PHP `8.1.12`, and (2.25) list entry `UCA-0001` with finding `F-10501` on `booking.hc-sc.gc.ca`. The sample CA names are invented.
 
 ## Examples
 
@@ -81,6 +90,7 @@ curl -s localhost:4000/graphql -H 'content-type: application/json' \
 | `06-find-me.graphql` | `findMe` (change `x-mock-role`) |
 | `07-platform-health.graphql` | Scanner and source health |
 | `08-update-finding-status.graphql` | Stateful `updateFindingStatus` |
+| `10-teams-and-next-steps.graphql` | Teams, team rollups and the team domain filter, grouped next steps (org, team and domain level), `myQueue` by scope, `assignFindings` to a person within a team, `createTeam` and `updateUserPreferences` (six operations: set `operationName` to `Teams`, `NextSteps`, `MyQueue`, `AssignToTeam`, `CreateTeam` or `Preferences`; send `x-mock-role: org_admin`) |
 | `09-untrusted-cas.graphql` | Untrusted-CA list, matching certificates, `UNTRUSTED_CERTIFICATE` findings and `createUntrustedCa` (four operations: set `operationName` to `UntrustedCas`, `UntrustedCertificates`, `UntrustedFindings` or `CreateUntrustedCa`) |
 
 Variables for each file are in a comment at its end.
@@ -93,15 +103,23 @@ With the server running:
 NODE_PATH=../../api/node_modules node smoke.js   # honours PORT or URL
 ```
 
-It runs all examples, an introspection query, a generated query for every `Query` root field, and a generated mutation for every `Mutation` field (normal, `gc_viewer`, and `x-mock-error`). It also checks `Finding.guidance` in English and French, restricted-finding visibility by role, and the TBS review queue.
+It runs all examples, an introspection query, a generated query for every `Query` root field, and a generated mutation for every `Mutation` field (normal, `gc_viewer`, and `x-mock-error`). It also checks:
 
-The TBS review checks change server state, so they print `SKIP` on a second run against the same server. Restart the server for a full run.
+- teams CRUD as `org_admin`, refused for `gc_viewer` and `org_user`, and organizations without teams;
+- assigning a finding to a team and to a person within a team, the team filter on findings and domains, and the owning team in the bulk domain update;
+- `myQueue` with `MINE`, `MY_TEAMS` and `ALL`;
+- grouped next steps: ordering, counts, owners, team level, domain level and French titles;
+- the preferences round trip (`density`, `showTechnical`);
+- partner findings and their "Reported by" label;
+- `Finding.guidance` in English and French, restricted-finding visibility by role, and the TBS review queue.
+
+The team, assignment and preference checks restore what they change. The TBS review checks change server state, so they print `SKIP` on a second run against the same server, and example 10 leaves `F-10444` with A. Singh and the "Incident response" team in place. Restart the server for a full run.
 
 ## Limitations
 
 - Subscriptions (`Subscription.scanStatus`) are not supported. `ws` and `graphql-ws` are not in `api/node_modules`, and Apollo Server serves HTTP only.
-- Permissions are only a simple check: `gc_viewer` cannot mutate, only `gc_reviewer` and `super_admin` can use the TBS review queue, and restricted findings are hidden from `org_user`. Other `org_admin` and `org_user` permissions are not checked, and no organization-scoped visibility is enforced.
+- Permissions are only a simple check: `gc_viewer` cannot mutate (except `updateUserPreferences`), only `gc_reviewer` and `super_admin` can use the TBS review queue, team mutations and `assignFindings` refuse `org_user`, and restricted findings are hidden from `org_user`. Other `org_admin` and `org_user` permissions are not checked, and no organization-scoped visibility is enforced.
 - Only the key fields listed above are realistic. All other fields hold plausible generated placeholders (for example `String` fields are `fieldName-123` unless the field name matches a heuristic).
-- Nested filters not listed above (for example `Domain.findings(filters)` or `tagFilter`) are ignored by the generic mocker.
+- Nested filters not listed above (for example `Domain.findings(filters)` or `tagFilter`) are ignored by the generic mocker. `teamSummaries` ignores `period`, and its SLA % is the share of open findings not past due, not the 5.1 measure over resolved findings.
 - `before`/`last` pagination is treated like `first`; only `first` and `after` move the window.
 - Generated connections always hold 12 items. Mutation state resets on restart.
