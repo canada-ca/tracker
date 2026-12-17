@@ -41,6 +41,7 @@
   --sev-low:  #444444; --sev-low-bg:  #EAEAEA;  /* colors.low */
 
   --chart-1: #2A69AC; --chart-2: #E65225; --chart-3: #7B4FA0;
+  --chart-none: #878793;     /* "not identified" bars: neutral, with a 135° texture */
   --grid: #E8E8E8;
   --heat: #E65225;
   --phase-bg: #2D8133;       /* green.500 — PhaseBanner solid tag */
@@ -65,7 +66,7 @@
     --unknown: #A4A4B6; --unknown-bg: #2A2A3A;
     --sev-crit: #FFC2CA; --sev-crit-bg: #5A1720; --sev-high: #FFD199; --sev-high-bg: #4A3212;
     --sev-med: #E2EC9C; --sev-med-bg: #343A14; --sev-low: #CFCFDA; --sev-low-bg: #2E2E3E;
-    --chart-1: #4A8DD8; --chart-2: #E0663A; --chart-3: #9F7BCB; --grid: #2C2C3E; --heat: #F47A4E;
+    --chart-1: #4A8DD8; --chart-2: #E0663A; --chart-3: #9F7BCB; --grid: #2C2C3E; --heat: #F47A4E; --chart-none: #5C5C70;
     --phase-bg: #2D8133;
     --sig-light: none; --sig-dark: inline-block; --logo-ink: #F3E1D6; --wordmark-filter: invert(1) hue-rotate(180deg);
     --shadow-medium: 0 0 0.4em 0.2em #0A0A12;
@@ -83,7 +84,7 @@
   --unknown: #A4A4B6; --unknown-bg: #2A2A3A;
   --sev-crit: #FFC2CA; --sev-crit-bg: #5A1720; --sev-high: #FFD199; --sev-high-bg: #4A3212;
   --sev-med: #E2EC9C; --sev-med-bg: #343A14; --sev-low: #CFCFDA; --sev-low-bg: #2E2E3E;
-  --chart-1: #4A8DD8; --chart-2: #E0663A; --chart-3: #9F7BCB; --grid: #2C2C3E; --heat: #F47A4E;
+  --chart-1: #4A8DD8; --chart-2: #E0663A; --chart-3: #9F7BCB; --grid: #2C2C3E; --heat: #F47A4E; --chart-none: #5C5C70;
   --phase-bg: #2D8133;
   --sig-light: none; --sig-dark: inline-block; --logo-ink: #F3E1D6; --wordmark-filter: invert(1) hue-rotate(180deg);
   --shadow-medium: 0 0 0.4em 0.2em #0A0A12;
@@ -747,6 +748,36 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
 #dept-wrap > .reading, #dept-wrap > .note { padding: 0 16px; }
 #dept-wrap > .reading { padding-top: 12px; }
 .qa .rank-row { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) 70px; }
+/* Web component rollup (1.9): one hue for every bar, a neutral textured bar for "not identified", hairline grid, labels in text tokens */
+.roll { position: relative; }
+.roll-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0 4px; }
+.roll-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.roll-row { margin: 0; }
+.roll-btn, .roll-static, .roll-axis { display: grid; grid-template-columns: minmax(96px, 168px) minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; }
+.roll-btn { border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: 4px 6px; border-radius: var(--radius); cursor: pointer; }
+.roll-btn:hover { background: var(--bg-hover); }
+.roll-btn:hover .roll-bar, .roll-btn:focus-visible .roll-bar { filter: brightness(1.15); }
+.roll-btn[aria-expanded="true"] { background: var(--bg-subtle); box-shadow: inset 3px 0 0 var(--fg); }
+.roll-btn[aria-expanded]:focus-visible { box-shadow: 0 0 0 3px var(--focus); }
+.roll-static { padding: 4px 6px; }
+.roll-none-row { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; }
+.roll-name { display: grid; font-weight: 600; font-size: 13.5px; color: var(--fg); min-width: 0; overflow-wrap: anywhere; }
+.roll-none-row .roll-name { font-style: italic; }
+.roll-cat { font-weight: 400; font-style: normal; font-size: 11.5px; color: var(--fg-muted); }
+.roll-track { position: relative; display: flex; align-items: center; gap: 8px; height: 26px; min-width: 0; }
+.roll-tick { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--grid); }
+.roll-bar { position: relative; display: block; height: 18px; flex: none; background: var(--chart-1); border-radius: 0 4px 4px 0; }
+.roll-bar.roll-none { background-color: var(--chart-none); background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--bg-surface) 45%, transparent) 5px 7px); }
+.roll-val { position: relative; font-size: 12.5px; font-weight: 600; color: var(--fg); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.roll-axis { padding: 0 6px; margin-top: 2px; }
+.roll-axis .roll-track { height: 16px; }
+.roll-tick-label { position: absolute; top: 0; transform: translateX(-50%); font-size: 11px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.roll-tip { min-width: 200px; }
+.roll-detail { margin-top: 14px; }
+.roll-detail h4 { margin: 16px 0 6px; }
+.total-row td { border-top: 1px solid var(--border-strong); }
+@media (forced-colors: active) { .roll-bar { background: CanvasText; } .roll-bar.roll-none { background: GrayText; } }
+@media (max-width: 560px) { .roll-btn, .roll-static, .roll-axis { grid-template-columns: minmax(0, 1fr); gap: 2px; } .roll-axis .roll-name { display: none; } }
 @media print { .modal, .modal-scrim, .colpick, .morefilters, .menu, .tech-toggle, .toolbar .seg { display: none !important; } .layer-3[hidden] { display: grid !important; } }
 @media (max-width: 860px) { main { padding: 20px 20px 40px; } }
 @media (max-width: 560px) { main { padding: 16px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); } .ns-act .btn { min-width: 0; } }
@@ -807,7 +838,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     </a>
     <div class="phase"><span class="phase-tag">PREVIEW</span><span class="phase-tag env" id="env-tag" hidden>Development (staging)</span><span class="phase-text">This is a new service, we are constantly improving.</span></div>
     <div class="gcbar-right">
-      <span class="sample-flag" title="Every number, hostname and finding on this page is invented for the mockup">Mockup v2, plan update 16 Dec 2026 · illustrative data</span>
+      <span class="sample-flag" title="Every number, hostname and finding on this page is invented for the mockup">Mockup v2, plan update 17 Dec 2026 · illustrative data</span>
       <button class="btn btn-white btn-sm" type="button" id="locale">Français</button>
       <button class="btn btn-white btn-sm" type="button" data-toast="Signed out (mockup).">Sign Out</button>
     </div>
@@ -939,7 +970,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
 
 <script>
 (() => {
-  // Tracker CTEM console mockup v2 (plan update 16 December 2026). Every page renders into #view from the sample data below.
+  // Tracker CTEM console mockup v2 (plan update 17 December 2026). Every page renders into #view from the sample data below.
   // v2 is the guided experience (B3): each screen leads with next steps, uses plain language first, keeps tables lean,
   // and shows three layers of detail: 1 summary and next step, 2 explanation in words, 3 technical (always one click away, never open by default).
   // Work-item badges (.wi) point at CTEM_PLAN_v2.md. Removed items leave ID gaps and are never referenced.
@@ -1129,6 +1160,61 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
       saw: (e) => `The certificate on ${e.asset} expires on ${e.expires || '10 Dec 2026'}.`,
       tech: 'Renew with a CA that follows the GC TLS server certificate recommendations (2.4).',
       ev: (h) => ({ host: h + ':443', record: 'notAfter 2027-01-08T23:59:59Z · Issuer: Entrust OV TLS ISSUING RSA CA 1', proof: 'SHA-256 9A:41:…:0C', fields: [['Certificate chain', '1 leaf CN=' + h + ' · 2 Entrust OV TLS ISSUING RSA CA 1 · 3 Entrust Root Certification Authority G2']] }) },
+    // Mail transport encryption (2.26): CCCS guidance, so recommended (B7). per: 'sub' counts mail servers (the finding's sub), not domains.
+    email3: { plain: 'Email encryption offered', std: 'STARTTLS', req: 'CCCS ITSP.40.062', level: 'recommended', control: 'Email encryption in transit', noun: 'mail server', per: 'sub', wi: '2.26',
+      title: 'A mail server doesn\'t offer encryption (STARTTLS)',
+      act: (n) => `Turn on encryption (STARTTLS) on ${n} mail ${pl(n, 'server')}`,
+      what: 'A mail server for this domain doesn\'t offer encryption, so email sent to it travels in plain text.',
+      next: 'Turn on STARTTLS on the mail server.',
+      why: 'Anyone who can see the traffic between mail servers can read email that isn\'t encrypted.',
+      fix: 'Turn on STARTTLS with a valid certificate and TLS 1.2 or higher. If the server can\'t do it, move the domain\'s email to a gateway that can.',
+      saw: (e) => `${e.sub} accepted a connection on port 25 but didn't offer STARTTLS.`,
+      tech: 'Offer STARTTLS on port 25 with TLS 1.2 or 1.3 and ITSP.40.062 ciphers.' },
+    email4: { plain: 'Only current email encryption', std: 'mail server TLS', req: 'CCCS ITSP.40.062', level: 'recommended', control: 'Email encryption in transit', noun: 'mail server', per: 'sub', wi: '2.26',
+      title: 'A mail server still accepts old encryption (TLS 1.0 and 1.1)',
+      act: (n) => `Turn off old encryption (TLS 1.0 and 1.1) on ${n} mail ${pl(n, 'server')}`,
+      what: 'A mail server for this domain still accepts old encryption versions or weak encryption methods.',
+      next: 'Allow only TLS 1.2 and 1.3 with approved encryption methods.',
+      why: 'Old versions have known weaknesses. A sending server can be pushed down to them, and the email can be read.',
+      fix: 'In the mail server or gateway settings, allow only TLS 1.2 and TLS 1.3 and the ciphers in ITSP.40.062. If the server is shared, ask the team that runs it.',
+      saw: (e) => `${e.sub} offers TLS 1.0 and TLS 1.1, and a cipher outside ITSP.40.062 (3DES).`,
+      tech: 'Offer TLS 1.2 and 1.3 only, with ITSP.40.062 cipher suites, on the SMTP STARTTLS service.' },
+    email5: { plain: 'Valid mail server certificate', std: 'mail server certificate', req: 'CCCS ITSP.40.062', level: 'recommended', control: 'Email encryption in transit', noun: 'mail server', per: 'sub', wi: '2.26',
+      title: 'A mail server\'s certificate has expired',
+      act: (n) => `Replace the expired certificate on ${n} mail ${pl(n, 'server')}`,
+      what: 'A mail server for this domain uses a certificate that has expired.',
+      next: 'Install a valid certificate that matches the mail server\'s name.',
+      why: 'Sending servers that check certificates, including those that follow MTA-STS or DANE, won\'t deliver email to it.',
+      fix: 'Get a certificate for the mail server\'s name from a recommended authority and install it. Set a reminder to renew it.',
+      saw: (e) => `The certificate on ${e.sub} expired on 20 Nov 2026.`,
+      tech: 'Serve a certificate that is in date, chains to a trusted root and matches the MX host name.' },
+    email6: { plain: 'Senders must encrypt', std: 'MTA-STS or DANE', req: 'CCCS ITSP.40.062, ITSP.40.065', level: 'recommended', control: 'Email encryption in transit', noun: 'email domain', wi: '2.26',
+      title: 'Sending servers can\'t insist on encryption (no MTA-STS or DANE)',
+      act: (n) => `Publish an MTA-STS policy for ${n} email ${pl(n, 'domain')}`,
+      what: 'Email to this domain is encrypted, but sending servers can\'t insist on it.',
+      next: 'Publish an MTA-STS policy in enforce mode.',
+      why: 'Without a policy, an attacker on the network can remove the encryption and the sending server will still deliver the email.',
+      fix: 'Publish a _mta-sts TXT record and a policy file at https://mta-sts.<domain>/.well-known/mta-sts.txt that lists your mail servers. Start in testing mode, then move to enforce. A DNSSEC-signed domain can use DANE instead.',
+      saw: (e) => `${e.asset} has no _mta-sts record and no DANE record.`,
+      tech: 'Publish MTA-STS (RFC 8461) in enforce mode, or DANE TLSA (RFC 7672) on a DNSSEC-signed zone.' },
+    email7: { plain: 'Email encryption policy enforced', std: 'MTA-STS mode', req: 'CCCS ITSP.40.062', level: 'recommended', control: 'Email encryption in transit', noun: 'email domain', wi: '2.26',
+      title: 'The email encryption policy is still in testing mode (MTA-STS)',
+      act: (n) => `Move the MTA-STS policy to enforce on ${n} email ${pl(n, 'domain')}`,
+      what: 'This domain\'s email encryption policy is in testing mode, so sending servers don\'t insist on encryption yet.',
+      next: 'Change the MTA-STS policy from testing to enforce.',
+      why: 'In testing mode, sending servers only report problems. They still deliver email that isn\'t encrypted.',
+      fix: 'Check the TLS reports for failures, then change "mode: testing" to "mode: enforce" in the policy file and update the id in the _mta-sts record.',
+      saw: (e) => `The MTA-STS policy for ${e.asset} says "mode: testing".`,
+      tech: 'Set mode: enforce in the MTA-STS policy, list every MX host, and bump the _mta-sts id.' },
+    email8: { plain: 'DANE record matches', std: 'DANE TLSA', req: 'CCCS ITSP.40.062, ITSP.40.065', level: 'recommended', control: 'Email encryption in transit', noun: 'mail server', per: 'sub', wi: '2.26',
+      title: 'The DANE record doesn\'t match the mail server\'s certificate',
+      act: (n) => `Update the DANE record for ${n} mail ${pl(n, 'server')}`,
+      what: 'The DANE record for a mail server doesn\'t match the certificate it uses.',
+      next: 'Publish a DANE record that matches the current certificate.',
+      why: 'Sending servers that check DANE won\'t deliver email when the record doesn\'t match.',
+      fix: 'Publish a TLSA record for the current certificate or its issuer, then remove the old one. Publish the new record before you change certificates next time.',
+      saw: (e) => `The TLSA record at _25._tcp.${e.sub} matches an older certificate.`,
+      tech: 'Publish a TLSA 3 1 1 or 2 1 1 record that matches the served chain. Valid only on a DNSSEC-signed zone (dns10).' },
   };
   // Fix groups that span more than one tag (1.8): one action, one count.
   const FIX_GROUPS = { dangling: { act: (n) => `Remove ${n} unused DNS ${pl(n, 'record')} (dangling records)`, noun: 'record' } };
@@ -1171,11 +1257,11 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
   const dom = (name, o = {}) => ({ name, org: 'HC', reach: 'public', crit: 3, owner: null, state: ['confirmed', 'in-scope', 'self'], scan: '30 Nov 20:04', watched: false, tags: [], ctl: {}, ...o });
   const domains = [
     dom('www.hc-sc.gc.ca', { edge: 'Akamai', crit: 1, owner: W, watched: true, tags: [t('environment', 'production'), t('service', 'public website'), t('hosting', 'Akamai', true), t('technology', 'Drupal', true)], ctl: { dnssec: 'pass' } }),
-    dom('booking.hc-sc.gc.ca', { crit: 1, owner: W, watched: true, scan: '30 Nov 20:06', tags: [t('environment', 'production'), t('service', 'web application'), t('hosting', 'Azure', true), t('program', 'CVD enrolled', true)] }),
-    dom('forms.hc-sc.gc.ca', { crit: 1, owner: { team: 'Web platform', user: 'M. Tremblay' }, watched: true, scan: '30 Nov 20:05', tags: [t('environment', 'production'), t('service', 'web application'), t('technology', 'PHP', true), t('hosting', 'on-premises')] }),
+    dom('booking.hc-sc.gc.ca', { crit: 1, owner: W, watched: true, scan: '30 Nov 20:06', tags: [t('environment', 'production'), t('service', 'web application'), t('hosting', 'Azure', true), t('program', 'CVD enrolled', true), t('technology', '.NET', true), t('technology', 'IIS', true)] }),
+    dom('forms.hc-sc.gc.ca', { crit: 1, owner: { team: 'Web platform', user: 'M. Tremblay' }, watched: true, scan: '30 Nov 20:05', tags: [t('environment', 'production'), t('service', 'web application'), t('technology', 'PHP', true), t('technology', 'Apache httpd', true), t('hosting', 'on-premises')] }),
     dom('api.hc-sc.gc.ca', { crit: 1, owner: { team: 'Web platform', user: 'M. Tremblay' }, watched: true, scan: '30 Nov 20:07', tags: [t('environment', 'production'), t('service', 'API'), t('technology', 'nginx', true)] }),
     dom('grants.hc-sc.gc.ca', { owner: { user: 'J. Roy' }, scan: '30 Nov 20:03', tags: [t('environment', 'production'), t('service', 'public website')] }),
-    dom('library.hc-sc.gc.ca', { owner: { user: 'J. Roy' }, scan: '30 Nov 20:02', tags: [t('environment', 'production'), t('lifecycle', 'legacy')] }),
+    dom('library.hc-sc.gc.ca', { owner: { user: 'J. Roy' }, scan: '30 Nov 20:02', tags: [t('environment', 'production'), t('lifecycle', 'legacy'), t('technology', 'Java', true)] }),
     dom('legacy-cms.hc-sc.gc.ca', { deprecated: 'WET 3 (sample)', crit: 4, owner: { user: 'K. Nguyen' }, state: ['confirmed', 'in-scope', 'vendor'], scan: '30 Nov 20:08', tags: [t('lifecycle', 'decommissioning'), t('technology', 'nginx', true)] }),
     dom('intranet.hc-sc.gc.ca', { reach: 'internal', crit: 2, owner: N, scan: '30 Nov 20:01', tags: [t('environment', 'production'), t('hosting', 'SSC data centre')], reachNote: 'Every address it resolves to is private', ctl: { dnssec: 'pass' } }),
     dom('jira.hc-sc.gc.ca', { reach: 'internal', owner: N, state: ['confirmed', 'monitor-only', 'third-party'], scan: '30 Nov 20:02', tags: [t('service', 'web application')], reachNote: 'Set by an operator: blocked to GC networks, although the name resolves publicly' }),
@@ -1195,10 +1281,10 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     dom('maps.hc-sc.gc.ca', { owner: W, tags: [t('service', 'public website')] }),
     // PMPRB: a small org. Every domain is listed, so its numbers are computed from this list.
     dom('pmprb-cepmb.gc.ca', { org: 'PMPRB', crit: 2, owner: { user: 'D. Martin' }, watched: true, tags: [t('service', 'public website')] }),
-    dom('www.pmprb-cepmb.gc.ca', { org: 'PMPRB', crit: 2, owner: { user: 'D. Martin' }, watched: true, tags: [t('service', 'public website')] }),
-    dom('reports.pmprb-cepmb.gc.ca', { org: 'PMPRB', tags: [t('service', 'web application')] }),
-    dom('secure.pmprb-cepmb.gc.ca', { org: 'PMPRB', crit: 2, owner: { user: 'J. Roy' }, tags: [t('service', 'web application')] }),
-    dom('data.pmprb-cepmb.gc.ca', { org: 'PMPRB', tags: [t('service', 'public website')] }),
+    dom('www.pmprb-cepmb.gc.ca', { org: 'PMPRB', crit: 2, owner: { user: 'D. Martin' }, watched: true, tags: [t('service', 'public website'), t('technology', 'WordPress', true)] }),
+    dom('reports.pmprb-cepmb.gc.ca', { org: 'PMPRB', tags: [t('service', 'web application'), t('technology', '.NET', true), t('technology', 'IIS', true)] }),
+    dom('secure.pmprb-cepmb.gc.ca', { org: 'PMPRB', crit: 2, owner: { user: 'J. Roy' }, tags: [t('service', 'web application'), t('technology', '.NET', true), t('technology', 'IIS', true)] }),
+    dom('data.pmprb-cepmb.gc.ca', { org: 'PMPRB', tags: [t('service', 'public website'), t('technology', 'nginx', true)] }),
   ];
   const domainByName = Object.fromEntries(domains.map((d) => [d.name, d]));
   const ownerOf = (name) => { const d = domainByName[name]; return d && d.owner ? { ...d.owner } : null; };
@@ -1265,6 +1351,14 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
       ['nginx', 'version unknown', 'cpe:2.3:a:f5:nginx:*', [['api.hc-sc.gc.ca', 'runs_component']], 'web-processor', '9 Oct', '30 Nov'],
       ['Drupal', '10.2', 'cpe:2.3:a:drupal:drupal:10.2', [['www.hc-sc.gc.ca', 'runs_component']], 'web-processor', '11 Jan', '30 Nov'],
       ['WordPress', '6.6', 'cpe:2.3:a:wordpress:wordpress:6.6', [['www.pmprb-cepmb.gc.ca', 'runs_component']], 'web-processor', '2 Feb', '30 Nov'],
+      ['Apache httpd', '2.4.62', 'cpe:2.3:a:apache:http_server:2.4.62', [['forms.hc-sc.gc.ca', 'runs_component']], 'web-processor', '2 Mar', '30 Nov'],
+      ['.NET', '4.8', 'cpe:2.3:a:microsoft:.net_framework:4.8', [['booking.hc-sc.gc.ca', 'runs_component']], 'web-processor', '21 Nov', '30 Nov'],
+      ['IIS', '10.0', 'cpe:2.3:a:microsoft:internet_information_services:10.0', [['booking.hc-sc.gc.ca', 'runs_component']], 'web-processor', '21 Nov', '30 Nov'],
+      ['Java', '11', 'cpe:2.3:a:oracle:jdk:11', [['library.hc-sc.gc.ca', 'runs_component']], 'web-processor', '6 Aug', '30 Nov'],
+      ['IIS', '10.0', 'cpe:2.3:a:microsoft:internet_information_services:10.0', [['reports.pmprb-cepmb.gc.ca', 'runs_component'], ['secure.pmprb-cepmb.gc.ca', 'runs_component']], 'web-processor', '4 Apr', '30 Nov'],
+      ['.NET', '4.8', 'cpe:2.3:a:microsoft:.net_framework:4.8', [['reports.pmprb-cepmb.gc.ca', 'runs_component']], 'web-processor', '4 Apr', '30 Nov'],
+      ['.NET', '8.0', 'cpe:2.3:a:microsoft:.net:8.0', [['secure.pmprb-cepmb.gc.ca', 'runs_component']], 'web-processor', '9 Sep', '30 Nov'],
+      ['nginx', '1.26.2', 'cpe:2.3:a:f5:nginx:1.26.2', [['data.pmprb-cepmb.gc.ca', 'runs_component']], 'web-processor', '17 Oct', '30 Nov'],
     ] },
     cloud_endpoint: { label: 'Cloud endpoints', wi: '2.10', plainCol: 'Provider', rows: [
       ['hcassets.blob.core.windows.net', 'Azure storage, anyone can read', 'public container', [['static.hc-sc.gc.ca', 'cname_to']], 'cloud-detector', '30 Oct', '30 Nov'],
@@ -1392,6 +1486,57 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
       asset, type: threat ? 'certificate-expiring' : 'guidance-tag', src: 'Tracker', det: 'web-processor', status: 'Open', as, dueDays: due, dueSrc: SLA_SRC[sev], first: '26 Nov', expires: '7 Dec 2026', sub: threat ? 'cert 9A:41:…:0C' : undefined, wi: gd.wi || '1.1',
       evidence: gd.ev(asset), factors: [['Severity', risk / 100, (risk / 10).toFixed(1)], ['Exploitability', 0.4, 'Moderate'], ['Criticality', 0.75, 'Tier 2'], ['Reachability', 1, 'Public']], isNew: i === 2 });
   });
+  // ───────── Mail transport encryption (2.26) ─────────
+  // One TLS check a day per unique MX host (EHLO, STARTTLS, handshake, QUIT; never MAIL FROM), linked to every domain that uses it.
+  // Microsoft 365 hosts (*.mail.protection.outlook.com) are one shared gateway: checked once, shared by many domains.
+  const M365 = { who: 'Microsoft 365', shared: 'Shared gateway: Microsoft 365, used by many domains', starttls: true, tls: ['TLS 1.2', 'TLS 1.3'], ciphers: 'Approved (ITSP.40.062)', cert: ['valid', 'Valid · CN=mail.protection.outlook.com · DigiCert · expires 12 Jun 2027'] };
+  const MX_HOSTS = {
+    'mx.gc-mail.ssc-spc.gc.ca': { who: 'SSC mail gateway', shared: 'Shared gateway: run by SSC for many GC domains', starttls: true, tls: ['TLS 1.0', 'TLS 1.1', 'TLS 1.2'], ciphers: 'Some outside ITSP.40.062 (3DES on TLS 1.0)', weak: true, cert: ['valid', 'Valid · CN=mx.gc-mail.ssc-spc.gc.ca · Entrust · expires 3 Sep 2027'] },
+    'smtp-legacy.hc-sc.gc.ca': { who: 'Health Canada relay', starttls: false, tls: [], ciphers: 'None (no encryption offered)', cert: ['none', 'None (no encryption offered)'] },
+    'bulk-mx.hc-sc.gc.ca': { who: 'Health Canada bulk mail', starttls: true, tls: ['TLS 1.2', 'TLS 1.3'], ciphers: 'Approved (ITSP.40.062)', cert: ['expired', 'Expired 20 Nov 2026 · CN=bulk-mx.hc-sc.gc.ca · Entrust'] },
+    'mx-int.hc-sc.gc.ca': { who: 'Health Canada internal gateway', starttls: true, tls: ['TLS 1.2', 'TLS 1.3'], ciphers: 'Approved (ITSP.40.062)', cert: ['valid', 'Valid · CN=mx-int.hc-sc.gc.ca · GC internal authority · expires 2 Jun 2027'] },
+  };
+  const mxHost = (h) => MX_HOSTS[h] || (/\.mail\.protection\.outlook\.com$/.test(h) ? M365 : null);
+  const m365 = (dn) => `${dn.replace(/\./g, '-')}.mail.protection.outlook.com`;
+  // Email domains: [MX hosts, MTA-STS mode (enforce | testing | none), TLS-RPT published, DANE (match | mismatch | none)]. A domain not listed publishes no MX.
+  const MAIL_TLS = {
+    'hc-sc.gc.ca': [[m365('hc-sc.gc.ca')], 'enforce', true, 'none'], 'www.hc-sc.gc.ca': [[m365('www.hc-sc.gc.ca')], 'enforce', true, 'none'], 'news.hc-sc.gc.ca': [[m365('news.hc-sc.gc.ca')], 'enforce', false, 'none'],
+    'booking.hc-sc.gc.ca': [[m365('booking.hc-sc.gc.ca')], 'none', false, 'none'], 'forms.hc-sc.gc.ca': [[m365('forms.hc-sc.gc.ca')], 'none', false, 'none'], 'grants.hc-sc.gc.ca': [[m365('grants.hc-sc.gc.ca')], 'none', false, 'none'],
+    'surveys.hc-sc.gc.ca': [[m365('surveys.hc-sc.gc.ca')], 'none', false, 'none'], 'api.hc-sc.gc.ca': [[m365('api.hc-sc.gc.ca')], 'testing', true, 'none'], 'webinars.hc-sc.gc.ca': [[m365('webinars.hc-sc.gc.ca')], 'testing', true, 'none'],
+    'library.hc-sc.gc.ca': [['mx.gc-mail.ssc-spc.gc.ca'], 'none', false, 'none'], 'alerts.hc-sc.gc.ca': [['mx.gc-mail.ssc-spc.gc.ca'], 'none', false, 'none'],
+    'legacy-cms.hc-sc.gc.ca': [['smtp-legacy.hc-sc.gc.ca'], 'none', false, 'none'],
+    'newsletters.hc-sc.gc.ca': [['bulk-mx.hc-sc.gc.ca'], 'none', false, 'none'], 'subscribe.hc-sc.gc.ca': [['bulk-mx.hc-sc.gc.ca'], 'none', false, 'none'],
+    'intranet.hc-sc.gc.ca': [['mx-int.hc-sc.gc.ca'], 'none', false, 'mismatch'],
+    'pmprb-cepmb.gc.ca': [[m365('pmprb-cepmb.gc.ca')], 'none', false, 'none'],
+  };
+  // The tags each email domain raises, worked out from the results above, so findings, next steps and the asset tab agree.
+  function mailTags(dn) {
+    const m = MAIL_TLS[dn]; if (!m) return [];
+    const [hosts, sts, , dane] = m, out = [];
+    hosts.forEach((h) => { const x = mxHost(h); if (!x.starttls) out.push(['email3', h]); else { if (x.weak) out.push(['email4', h]); if (x.cert[0] !== 'valid') out.push(['email5', h]); } });
+    if (sts === 'none' && dane === 'none') out.push(['email6', hosts[0]]);
+    if (sts === 'testing') out.push(['email7', hosts[0]]);
+    if (dane === 'mismatch') out.push(['email8', hosts[0]]);
+    return out;
+  }
+  const MAIL_SEV = { email3: ['medium', 48, 40, 'STARTTLS not offered on MX host'], email4: ['medium', 40, 42, 'MX host offers TLS below 1.2 and non-ITSP.40.062 ciphers'], email5: ['medium', 46, 30, 'MX host certificate expired'],
+    email6: ['low', 24, 80, 'No MTA-STS or DANE for the mail domain'], email7: ['low', 22, 85, 'MTA-STS policy in testing mode'], email8: ['low', 30, 70, 'DANE TLSA record does not match the MX certificate'] };
+  const mailEvidence = (tag, dn, h) => {
+    const m = MAIL_TLS[dn], x = mxHost(h), proof = `negative guidance tag ${tag} · CCCS ITSP.40.062\nrequirementLevel: recommended`;
+    const shared = x.shared ? [['Shared mail server', `${x.shared}. Checked once and linked to each domain that uses it.`]] : [];
+    if (tag === 'email3') return { host: `${h}:25`, record: 'EHLO answered: 250-SIZE 52428800 · 250-8BITMIME · 250 HELP (no STARTTLS)', proof: `${proof}\nconnection ended with QUIT after EHLO; no message sent`, fields: [['MTA-STS', m[1]], ...shared] };
+    if (tag === 'email4') return { host: `${h}:25`, record: `STARTTLS offered · protocols ${x.tls.join(', ')}`, proof, fields: [['Cipher list (TLS 1.2)', 'ECDHE-RSA-AES256-GCM-SHA384, ECDHE-RSA-AES128-GCM-SHA256'], ['Cipher list (TLS 1.0 and 1.1)', 'ECDHE-RSA-AES128-SHA, DES-CBC3-SHA'], ...shared] };
+    if (tag === 'email5') return { host: `${h}:25`, record: `STARTTLS offered · notAfter 2026-11-20T23:59:59Z · CN=${h}`, proof, fields: [['Certificate chain', `1 leaf CN=${h} (expired) · 2 Entrust OV TLS ISSUING RSA CA 1 · 3 Entrust Root Certification Authority G2`]] };
+    if (tag === 'email6') return { host: `_mta-sts.${dn}`, record: `TXT _mta-sts.${dn}: no record · TLSA _25._tcp.${h}: no record`, proof, fields: [['MX hosts', m[0].join(', ')]] };
+    if (tag === 'email7') return { host: `mta-sts.${dn}`, record: 'GET /.well-known/mta-sts.txt → version: STSv1 · mode: testing · mx: *.mail.protection.outlook.com · max_age: 86400', proof, fields: [['TLS-RPT', m[2] ? `v=TLSRPTv1; rua=mailto:tls-reports@${ORGS.HC.apex}` : 'No _smtp._tls record']] };
+    return { host: `_25._tcp.${h}`, record: 'TLSA 3 1 1 8f3a…c2 · served certificate SPKI SHA-256 41d0…7e (no match)', proof: `${proof}\nzone DNSSEC-signed (dns10 pass), so DANE applies`, fields: [['Certificate', x.cert[1]]] };
+  };
+  Object.keys(MAIL_TLS).forEach((dn) => mailTags(dn).forEach(([tag, h]) => {
+    const d = domainByName[dn], [sev, risk, due, techTitle] = MAIL_SEV[tag], gd = GUIDANCE[tag];
+    exposures.push({ id: 'F-' + (d.org === 'PMPRB' ? 30120 : ++fid), org: d.org, cat: 'gc', gtag: tag, risk, sev, title: gd.title, tech: techTitle, asset: dn, sub: h, type: 'guidance-tag', src: 'Tracker',
+      det: ['email3', 'email4', 'email5'].includes(tag) ? 'mail-tls-check' : 'dns-processor', status: 'Open', as: ownerOf(dn), dueDays: due, dueSrc: SLA_SRC[sev], first: '29 Nov', wi: '2.26',
+      evidence: mailEvidence(tag, dn, h), factors: [['Severity', risk / 100, (risk / 10).toFixed(1)], ['Exploitability', 0.3, 'Network position'], ['Criticality', d.crit <= 1 ? 1 : 0.5, `Tier ${d.crit}`], ['Reachability', 1, 'Public']] });
+  }));
   // Plain titles for tags whose generated findings had none.
   const TAG_TITLES = { https9: 'Secure connections aren\'t enforced (HSTS)', ssl24: 'Old, weak encryption versions are still on (TLS 1.0 and 1.1)', dmarc2: 'No email spoofing protection (DMARC)', spf2: 'No list of approved email senders (SPF)',
     dkim11: 'Email is signed with a weak key (DKIM)', web1: 'No protection against injected scripts (Content-Security-Policy)', web5: 'No security contact file (security.txt)', ssl2: 'No working secure connection (HTTPS)', dns5: 'A DNS record points to a cloud service that no longer exists' };
@@ -1439,6 +1584,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     ['Lookalikes defensively registered', ['dns2'], 'DSD-G DNS 1.3', 34.0, '2.7'], ['Live third-party lookalikes referred to CCCS', ['dns3'], 'DSD-G DNS 1.3', 88.9, '2.7'],
     ['Unused registrations reviewed', ['dns4'], 'DSD-G DNS 1.4', 72.5, '2.20'], ['security.txt valid and in date', ['web6'], 'DSD-G Web 4.5', 81.0, '0.13'],
     ['Reversed-acronym alias domain', ['email1'], 'DSD-G Email 2.5', 50.0, '2.21'], ['Alias domains with MX, SPF, DKIM and DMARC', ['email2'], 'DSD-G Email 2.5, 1.3', 0, '2.21'],
+    ['Email encryption in transit (STARTTLS, MTA-STS)', ['email3', 'email4', 'email5', 'email6', 'email7', 'email8'], 'CCCS ITSP.40.062, ITSP.40.065', 11.8, '2.26'],
   ];
 
   const months = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
@@ -1475,6 +1621,9 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
   const typeCounts = (d) => { const c = d[12], x = d[11]; return [Math.round(c / 4), Math.round(c / 5), Math.round(x / 30), Math.round(c / 3), Math.round(c / 7), Math.round(c / 6), untrustedByDept[d[0]] || 0, Math.round(x / 9), Math.round(x / 20), Math.round(x / 6)]; };
   // Coverage columns (1.5): [% owner and criticality set, % candidates unreviewed].
   const coverage = (d) => [Math.round(d[1] * 0.9 + 8), Math.max(2, Math.round((100 - d[1]) / 3))];
+  // Email encryption columns (2.26): [% of email domains whose mail servers all offer TLS 1.2 or higher, % protected by MTA-STS (enforce) or DANE].
+  // Sample values derived from each row; the department mean stays between the GC MTA-STS and DANE adoption figures (cccsRecs).
+  const mailEnc = (d) => [+(d[7] * 0.93 - 6).toFixed(1), +(d[2] * 0.3 - 5).toFixed(1)];
   const advisories = [
     ['AL26-026', 'PHP', '< 8.2.20', 19, 64, 58, '14 Nov 2026'],
     ['AV26-311 (sample)', 'Citrix NetScaler ADC', '< 14.1-29.72', 7, 12, 83, '21 Nov 2026'],
@@ -1496,7 +1645,47 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     ['Canada Revenue Agency', 'apps.cra-arc.gc.ca', 'Apache httpd', '2.4.62', 'Web Ops', 1, 'public', '30 Nov'],
     ['Health Canada', 'www.hc-sc.gc.ca', 'Drupal', '10.2', 'Web platform team', 1, 'public', '30 Nov'],
     ['Patented Medicine Prices Review Board', 'www.pmprb-cepmb.gc.ca', 'WordPress', '6.6', 'D. Martin', 2, 'public', '30 Nov'],
+    ['Health Canada', 'forms.hc-sc.gc.ca', 'Apache httpd', '2.4.62', 'M. Tremblay (Web platform)', 1, 'public', '30 Nov'],
+    ['Health Canada', 'booking.hc-sc.gc.ca', '.NET', '4.8', 'Web platform team', 1, 'public', '30 Nov'],
+    ['Health Canada', 'booking.hc-sc.gc.ca', 'IIS', '10.0', 'Web platform team', 1, 'public', '30 Nov'],
+    ['Health Canada', 'library.hc-sc.gc.ca', 'Java', '11', 'J. Roy', 3, 'public', '30 Nov'],
+    ['Patented Medicine Prices Review Board', 'reports.pmprb-cepmb.gc.ca', 'IIS', '10.0', '', 3, 'public', '30 Nov'],
+    ['Patented Medicine Prices Review Board', 'reports.pmprb-cepmb.gc.ca', '.NET', '4.8', '', 3, 'public', '30 Nov'],
+    ['Patented Medicine Prices Review Board', 'secure.pmprb-cepmb.gc.ca', 'IIS', '10.0', 'J. Roy', 2, 'public', '30 Nov'],
+    ['Patented Medicine Prices Review Board', 'secure.pmprb-cepmb.gc.ca', '.NET', '8.0', 'J. Roy', 2, 'public', '30 Nov'],
+    ['Patented Medicine Prices Review Board', 'data.pmprb-cepmb.gc.ca', 'nginx', '1.26.2', '', 3, 'public', '30 Nov'],
   ];
+  // ───────── Web component rollup (1.9) ─────────
+  // services/summaries writes a daily count of in-scope web domains running each product, per org and GC-wide, plus the
+  // domains with no identified component. Shares use in-scope web domains as the denominator, so they can add to more than 100%.
+  const PRODUCTS = [['PHP', 'platform'], ['.NET', 'platform'], ['Java', 'platform'], ['nginx', 'server'], ['Apache httpd', 'server'], ['IIS', 'server'], ['WordPress', 'cms'], ['Drupal', 'cms']];
+  const PRODUCT_CATS = [['all', 'All'], ['platform', 'Platform'], ['server', 'Web server'], ['cms', 'Content management']];
+  const catName = (c) => PRODUCT_CATS.find((x) => x[0] === c)[1];
+  // Health Canada lists only a sample of its domains here, so its rollup is the stored daily count: in-scope web domains, domains with
+  // nothing identified, and [version, websites] per product. Every sample domain in the component inventory is counted in its version.
+  const ROLLUP_STORED = {
+    HC: { web: 1046, none: 334, versions: {
+      PHP: [['8.3.14', 175], ['8.2.26', 111], ['8.2.7', 2], ['8.1.12', 1], ['version unknown', 49]],
+      '.NET': [['4.8', 97], ['8.0', 38], ['version unknown', 11]],
+      Java: [['17', 30], ['11', 15], ['8', 7]],
+      nginx: [['1.26.2', 17], ['1.24.0', 9], ['1.18.0', 1], ['version unknown', 4]],
+      'Apache httpd': [['2.4.62', 198], ['2.4.58', 31], ['version unknown', 12]],
+      IIS: [['10.0', 151], ['8.5', 7]],
+      WordPress: [['6.6', 38], ['6.5', 19], ['version unknown', 7]],
+      Drupal: [['10.3', 41], ['10.2', 64], ['7.98', 13]],
+    } },
+  };
+  // Version status on a patch list (plain label first; icon and text, never colour alone).
+  const VERSION_STATUS = { 'PHP 8.1.12': ['st-fail', 'i-warn', 'Known exploited flaw'], 'PHP 8.2.7': ['st-warn', 'i-warn', 'Named in a CCCS alert'], 'nginx 1.18.0': ['st-warn', 'i-warn', 'Out of support'],
+    'Drupal 7.98': ['st-warn', 'i-warn', 'Out of support'], 'IIS 8.5': ['st-warn', 'i-warn', 'Out of support'], 'Java 8': ['st-unknown', 'i-info', 'Paid support only'] };
+  const versionStatus = (p, v) => (v === 'version unknown' ? ['st-unknown', 'i-circle', 'Version hidden'] : VERSION_STATUS[`${p} ${v}`] || ['st-pass', 'i-check', 'No known issue']);
+  // GC-wide: in-scope web domains per department (Health Canada's matches its own rollup). Other departments are grouped.
+  const DEPT_WEB = { 'Health Canada': 1046, 'Public Health Agency of Canada': 361, 'Canada Revenue Agency': 802, 'Employment and Social Development Canada': 690, 'Immigration, Refugees and Citizenship Canada': 455,
+    'Transport Canada': 471, 'Environment and Climate Change Canada': 713, 'Fisheries and Oceans Canada': 528, 'Natural Resources Canada': 640, 'Statistics Canada': 262, 'Innovation, Science and Economic Development Canada': 820,
+    'Public Services and Procurement Canada': 588, 'Global Affairs Canada': 934, 'Agriculture and Agri-Food Canada': 377, 'Veterans Affairs Canada': 214, 'Office of the Privacy Commissioner of Canada': 19, 'Office of the Auditor General of Canada': 15 };
+  const OTHER_DEPTS = ['Other departments (74)', 7230];
+  const ROLL_BASE = { PHP: 0.27, '.NET': 0.16, Java: 0.07, nginx: 0.06, 'Apache httpd': 0.25, IIS: 0.17, WordPress: 0.08, Drupal: 0.10 };
+  const seeded = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
   const scanners = [
     ['domain-dispatcher', 'cron 20:00', 'scans.requests', 'ok', '30 Nov 20:00', 0, 'none', ''],
     ['dns-scanner ×3', 'NATS', 'scans.dns_scanner_results', 'ok', 'live', 2, '412', ''],
@@ -1644,7 +1833,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     ['Other', 'DSD-G RA 1.1, 2.1, 3.3', 'Remote-access portals patched, TLS per ITSP.40.062', 88.0, ['ra1', 'ra2'], '2.24'],
   ];
   // CCCS-only recommendations (2.6): recommended level, never the policy verdict. [guidance, source, % adopted].
-  const cccsRecs = [['MTA-STS published', 'CCCS ITSP.40.065', 12.9], ['DANE/TLSA for mail', 'CCCS ITSP.40.062', 3.1]];
+  const cccsRecs = [['MTA-STS published', 'CCCS ITSP.40.065', 12.9, '2.26'], ['DANE/TLSA for mail', 'CCCS ITSP.40.062', 3.1, '2.26']];
 
   // Exec · Reports: [pack, scope / grouping, period, generated by, generated, format].
   const gcReportHistory = [
@@ -1873,7 +2062,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     open.forEach((e) => { const k = groupKey(e); if (!map.has(k)) map.set(k, []); map.get(k).push(e); });
     return [...map.entries()].map(([key, items]) => {
       const g = GUIDANCE[items[0].gtag] || {}, fx = FIX_GROUPS[g.group] || g;
-      const assets = [...new Set(items.map((e) => e.asset))], n = assets.length;
+      const assets = [...new Set(items.map((e) => e.asset))], n = g.per === 'sub' ? new Set(items.map((e) => e.sub)).size : assets.length;
       let moves = 0;
       if (g.road) assets.forEach((a) => {
         const d = domainByName[a]; if (!d) return;
@@ -1885,7 +2074,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
       const sev = SEV_ORDER.find((s) => items.some((e) => e.sev === s)), kev = items.some((e) => e.kev);
       const full = g.road && g.step === 3 ? moves : 0, advance = g.road && g.step < 3 ? moves : 0;
       const due = dues.length ? Math.min(...dues) : null;
-      return { key, items, g, n, noun: fx.noun || g.noun || 'item', title: fx.act(n, items[0]), moves, full, advance, risk: Math.max(...items.map((e) => e.risk)),
+      return { key, items, g, n, domains: assets.length, noun: fx.noun || g.noun || 'item', title: fx.act(n, items[0]), moves, full, advance, risk: Math.max(...items.map((e) => e.risk)),
         sev, due, overdue: items.filter((e) => e.dueDays < 0).length, pinned: sev === 'critical' || kev,
         sla: due == null ? null : due < 0 ? 'BREACHED' : due <= 7 ? 'DUE_SOON' : 'ON_TRACK',
         inProgress: items.filter((e) => e.status === 'In progress').length, owner: groupOwner(items), cat: items[0].cat, kev, tags: [...new Set(items.map((e) => e.gtag))] };
@@ -1906,6 +2095,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
       return (g.step === 3 ? `${nn(a.moves)} ${a.moves === 1 ? 'becomes' : 'become'} fully ${road}-compliant.` : `Moves ${nn(a.moves)} up to the ${steps[g.step]} step of the ${road} roadmap.`) + rest;
     }
     if (a.pinned) return a.kev ? 'Attackers are known to use this flaw, so it comes first.' : `${g.why || 'This is a critical risk.'} Fix it first.`;
+    if (a.cat === 'gc' && g.level === 'recommended' && a.domains > a.n) return `A recommended practice. One fix covers ${a.domains} domains. It doesn't change a roadmap step.`;
     if (a.cat === 'gc') return g.level === 'recommended' ? 'A recommended practice. It doesn\'t change a roadmap step.' : 'Required by GC policy. It doesn\'t change a roadmap step, but it closes a real risk.';
     return a.kev ? 'Lowers risk. Attackers are known to use this flaw.' : 'Lowers risk to your services and the people who use them.';
   }
@@ -2310,7 +2500,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     if (g.road && a.full) return `Makes this domain fully ${road}-compliant.`;
     if (g.road && a.advance) return `Moves this domain up to the ${(g.road === 'web' ? WEB_STEPS : MAIL_STEPS)[g.step]} step of the ${road} roadmap.`;
     if (g.road) return `Clears a ${road} roadmap check. Other fixes are needed before the domain moves up a step.`;
-    return a.cat === 'gc' ? 'Required by GC policy. It doesn\'t change a roadmap step.' : a.kev ? 'Attackers are known to use this flaw.' : 'Lowers risk to this service and the people who use it.';
+    return a.cat === 'gc' ? (g.level === 'recommended' ? 'A recommended practice. It doesn\'t change a roadmap step.' : 'Required by GC policy. It doesn\'t change a roadmap step.') : a.kev ? 'Attackers are known to use this flaw.' : 'Lowers risk to this service and the people who use it.';
   }
   function findingStep(a, i) {
     const e = a.items[0], g = GUIDANCE[e.gtag] || {}, ro = readOnly(), none = !e.as || (!e.as.team && !e.as.user);
@@ -2326,6 +2516,48 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     if (i === 3) return `${web ? 'Web' : 'Email'}: fully compliant.`;
     const n = nextFor(d).find((e) => GUIDANCE[e.gtag].road === road && GUIDANCE[e.gtag].step === i + 1), g = n && GUIDANCE[n.gtag];
     return `${web ? 'Web' : 'Email'}: step ${i + 1} of 4 (${steps[i]}). Next: ${g ? `${g.plain.toLowerCase()} (${g.std})` : 'change the policy from monitoring to quarantine or reject'}.`;
+  }
+  // Mail transport encryption on one domain (2.26), from the same results that raise email3–email8.
+  function mailTransport(d) {
+    const m = MAIL_TLS[d.name]; if (!m) return null;
+    const [hosts, sts, rpt, dane] = m, raised = mailTags(d.name), tags = [...new Set(raised.map(([tg]) => tg))], has = (tg) => tags.includes(tg);
+    const summary = has('email3') ? 'Some email to this domain can travel without encryption, because a mail server doesn\'t offer it.'
+      : has('email5') ? 'Email to this domain is encrypted, but a mail server\'s certificate has expired, so careful senders may not deliver to it.'
+        : has('email4') ? 'Email to this domain is encrypted, but a mail server still accepts old, weak encryption.'
+          : has('email8') ? 'Email to this domain is encrypted, but its DANE record doesn\'t match the mail server, so some senders may not deliver to it.'
+            : has('email7') ? 'Email to this domain is encrypted, but its policy is still in testing mode, so sending servers don\'t insist on it yet.'
+              : has('email6') ? 'Email to this domain is encrypted, but sending servers can\'t insist on it.'
+                : 'Email to this domain is encrypted, and sending servers must use encryption.';
+    const noTls = hosts.filter((h) => !mxHost(h).starttls).length;
+    const observed = `${hosts.length} mail ${pl(hosts.length, 'server')} · STARTTLS ${noTls ? `missing on ${noTls}` : hosts.length === 1 ? 'offered' : 'on all'} · MTA-STS ${sts === 'none' ? 'not published' : sts}${dane !== 'none' ? ` · DANE ${dane === 'match' ? 'matches' : 'doesn\'t match'}` : ''}`;
+    return { hosts, sts, rpt, dane, raised, tags, summary, observed, ok: !tags.length };
+  }
+  function mailTransportBlock(d) {
+    const mt = mailTransport(d), head = (status) => `<div class="block-head"><h2 id="mt-h">Email encryption in transit</h2>${status}<span class="badge" title="A recommended practice: shown here, never part of the policy verdict">Recommended</span>${tech('CCCS ITSP.40.062, ITSP.40.065')}${wi('2.26')}</div>`;
+    if (!mt) return `<section class="block mail-tls" aria-labelledby="mt-h">${head('')}<p class="reading">This domain doesn't receive email (no mail servers are published), so there's nothing to encrypt in transit.</p></section>`;
+    const status = mt.ok ? pill('st-pass', 'i-check', 'Encrypted, senders must encrypt') : mt.tags.includes('email3') ? pill('st-fail', 'i-x', 'Not always encrypted') : pill('st-warn', 'i-warn', 'Encrypted, with gaps');
+    const first = GUIDANCE[mt.tags[0]], F = exposures.filter((e) => e.asset === d.name && mt.tags.includes(e.gtag));
+    const yes = (on, y, n) => (on ? pill('st-pass', 'i-check', y) : pill('st-fail', 'i-x', n));
+    const certPill = (c) => (c[0] === 'valid' ? pill('st-pass', 'i-check', 'Valid') : c[0] === 'expired' ? pill('st-fail', 'i-x', 'Expired') : pill('st-unknown', 'i-circle', 'None'));
+    const danePill = mt.dane === 'match' ? pill('st-pass', 'i-check', 'Matches') : mt.dane === 'mismatch' ? pill('st-fail', 'i-x', 'Doesn\'t match') : '<span class="muted">Not published</span>';
+    const rows = mt.hosts.map((h) => { const x = mxHost(h), tg = mt.raised.filter(([, hh]) => hh === h).map(([t]) => t).filter((t) => ['email3', 'email4', 'email5', 'email8'].includes(t));
+      return `<tr><td class="wrap"><span class="mono">${esc(h)}</span><div class="muted mini">${esc(x.who)}${x.shared ? ` · <b>${esc(x.shared)}</b>` : ''}</div></td><td>${yes(x.starttls, 'Yes', 'No')}</td>
+        <td class="mini">${x.tls.length ? x.tls.map((v) => (/1\.[01]$/.test(v) ? `<b>${v} (old)</b>` : v)).join(', ') : '<span class="muted">None</span>'}</td><td class="mini wrap">${esc(x.ciphers)}</td>
+        <td>${certPill(x.cert)}<div class="muted mini">${esc(x.cert[1])}</div></td><td>${danePill}</td><td class="mono mini">${tg.join(' · ') || '<span class="muted">None</span>'}</td></tr>`; });
+    const stsText = { enforce: 'Enforce: sending servers must encrypt', testing: 'Testing: sending servers only report problems', none: 'Not published' }[mt.sts];
+    return `<section class="block mail-tls" aria-labelledby="mt-h">${head(status)}
+      <p class="reading">${esc(mt.summary)} ${techMono(mt.tags.join(' · '))}</p>
+      ${mt.ok ? '' : `<div class="next-box"><span class="eyebrow">Next step</span><p>${esc(first.next)}</p></div>`}
+      ${mt.ok ? '<p>Every mail server offers current encryption with a valid certificate, and a published policy tells sending servers to insist on it.</p>' : `<h3>Why it matters</h3><p>${esc(first.why)}</p>
+      <h3>How to fix it</h3><ul class="plain-list">${mt.tags.map((tg) => { const g = GUIDANCE[tg], f = F.find((e) => e.gtag === tg); return `<li><b>${esc(g.plain)}.</b> ${esc(g.fix)} ${f ? `<button type="button" class="linklike" data-open="${f.id}">See the finding</button>` : ''} ${techMono(tg)}</li>`; }).join('')}</ul>`}
+      ${mt.hosts.some((h) => mxHost(h).shared) ? '<p class="note">A shared mail server is run for many domains. Its owner fixes it once for all of them, so a finding on it may need to go to SSC or your email provider.</p>' : ''}
+      <details class="disclosure"><summary>Mail server details (technical)</summary>
+        ${table(['Mail server (MX)', 'Encryption offered (STARTTLS)', 'TLS versions', 'Cipher classes', 'Certificate', 'DANE', 'Tags'], rows)}
+        <dl class="kv"><dt>MTA-STS</dt><dd>${esc(stsText)}${mt.sts !== 'none' ? ` <span class="mono mini">_mta-sts.${esc(d.name)} TXT "v=STSv1; id=20261101" · max_age 86400</span>` : ''}</dd>
+          <dt>TLS reporting (TLS-RPT)</dt><dd>${mt.rpt ? `Published: reports go to <span class="mono">tls-reports@${esc(ORGS[d.org].apex)}</span>` : 'Not published'} <span class="muted">(for information, raises no finding)</span></dd>
+          <dt>Basis</dt><dd>CCCS ITSP.40.062, ITSP.40.065 · recommended (B7)</dd></dl>
+        <p class="note">Tracker opens a standard connection to each mail server on port 25 and stops after the encryption handshake. It never sends a message. Shared mail servers are checked once and the result is linked to every domain that uses them. ${techMono('DnsScan.mailTls · mtaSts · tlsRpt · dane')}</p>
+      </details></section>`;
   }
   function detailPane(d, tab) {
     const comps = derived.component.rows.filter((r) => r[3].some(([dn]) => dn === d.name));
@@ -2373,7 +2605,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
       ['Security contact (security.txt)', 'securityTxt', ok('securityTxt', 'Contact: mailto:security@hc-sc.gc.ca · Expires 2027-06-30', 'GET /.well-known/security.txt → 404'), 'web5', '0.13'],
       ['No retired GC technology', 'atr', ok('atr', 'None detected', d.deprecated ? `${d.deprecated} detected in page assets` : 'Detected'), 'atr1', '0.15'],
     ]) + `<p class="note">From the daily web scan on ${esc(d.scan)}. Re-hosts the existing <span class="mono">guidance/*</span> web components. ${wi('1.4')}</p>`;
-    if (tab === 'email') return checks([
+    if (tab === 'email') return mailTransportBlock(d) + checks([
       ['Required'],
       ['Approved email senders listed (SPF)', 'spf', ok('spf', 'v=spf1 include:spf.protection.outlook.com include:amazonses.com -all', 'No v=spf1 record'), 'spf2'],
       ['Email signed with a strong key (DKIM)', 'dkim', ok('dkim', 'selector1 · RSA 2048', 'selector1 · RSA 1024 (invalid crypto)'), 'dkim11'],
@@ -2383,11 +2615,11 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
       ['No stale service records (SRV)', 'pass', '_sip._tls → sip.hc-sc.gc.ca (resolves)', 'dns9', '2.17'],
       ['Recommended'],
       ['Reversed-acronym alias domain', 'pass', 'sc-hc.gc.ca exists with MX, SPF, DKIM and DMARC', 'email1', '2.21'],
-      ['Mail transport security policy (MTA-STS)', 'warn', 'No _mta-sts record', 'mta-sts', '2.6'],
-      ['For information only (raises no finding)'],
-      ['Allowed certificate authorities (CAA)', 'info', '0 issue "entrust.net" · 0 issue "digicert.com"', '', '2.6'],
-      ['TLS reporting (TLS-RPT)', 'info', 'No _smtp._tls record', '', '2.6'],
-    ]) + `<dl class="kv"><dt>Name servers</dt><dd class="mono">ns1.hc-sc.gc.ca · ns2.hc-sc.gc.ca</dd><dt>Mail servers</dt><dd class="mono">${ctl('spf') === 'pass' ? 'hcsc-gc-ca.mail.protection.outlook.com' : 'none'}</dd></dl>`;
+      ...(() => { const mt = mailTransport(d); return [['Email encryption in transit (STARTTLS, MTA-STS)', mt ? (mt.ok ? 'pass' : 'warn') : 'info', mt ? mt.observed : 'No mail servers (MX) published', mt ? mt.tags.join(' · ') : '', '2.26'],
+        ['For information only (raises no finding)'],
+        ['Allowed certificate authorities (CAA)', 'info', '0 issue "entrust.net" · 0 issue "digicert.com"', '', '2.6'],
+        ['TLS reporting (TLS-RPT)', 'info', mt && mt.rpt ? `v=TLSRPTv1; rua=mailto:tls-reports@${ORGS[d.org].apex}` : 'No _smtp._tls record', '', '2.26']]; })(),
+    ]) + `<dl class="kv"><dt>Name servers</dt><dd class="mono">ns1.hc-sc.gc.ca · ns2.hc-sc.gc.ca</dd><dt>Mail servers</dt><dd class="mono">${MAIL_TLS[d.name] ? MAIL_TLS[d.name][0].map(esc).join(' · ') : 'none'}</dd></dl>`;
     if (tab === 'certificates') return table(['Certificate', 'Issued by', 'Status', '~First seen', '~Last seen'], linked('certificate').map((r) =>
       `<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${certPill(r[2])}</td><td class="tech-col muted">${r[5]}</td><td class="tech-col muted">${r[6]}</td></tr>`),
       ctl('cert') === 'fail' ? 'No certificate presented.' : 'Seen in the web scan. Not yet in the certificate list.') +
@@ -2467,7 +2699,11 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
       const names = Object.values(ORGS).filter((o) => orgKeys().includes(o.key)).map((o) => o.name);
       const rows = gcComponents.filter((c) => (gcWide || names.includes(c[0])) && (!p || c[2].toLowerCase() === p) && versionMatches(c[3], v) && (!r || c[6] === r));
       const ds = new Set(rows.map((c) => c[0]));
-      $(`#${id}-sum`).innerHTML = `${rows.length} ${pl(rows.length, 'website')}${gcWide ? ` in ${ds.size} ${pl(ds.size, 'department')}` : ''} ${rows.length === 1 ? 'matches' : 'match'}. Websites that hide their version are included, marked "version unknown".`;
+      // Counts come from the daily rollup (every website); the rows below are this mockup's sample.
+      const R = !gcWide && !r && p ? orgRollup() : null, prod = R && R.products.find((x) => x.name.toLowerCase() === p);
+      const all = prod ? sum(prod.versions.filter(([ver]) => versionMatches(ver, v)).map(([, n]) => n)) : null;
+      $(`#${id}-sum`).innerHTML = all != null ? `${fmt(all)} ${pl(all, 'website')} ${all === 1 ? 'matches' : 'match'}. Websites that hide their version are included, marked "version unknown".${!all ? '' : rows.length === all ? ' This mockup lists all of them.' : ` This mockup lists ${rows.length} of them, from its sample.`}`
+        : `In this mockup's sample, ${rows.length} ${pl(rows.length, 'website')}${gcWide ? ` in ${ds.size} ${pl(ds.size, 'department')}` : ''} ${rows.length === 1 ? 'matches' : 'match'}. Websites that hide their version are included, marked "version unknown".`;
       $(`#${id}-body`).innerHTML = rows.map((c) => `<tr>${gcWide ? `<td>${esc(c[0])}</td>` : ''}<td>${domainLink(c[1])}</td><td>${esc(c[2])} <span class="mono">${esc(c[3])}</span></td><td>${c[4] ? esc(c[4]) : '<span class="owner none">No owner yet</span>'}</td><td>${reachPill(c[6])}</td><td class="tech-col">Tier ${c[5]}</td><td class="tech-col muted">${c[7]}</td></tr>`).join('')
         || `<tr><td colspan="${gcWide ? 7 : 6}" class="empty-cell">No website matches.</td></tr>`;
     };
@@ -2475,13 +2711,145 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     $(`#${id} [data-csv]`).addEventListener('click', () => toast(gcWide ? 'Patch list exported. GC-wide exports are audit-logged (mockup).' : 'Patch list exported (mockup).'));
     run();
   }
+  // ───────── Web component rollup chart (1.9) ─────────
+  // One org: Health Canada uses its stored daily count; a small org that lists every domain (PMPRB) is counted live from the inventory.
+  function orgRollupOne(k) {
+    if (ROLLUP_STORED[k]) { const st = ROLLUP_STORED[k]; return { web: st.web, none: st.none, versions: st.versions }; }
+    const D = domains.filter((d) => d.org === k && d.web !== null && d.state.includes('in-scope')), names = new Set(D.map((d) => d.name)), versions = {};
+    derived.component.rows.forEach(([prod, ver, , src]) => { const n = src.filter(([dn]) => names.has(dn)).length; if (!n) return; const vs = versions[prod] = versions[prod] || []; const row = vs.find((x) => x[0] === ver); if (row) row[1] += n; else vs.push([ver, n]); });
+    const seen = new Set(derived.component.rows.flatMap(([, , , src]) => src.map(([dn]) => dn)).filter((dn) => names.has(dn)));
+    return { web: D.length, none: D.length - seen.size, versions };
+  }
+  function orgRollup() {
+    const parts = orgKeys().map(orgRollupOne);
+    const products = PRODUCTS.map(([name, cat]) => {
+      const versions = [];
+      parts.forEach((pt) => (pt.versions[name] || []).forEach(([v, n]) => { const row = versions.find((x) => x[0] === v); if (row) row[1] += n; else versions.push([v, n]); }));
+      versions.sort((a, b) => (a[0] === 'version unknown') - (b[0] === 'version unknown'));
+      return { name, cat, n: sum(versions.map((x) => x[1])), versions };
+    });
+    return { gc: false, web: sum(parts.map((x) => x.web)), none: sum(parts.map((x) => x.none)), products };
+  }
+  // GC-wide: one row per department (Health Canada's is its own rollup), plus the other departments grouped.
+  function gcRollup() {
+    const hc = orgRollupOne('HC'), hcN = (p) => sum((hc.versions[p] || []).map((x) => x[1]));
+    const deptRows = [...Object.entries(DEPT_WEB), OTHER_DEPTS].map(([name, web]) => ({ name, web, other: name === OTHER_DEPTS[0],
+      none: name === 'Health Canada' ? hc.none : Math.round(web * (0.22 + 0.16 * seeded(name + '|none'))),
+      n: Object.fromEntries(PRODUCTS.map(([p]) => [p, name === 'Health Canada' ? hcN(p) : Math.round(web * ROLL_BASE[p] * (0.6 + 0.8 * seeded(name + '|' + p)))])) }));
+    const products = PRODUCTS.map(([name, cat]) => ({ name, cat, n: sum(deptRows.map((d) => d.n[name])), depts: deptRows.filter((d) => d.n[name] > 0).map((d) => ({ name: d.name, other: d.other, n: d.n[name], web: d.web })).sort((a, b) => b.n - a.n) }));
+    return { gc: true, web: sum(deptRows.map((d) => d.web)), none: sum(deptRows.map((d) => d.none)), products, deptCount: deptRows.length - 1 };
+  }
+  const rstates = {};
+  const rst = (id) => (rstates[id] = rstates[id] || { cat: 'all', scope: 'org', product: null });
+  const compGc = () => role() === 'super' && rst('roll').scope === 'gc';
+  const share = (n, d) => (d ? (100 * n) / d : 0);
+  const pctText = (n, d) => `${Math.round(share(n, d))}%`;
+  const aboutShare = (p) => { const r = [[50, 'about half'], [33.3, 'about a third'], [25, 'about a quarter'], [20, 'about one in five'], [10, 'about one in ten']].find(([v]) => Math.abs(p - v) <= (v >= 25 ? 3 : 1.5)); return r ? r[1] : `${Math.round(p)}%`; };
+  function rollupView(id, gc) {
+    const S = rst(id), R = gc ? gcRollup() : orgRollup();
+    const rows = R.products.filter((x) => S.cat === 'all' || x.cat === S.cat).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    const marks = rows.map((x) => x.n).concat(S.cat === 'all' ? [R.none] : []);
+    const top = Math.max(...marks.map((n) => share(n, R.web)), 1), step = top > 50 ? 20 : 10, axisMax = Math.ceil(top / step) * step;
+    return { S, R, rows, axisMax, ticks: Array.from({ length: axisMax / step + 1 }, (_, i) => i * step) };
+  }
+  function rollupReading(V, gc) {
+    const { R, rows, S } = V, whose = gc ? 'GC websites' : 'your websites', lead = rows[0];
+    if (!lead || !lead.n) return S.cat === 'all' ? `Tracker hasn't identified the software on any of ${whose} yet.` : `None of ${whose} run a known ${catName(S.cat).toLowerCase()} product.`;
+    const ties = rows.filter((x) => x.n === lead.n), names = ties.map((x) => x.name), list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+    const amount = R.web < 20 ? `${lead.n} of ${gc ? 'the' : 'your'} ${R.web} websites` : `${aboutShare(share(lead.n, R.web))} of ${whose}`;
+    return `${list} ${ties.length > 1 ? 'each run' : 'runs'} on ${amount}${S.cat === 'all' && ties.length === 1 ? ', more than any other product' : ''}.`;
+  }
+  const rollLabel = (n, web) => `${pctText(n, web)} · ${fmt(n)} ${pl(n, 'site')}`;
+  function rollupChart(id, V, gc) {
+    const { R, rows, axisMax, ticks, S } = V, whose = gc ? 'GC websites' : 'your websites';
+    const pos = (v) => `calc((100% - var(--roll-label)) * ${(v / axisMax).toFixed(4)})`;
+    const grid = ticks.map((tk) => `<i class="roll-tick" style="left:${pos(tk)}"></i>`).join('');
+    const bar = (x) => { const w = share(x.n, R.web) / axisMax;
+      return `<li class="roll-row"><button type="button" class="roll-btn" data-rollup="${esc(x.name)}" data-roll-id="${id}" data-count="${x.n}" data-share="${share(x.n, R.web).toFixed(2)}" aria-label="${esc(x.name)}, ${esc(catName(x.cat).toLowerCase())}: ${pctText(x.n, R.web)} of ${whose}, ${fmt(x.n)} ${pl(x.n, 'site')}. Open its ${gc ? 'departments' : 'patch list'}." aria-expanded="${S.product === x.name}" aria-controls="${id}-detail">
+        <span class="roll-name">${esc(x.name)}<span class="roll-cat">${esc(catName(x.cat))}</span></span>
+        <span class="roll-track">${grid}<span class="roll-bar" data-w="${w.toFixed(4)}" style="width:${pos(share(x.n, R.web))}"></span><span class="roll-val">${rollLabel(x.n, R.web)}</span></span></button></li>`; };
+    const none = S.cat === 'all' ? `<li class="roll-row roll-none-row"><div class="roll-static" aria-label="Not identified: Tracker couldn't tell what ${pctText(R.none, R.web)} of ${whose} run, ${fmt(R.none)} ${pl(R.none, 'site')}.">
+        <span class="roll-name">Not identified<span class="roll-cat">No software seen</span></span>
+        <span class="roll-track">${grid}<span class="roll-bar roll-none" data-w="${(share(R.none, R.web) / axisMax).toFixed(4)}" style="width:${pos(share(R.none, R.web))}"></span><span class="roll-val">${rollLabel(R.none, R.web)}</span></span></div></li>` : '';
+    const axis = `<div class="roll-axis" aria-hidden="true"><span class="roll-name"></span><span class="roll-track">${ticks.map((tk) => `<span class="roll-tick-label" style="left:${pos(tk)}">${tk}%</span>`).join('')}</span></div>`;
+    return `<div class="roll" style="--roll-label:132px" data-web="${R.web}" data-axis="${axisMax}"><ul class="roll-list" aria-label="Share of ${whose} running each product. Select a product to open its ${gc ? 'departments' : 'patch list'}.">${rows.map(bar).join('')}${none}</ul>${axis}<div class="tooltip roll-tip" hidden></div></div>`;
+  }
+  function rollupTable(id, V, gc) {
+    const { R, rows, S } = V;
+    return table(['Product', 'Category', '>Websites', '>Share of websites', gc ? '>Departments' : '>Versions seen'], rows.map((x) =>
+      `<tr><td><button type="button" class="linklike" data-rollup="${esc(x.name)}" data-roll-id="${id}">${esc(x.name)}</button></td><td>${esc(catName(x.cat))}</td><td class="r num">${fmt(x.n)}</td><td class="r num">${pctText(x.n, R.web)}</td><td class="r num">${gc ? x.depts.filter((d) => !d.other).length + (x.depts.some((d) => d.other) ? ' and others' : '') : x.versions.length}</td></tr>`)
+      .concat(S.cat === 'all' ? [`<tr><td><i>Not identified</i></td><td class="muted">No software seen</td><td class="r num">${fmt(R.none)}</td><td class="r num">${pctText(R.none, R.web)}</td><td class="r num muted">None</td></tr>`] : []))
+      + `<p class="note">Out of ${fmt(R.web)} in-scope ${gc ? 'GC ' : ''}websites.</p>`;
+  }
+  function rollupDetail(id, V, gc) {
+    const { R, S } = V, x = R.products.find((p) => p.name === S.product);
+    if (!x) return '';
+    const head = (title, right = '') => `<div class="panel-head"><h3 id="${id}-dh" tabindex="-1">${title}</h3>${wi('1.9')}<div class="right">${right}<button class="btn btn-white btn-sm" type="button" data-roll-close="${id}">Close</button></div></div>`;
+    if (gc) {
+      const named = x.depts.filter((d) => !d.other);
+      return `<div class="panel roll-detail" data-count="${x.n}">${head(`Departments running ${esc(x.name)}`, `<button class="btn btn-white btn-sm" type="button" data-toast="Exported. GC-wide exports are audit-logged (mockup).">Export</button>`)}
+        <p class="panel-body reading">${esc(x.name)} runs on ${fmt(x.n)} of ${fmt(R.web)} GC websites (${pctText(x.n, R.web)}). ${named.length} ${pl(named.length, 'department runs', 'departments run')} it among those listed by name${x.depts.some((d) => d.other) ? ', and the rest are grouped as other departments' : ''}.</p>
+        ${table(['Department', `>Websites running ${esc(x.name)}`, '>Share of its websites', ''], x.depts.map((d) => `<tr><td>${d.other ? `<span class="muted">${esc(d.name)}</span>` : `<a href="#gc-department" data-dept="${esc(d.name)}">${esc(d.name)}</a>`}</td><td class="r num" data-n="${d.n}">${fmt(d.n)}</td><td class="r num">${pctText(d.n, d.web)}</td><td>${d.other ? '' : `<a href="#gc-department" data-dept="${esc(d.name)}">Open</a>`}</td></tr>`)
+          .concat([`<tr class="total-row"><td><b>All departments</b></td><td class="r num"><b>${fmt(x.n)}</b></td><td class="r num">${pctText(x.n, R.web)}</td><td></td></tr>`]))}
+        <p class="note">Search below by product and version to see which departments run an affected version. ${techMono(`componentRollup(scope: GC, category: ${x.cat.toUpperCase()})`)}</p></div>`;
+    }
+    const names = Object.values(ORGS).filter((o) => orgKeys().includes(o.key)).map((o) => o.name);
+    const sample = gcComponents.filter((c) => names.includes(c[0]) && c[2] === x.name);
+    const flagged = sum(x.versions.filter(([v]) => versionStatus(x.name, v)[2] !== 'No known issue' && v !== 'version unknown').map(([, n]) => n)), hidden = sum(x.versions.filter(([v]) => v === 'version unknown').map(([, n]) => n));
+    const vTable = table(['Version', '>Websites', 'Status'], x.versions.map(([v, n]) => `<tr><td class="mono">${esc(v)}</td><td class="r num" data-n="${n}">${fmt(n)}</td><td>${pill(...versionStatus(x.name, v))}</td></tr>`)
+      .concat([`<tr class="total-row"><td><b>All versions</b></td><td class="r num"><b>${fmt(x.n)}</b></td><td></td></tr>`]));
+    return `<div class="panel roll-detail" data-count="${x.n}">${head(`${esc(x.name)} patch list`, `<button class="btn btn-white btn-sm" type="button" data-roll-search="${esc(x.name)}">Search ${esc(x.name)} versions</button><button class="btn btn-white btn-sm" type="button" data-toast="Patch list exported: ${fmt(x.n)} websites (mockup).">Export</button>`)}
+      <div class="panel-body"><p class="reading">${esc(x.name)} runs on ${fmt(x.n)} of your ${fmt(R.web)} websites (${pctText(x.n, R.web)}).${flagged ? ` ${fmt(flagged)} ${pl(flagged, 'runs a version', 'run versions')} that need attention.` : ''}${hidden ? ` ${fmt(hidden)} hide their version.` : ''}</p>
+      ${vTable}
+      <h4 class="sub-h">Websites in this mockup's sample</h4>
+      ${table(['Domain', 'Version', 'Owner', 'Public or internal'], sample.map((c) => `<tr><td>${domainLink(c[1])}</td><td><span class="mono">${esc(c[3])}</span></td><td>${c[4] ? esc(c[4]) : '<span class="owner none">No owner yet</span>'}</td><td>${reachPill(c[6])}</td></tr>`), 'None of the sample domains run it.')}
+      <p class="note">This mockup lists ${sample.length} of the ${fmt(x.n)} websites. The export has all of them. ${techMono(`componentRollup(scope: ORG, category: ${x.cat.toUpperCase()})`)}</p></div></div>`;
+  }
+  function rollupInner(id, gc, canGc) {
+    const V = rollupView(id, gc), S = V.S;
+    return `<div class="qa-head"><h2 id="${id}-q">${gc ? 'Which products do GC websites run?' : 'Which products do your websites run?'}</h2>${wi('1.9')}
+        <button class="btn btn-white btn-sm" type="button" data-chart-toggle="${id}" aria-controls="${id}-chart ${id}-table">View as table</button></div>
+      <div class="roll-filters">
+        <div class="seg seg-sm" role="group" aria-label="Category">${PRODUCT_CATS.map(([k, l]) => `<button type="button" data-roll-cat="${k}" data-roll-id="${id}" aria-pressed="${S.cat === k}">${l}</button>`).join('')}</div>
+        ${canGc ? `<div class="seg seg-sm" role="group" aria-label="Scope"><button type="button" data-roll-scope="org" data-roll-id="${id}" aria-pressed="${!gc}">${esc(scopeName().replace(/ \(\d+\)$/, ''))}</button><button type="button" data-roll-scope="gc" data-roll-id="${id}" aria-pressed="${gc}">Government of Canada</button></div>${techMono('super admin')}` : ''}
+      </div>
+      <p class="reading" id="${id}-reading">${esc(rollupReading(V, gc))}</p>
+      <div id="${id}-chart" class="qa-chart">${rollupChart(id, V, gc)}</div><div id="${id}-table" class="qa-table" hidden>${rollupTable(id, V, gc)}</div>
+      <p class="note">A website can run more than one product, so the shares can add up to more than 100%.${gc ? '' : ' Select a product to see its versions and patch list.'}</p>
+      <div id="${id}-detail" class="roll-detail-wrap">${rollupDetail(id, V, gc)}</div>`;
+  }
+  const rollupSection = (id, gc, canGc) => `<section class="qa roll-qa" aria-labelledby="${id}-q" id="${id}-sec" data-roll-gc="${gc ? 1 : 0}" data-roll-can="${canGc ? 1 : 0}">${rollupInner(id, gc, canGc)}</section>`;
+  function rerenderRollup(id, focusSel) {
+    const sec = $(`#${id}-sec`); if (!sec) return;
+    const showTable = !$(`#${id}-table`).hidden;
+    sec.innerHTML = rollupInner(id, sec.dataset.rollGc === '1', sec.dataset.rollCan === '1');
+    if (showTable) { $(`#${id}-table`).hidden = false; $(`#${id}-chart`).hidden = true; $(`[data-chart-toggle="${id}"]`, sec).textContent = 'View as chart'; }
+    applyRole();
+    const f = focusSel && $(focusSel, sec); if (f) f.focus();
+  }
+  // Hover and keyboard focus show the same details; the labels and the table carry every value, so the tooltip never gates.
+  function rollTip(btn, on) {
+    const roll = btn.closest('.roll'), tip = roll && $('.roll-tip', roll); if (!tip) return;
+    if (!on) { tip.hidden = true; return; }
+    const id = btn.dataset.rollId, gc = $(`#${id}-sec`).dataset.rollGc === '1', R = gc ? gcRollup() : orgRollup(), x = R.products.find((p) => p.name === btn.dataset.rollup);
+    tip.innerHTML = `<strong>${fmt(x.n)} ${pl(x.n, 'website')} · ${pctText(x.n, R.web)}</strong><div class="row"><span>${esc(x.name)}</span><span class="muted">${esc(catName(x.cat))}</span></div><div class="row"><span class="muted">${gc ? `${x.depts.filter((d) => !d.other).length} departments listed, and others` : `${x.versions.length} ${pl(x.versions.length, 'version')} seen`}</span></div><div class="muted mini">Select to open its ${gc ? 'departments' : 'patch list'}</div>`;
+    tip.hidden = false;
+    const bar = $('.roll-bar', btn), rr = roll.getBoundingClientRect(), br = (bar || btn).getBoundingClientRect();
+    tip.style.left = Math.max(0, Math.min((rr.width || 0) - 200, br.right - rr.left + 12)) + 'px'; tip.style.top = (br.top - rr.top - 6) + 'px';
+  }
+  document.addEventListener('pointerover', (ev) => { const b = ev.target.closest && ev.target.closest('.roll-btn'); if (b) rollTip(b, true); });
+  document.addEventListener('pointerout', (ev) => { const b = ev.target.closest && ev.target.closest('.roll-btn'); if (b && !b.contains(ev.relatedTarget)) rollTip(b, false); });
+  document.addEventListener('focusin', (ev) => { const b = ev.target.closest && ev.target.closest('.roll-btn'); if (b) rollTip(b, true); });
+  document.addEventListener('focusout', (ev) => { const b = ev.target.closest && ev.target.closest('.roll-btn'); if (b) rollTip(b, false); });
+
   function viewOpComponents(scope) {
-    const byProduct = {};
-    derived.component.rows.filter((r) => r[3].some(([dn]) => inScope(domainByName[dn] || { org: 'HC' }))).forEach((r) => { (byProduct[r[0]] = byProduct[r[0]] || []).push([r[1], r[3].length]); });
-    return crumbs('Operator', esc(scope), 'Components') +
+    const gcw = compGc(), R = gcw ? gcRollup() : orgRollup();
+    const inv = R.products.slice().sort((a, b) => b.n - a.n).map((x) => `<li><strong class="grow">${esc(x.name)} <span class="muted mini">${fmt(x.n)} ${pl(x.n, 'site')}</span></strong><span class="muted mini">${gcw ? `${x.depts.filter((d) => !d.other).length} departments listed, and others` : x.versions.map(([v, n]) => `${esc(v)} on ${fmt(n)}`).join(' · ') || 'None'}</span></li>`).join('');
+    return crumbs('Operator', esc(gcw ? 'Government of Canada' : scope), 'Components') +
       pageHead('Components and patch lists', `What your websites visibly run, found without logging in. When a flaw is announced, list every affected website straight away. ${wi('1.9')}`) +
-      `<div class="split">${componentSearch('cs-op', { gcWide: false })}
-        ${panel('What your websites run', `<p class="reading">Tracker identified the software on 68% of your websites.</p><ul class="list">${Object.entries(byProduct).map(([prod, vs]) => `<li><strong class="grow">${esc(prod)}</strong><span class="muted mini">${vs.map(([v, n]) => `${esc(v)} on ${n} ${pl(n, 'site')}`).join(' · ')}</span></li>`).join('') || '<li class="muted">Nothing identified yet.</li>'}</ul>`, { w: wi('1.9') })}</div>`;
+      rollupSection('roll', gcw, role() === 'super') +
+      `<div class="split">${componentSearch('cs-op', { gcWide: gcw })}
+        ${panel(gcw ? 'What GC websites run' : 'What your websites run', `<p class="reading">Tracker identified the software on ${pctText(R.web - R.none, R.web)} of ${gcw ? 'GC' : 'your'} websites.</p><ul class="list">${inv || '<li class="muted">Nothing identified yet.</li>'}</ul>`, { w: wi('1.9') })}</div>`;
   }
 
   // ───────── Operator · IP detail (2.3) ─────────
@@ -2797,7 +3165,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
 
   // ───────── Exec · Department scorecards ─────────
   // Default columns (C1): department, fully web-compliant, fully email-compliant, open critical exposures, trend. Optional column groups behind "Columns".
-  const DEPT_OPT = [['mix', 'Roadmap step mix'], ['controls', 'Pass rate for each check'], ['exposure', 'Exposure score'], ['mttr', 'Median time to fix'], ['sla', 'Fixed on time'], ['types', 'Finding counts by type'], ['coverage', 'Coverage']];
+  const DEPT_OPT = [['mix', 'Roadmap step mix'], ['controls', 'Pass rate for each check'], ['mailenc', 'Email encryption'], ['exposure', 'Exposure score'], ['mttr', 'Median time to fix'], ['sla', 'Fixed on time'], ['types', 'Finding counts by type'], ['coverage', 'Coverage']];
   const dstate = { sort: 'web', tag: 'All', view: 'ranking' };
   function viewGcDepartments() {
     const tags = ['All', ...new Set(depts.flatMap((d) => d[16]))];
@@ -2842,6 +3210,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     const head = [`<th>${sortBtn('name', 'Department')}</th>`, `<th class="r">${sortBtn('web', 'Fully web-compliant')}</th>`, `<th class="r">${sortBtn('mail', 'Fully email-compliant')}</th>`, `<th class="r">${sortBtn('crit', 'Open critical exposures')}</th>`, '<th>Trend, 6 months</th>'];
     if (has('mix')) head.push(`<th>Web step mix ${wi('1.8')}</th><th>Email step mix</th>`);
     if (has('controls')) head.push(...['HTTPS', 'HSTS', 'TLS', 'SPF', 'DKIM', 'DMARC'].map((c) => `<th class="r">${c}</th>`));
+    if (has('mailenc')) head.push(`<th class="r" title="Share of email domains whose mail servers all offer TLS 1.2 or higher">Email servers on TLS 1.2+ ${wi('2.26')}</th>`, '<th class="r" title="Share of email domains where sending servers must encrypt: MTA-STS in enforce mode, or DANE">Senders must encrypt (MTA-STS or DANE)</th>');
     if (has('exposure')) head.push(`<th class="r">Exposure score ${wi('3.2')}</th>`);
     if (has('mttr')) head.push('<th class="r">Median time to fix</th>');
     if (has('sla')) head.push('<th class="r">Fixed on time</th>');
@@ -2853,6 +3222,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
         <td><span class="trend">${spark(d[15])}<span>${tr >= 0 ? 'Up' : 'Down'} ${Math.abs(tr).toFixed(1)}</span></span></td>
         ${has('mix') ? `<td style="min-width:110px">${stack(d[3], 'Web step mix')}</td><td style="min-width:110px">${stack(d[4], 'Email step mix', MAIL_STEPS)}</td>` : ''}
         ${has('controls') ? [5, 6, 7, 8, 9, 10].map((k) => `<td class="r num">${d[k].toFixed(1)}</td>`).join('') : ''}
+        ${has('mailenc') ? mailEnc(d).map((v) => `<td class="r num">${v.toFixed(1)}%</td>`).join('') : ''}
         ${has('exposure') ? `<td class="r num">${d[11]}</td>` : ''}${has('mttr') ? `<td class="r num">${d[13].toFixed(1)} days</td>` : ''}${has('sla') ? `<td class="r num">${d[14]}%</td>` : ''}
         ${has('types') ? typeCounts(d).map((v) => `<td class="r num">${v || '<span class="muted">0</span>'}</td>`).join('') : ''}
         ${has('coverage') ? coverage(d).map((v) => `<td class="r num">${v}%</td>`).join('') : ''}</tr>`;
@@ -2904,6 +3274,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
   function viewGcAdvisories() {
     return crumbs('Exec', 'Government of Canada', 'Advisories and patches') +
       pageHead('Alerts and patches', `For each CCCS alert or known exploited flaw: which departments and domains are affected, and how much is patched. ${wi('1.9')} ${wi('3.1')} ${wi('3.3')}`) +
+      rollupSection('groll', true, false) +
       (() => { const low = [...advisories].sort((a, b) => a[5] - b[5])[0], wide = [...advisories].sort((a, b) => b[3] - a[3])[0];
         return `<p class="reading lead-reading">${esc(low[1])} is the least patched: ${low[5]}% of affected domains, in ${low[3]} departments. ${esc(wide[1])} affects the most departments (${wide[3]}).</p>`; })() + advisoriesTable() + `<div style="margin-top:20px">${componentSearch('cs-gc', { gcWide: true })}</div>`;
   }
@@ -2919,7 +3290,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
           `<tr><td class="wrap">${esc(req)} ${wi(w)}</td><td class="r num">${v.toFixed(1)}%</td><td>${v >= target ? pill('st-pass', 'i-check', 'At target') : `<span class="progress-wrap"><span class="progress"><span style="width:${v}%"></span></span><span class="num">${(target - v).toFixed(1)} points short</span></span>`}</td>
           <td class="tech-col mono mini">${clause}</td><td class="tech-col mono mini">${tags.join(' · ')}</td></tr>`))}</section>`).join('') +
       `<section class="block" aria-labelledby="pol-rec"><h2 id="pol-rec">Recommended practices</h2><p class="block-lede">Scored separately, so they never change a department's policy verdict.</p>
-        ${table(['Practice', '>Adopted', '~Tag or source', '~Clause'], recPractices.map(([r, tags, clause, v, w]) => `<tr><td class="wrap">${esc(r)} ${wi(w)}</td><td class="r num">${v.toFixed(1)}%</td><td class="tech-col mono mini">${tags.join(' · ')}</td><td class="tech-col mono mini">${esc(clause)}</td></tr>`).concat(cccsRecs.map(([r, src, v]) => `<tr><td class="wrap">${esc(r)} <span class="muted">(CCCS guidance only)</span> ${wi('2.6')}</td><td class="r num">${v.toFixed(1)}%</td><td class="tech-col mono mini">${esc(src)}</td><td class="tech-col muted mini">CCCS only</td></tr>`)))}</section>`;
+        ${table(['Practice', '>Adopted', '~Tag or source', '~Clause'], recPractices.map(([r, tags, clause, v, w]) => `<tr><td class="wrap">${esc(r)} ${wi(w)}</td><td class="r num">${v.toFixed(1)}%</td><td class="tech-col mono mini">${tags.join(' · ')}</td><td class="tech-col mono mini">${esc(clause)}</td></tr>`).concat(cccsRecs.map(([r, src, v, w]) => `<tr><td class="wrap">${esc(r)} <span class="muted">(CCCS guidance only)</span> ${wi(w)}</td><td class="r num">${v.toFixed(1)}%</td><td class="tech-col mono mini">${esc(src)}</td><td class="tech-col muted mini">CCCS only</td></tr>`)))}</section>`;
   }
 
   // ───────── Exec · Reports ─────────
@@ -3589,7 +3960,7 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
   };
   const afterRender = {
     'op-exposures': bindExposures,
-    'op-components': () => bindComponentSearch('cs-op', { gcWide: false }),
+    'op-components': () => bindComponentSearch('cs-op', { gcWide: compGc() }),
     'gc-overview': () => lineChart($('#trend'), trend, months, 50, 100),
     'gc-departments': bindDepts,
     'op-reports': bindReports,
@@ -3687,6 +4058,16 @@ p.callout { margin: 12px 0 0; flex-wrap: wrap; }
     const t = ev.target;
     const mo = t.closest('[data-more]');
     if (mo) { const list = document.getElementById(mo.dataset.more), open = list.hidden; list.hidden = !open; mo.setAttribute('aria-expanded', open); mo.textContent = open ? 'Show fewer' : `Show ${list.children.length} more ${pl(list.children.length, 'action')}`; return; }
+    const rb0 = t.closest('[data-rollup]');
+    if (rb0) { const id = rb0.dataset.rollId, S = rst(id); S.product = S.product === rb0.dataset.rollup && rb0.classList.contains('roll-btn') ? null : rb0.dataset.rollup; rerenderRollup(id, S.product ? `#${id}-dh` : `.roll-btn[data-rollup="${rb0.dataset.rollup}"]`); return; }
+    const rc = t.closest('[data-roll-cat]');
+    if (rc) { const S = rst(rc.dataset.rollId); S.cat = rc.dataset.rollCat; rerenderRollup(rc.dataset.rollId, `[data-roll-cat="${S.cat}"]`); return; }
+    const rs = t.closest('[data-roll-scope]');
+    if (rs) { const S = rst(rs.dataset.rollId); if (S.scope !== rs.dataset.rollScope) { S.scope = rs.dataset.rollScope; S.product = null; render(); const b = $(`[data-roll-scope="${S.scope}"]`); if (b) b.focus(); } return; }
+    const rx = t.closest('[data-roll-close]');
+    if (rx) { const id = rx.dataset.rollClose, S = rst(id), was = S.product; S.product = null; rerenderRollup(id, `.roll-btn[data-rollup="${was || ''}"]`); return; }
+    const rq = t.closest('[data-roll-search]');
+    if (rq) { const pi = $('#cs-op-p'), vi = $('#cs-op-v'); if (pi && vi) { pi.value = rq.dataset.rollSearch; vi.value = ''; pi.dispatchEvent(new Event('input', { bubbles: true })); if (pi.scrollIntoView) pi.scrollIntoView({ block: 'center' }); pi.focus(); } return; }
     const ct = t.closest('[data-chart-toggle]');
     if (ct) { const id = ct.dataset.chartToggle, tb = document.getElementById(`${id}-table`), ch = document.getElementById(`${id}-chart`), toTable = tb.hidden; tb.hidden = !toTable; ch.hidden = toTable; ct.textContent = toTable ? 'View as chart' : 'View as table'; return; }
     const rb = t.closest('[data-rank-by]');

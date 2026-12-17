@@ -1,0 +1,105 @@
+# Web component rollup (1.9) and mail transport encryption (2.26).
+# Six operations: set operationName to ComponentRollup, GcComponentRollup,
+# RollupPatchList, MailTransport, MailTransportFilter or EmailFindings.
+
+# The Components screen chart for one department: share of its in-scope web
+# domains running each product, plus "not identified". Shares can add up to
+# more than 100% because a site can run several products.
+query ComponentRollup($orgId: ID, $category: ComponentCategoryEnum) {
+  componentRollup(scope: { level: ORGANIZATION, orgId: $orgId }, category: $category, top: 10) {
+    asOf
+    scope { level organization { acronym } }
+    webDomainCount
+    notIdentifiedCount
+    notIdentifiedPercentage
+    productCount
+    reading
+    products { product name category domainCount percentage versionsSeen versions { version domainCount } }
+  }
+}
+
+# GC-wide rollup with the drill-down by department (exec view; super admins
+# until 1.6). Needs gc:read or super_admin: org_user is refused.
+query GcComponentRollup {
+  componentRollup(scope: { level: GC }) {
+    asOf
+    webDomainCount
+    notIdentifiedCount
+    products {
+      product
+      name
+      domainCount
+      percentage
+      organizationCount
+      byOrganization { organization { acronym } domainCount webDomainCount percentage }
+    }
+  }
+}
+
+# A bar opens that product's patch list: pass ComponentRollupProduct.product.
+query RollupPatchList($product: String, $orgId: ID) {
+  patchList(product: $product, scope: { level: ORGANIZATION, orgId: $orgId }, first: 20) {
+    totalCount
+    edges { node { domain { domain } component { product version category } } }
+  }
+}
+
+# A domain's mail transport status, its MX hosts and the DNS policies.
+query MailTransport($domain: DomainScalar!) {
+  findDomainByDomain(domain: $domain) {
+    domain
+    status { mailTransport }
+    mailTransport {
+      status
+      summary
+      mxHostCount
+      tls12HostCount
+      sharedHostCount
+      protectedBy
+      guidanceTags { tagId plainName requirementLevel }
+    }
+    dnsScan(first: 1) {
+      edges {
+        node {
+          mailTls {
+            host
+            startTlsOffered
+            protocols
+            tls12OrHigher
+            cipherClasses
+            curves { name parameterClass }
+            certificateValid
+            certificateProblems
+            shared
+            sharedDomainCount
+            provider
+            negativeTags { tagId plainName }
+            serviceAsset { key role }
+          }
+          mtaSts { mode maxAge mxPatterns fetchedAt coversAllMxHosts guidanceTags { tagId } }
+          tlsRpt { rua guidanceTags { tagId polarity requirementLevel } }
+          dane { matches dnssecSigned tlsa { host name usage selector matchingType matches } guidanceTags { tagId } }
+        }
+      }
+    }
+    assets(types: [SERVICE], first: 5) { edges { relation node { key } } }
+  }
+}
+
+# Domains whose mail is encrypted but not enforced (DomainFilterCategory MAIL_TRANSPORT).
+query MailTransportFilter($status: FilterValue) {
+  findMyDomains(filters: [{ filterCategory: MAIL_TRANSPORT, comparison: EQUAL, filterValue: $status }], first: 20) {
+    totalCount
+    edges { node { domain mailTransport { status summary } } }
+  }
+}
+
+# The email3 to email8 findings with their guidance (plain names, EN or FR).
+query EmailFindings {
+  findings(filters: { guidanceTags: ["email3", "email4", "email5", "email6", "email7", "email8"] }, first: 20) {
+    totalCount
+    edges { node { id title domain { domain } guidance { tagId plainName standardName requirement requirementLevel } } }
+  }
+}
+
+# Variables: { "orgId": "org-hc", "category": null, "product": "PHP", "domain": "news.hc-sc.gc.ca", "status": "ENCRYPTED" }

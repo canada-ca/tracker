@@ -48,6 +48,10 @@ flowchart TB
     PAS["Passive DNS, reverse WHOIS<br/>and passive service datasets<br/>sources open"]
     NVD["NVD, CISA KEV, EPSS"]
   end
+  subgraph Mail["Published mail servers 2.26"]
+    PMX["Department MX hosts, port 25"]
+    SMX["Shared mail gateways<br/>SSC-run, Microsoft 365<br/>checked once per host"]
+  end
   subgraph DeptSys["Department systems"]
     ITSM["ServiceNow or Jira"]
     SIEM["SIEM, STIX/TAXII and webhooks"]
@@ -56,8 +60,11 @@ flowchart TB
   REG["Central Domain Registry Service"]
   GH["GitHub ownership file"]
   COSMOS["Azure Cosmos DB<br/>DMARC aggregates"]
-  T -->|"daily scans"| PDNS
-  T -->|"HTTPS, TLS"| PWEB
+  T -->|"daily scans; MTA-STS, TLS-RPT and TLSA records 2.26"| PDNS
+  T -->|"HTTPS, TLS; MTA-STS policy fetch 2.26"| PWEB
+  T -->|"daily SMTP STARTTLS per unique MX host,<br/>stops after the TLS handshake 2.26"| PMX
+  T -->|"same check, published source IP,<br/>per-host rate limit 2.26"| SMX
+  T -.->|"mail TLS results, notice and routing open 2.26"| SSC
   CTL -->|"new names"| T
   PAS -->|"names, registrants, ports and banners"| T
   NVD -->|"nightly mirror"| T
@@ -74,7 +81,7 @@ flowchart TB
   PG[("PostgreSQL 1.12<br/>hosting open: managed in a Canadian region, or CloudNativePG")]
   T <-->|"all Tracker data"| PG
   classDef future stroke:#E65225,stroke-width:2px,stroke-dasharray:6 4
-  class TM,RA,DX,EX,TR,SSC,CTL,PAS,NVD,ITSM,SIEM,REG,PG future
+  class TM,RA,DX,EX,TR,SSC,CTL,PAS,NVD,ITSM,SIEM,REG,PG,PMX,SMX future
 """
 
 D["comp_today_runtime"] = r"""
@@ -159,7 +166,7 @@ flowchart TB
   CTM -->|"candidate with confidence and reasons"| DOM
   IPC -->|"candidate review, then orgClaimsAsset edge"| DA
   subgraph Detect["Detectors and feeds"]
-    TS["dns and web processors<br/>gc-compliance findings 1.1<br/>certificate-expiring 2.4"]
+    TS["dns and web processors<br/>gc-compliance findings 1.1<br/>certificate-expiring 2.4<br/>email3 to email8 from ITSP.40.062 classes 2.26"]
     TKO["subdomain-takeover"]
     LKS["lookalike-scanner 2.7"]
     CVM["cve-matcher 2.8<br/>CPE to CVE over services and components"]
@@ -169,6 +176,20 @@ flowchart TB
     ADV["advisory ingest 3.3"]
     LCF["leaked-credential feed 2.9<br/>CCCS first"]
   end
+  subgraph MailT["Mail transport encryption 2.26, ROADMAP M1"]
+    MXD["dns-scanner additions 2.26<br/>MX hosts, _mta-sts and _smtp._tls TXT,<br/>TLSA at _25._tcp of each MX host"]
+    MTF["MTA-STS policy fetch 2.26<br/>HTTPS to mta-sts of the domain"]
+    MTL["mail TLS check 2.26<br/>web-scanner sslyze with SMTP STARTTLS<br/>once a day per unique MX host<br/>published source IP, per-host rate limit"]
+  end
+  MXS["published MX hosts, port 25<br/>EHLO, STARTTLS, handshake, QUIT"]
+  SHG["shared gateways, SSC-run and Microsoft 365<br/>checked once, linked to every domain"]
+  MXD -->|"policy URL"| MTF
+  MXD -->|"unique MX hosts"| MTL
+  MTL -->|"SMTP, stops after the TLS handshake"| MXS
+  MTL -->|"SMTP, stops after the TLS handshake"| SHG
+  MTL -->|"protocols, ciphers, curves, certificate chain"| TS
+  MXD -->|"mtaSts, tlsRpt, dane on the DNS result"| TS
+  MTF -->|"policy mode, max_age, MX patterns"| TS
   PSD["passive service dataset 2.8<br/>commercial, source open"] -->|"service, linked from ip"| DA
   UCL[("untrustedCas<br/>super-admin list 2.25")]
   RMJ["cert re-match job 2.25<br/>on list change"]
@@ -179,7 +200,7 @@ flowchart TB
   RMJ -->|"scans.findings.untrusted-certificate, coverage"| FP
   RMJ -.->|"optional changes.cert_trust_change"| BUS
   WPF["web-processor fingerprints 1.9"] -->|"component, runs_component"| DA[("domainAssets<br/>domainsToAssets, assetLinks, orgClaimsAsset")]
-  TS -->|"ip, certificate (with untrustedCa match 2.25), cloud_endpoint"| DA
+  TS -->|"ip, certificate (with untrustedCa match 2.25), cloud_endpoint;<br/>service mx-host:25 with mx_for, from 1.1 (2.26)"| DA
   LKS -->|"lookalike_domain"| DA
   DA -->|"linked from"| DOM
   AT["auto-tagger 1.10<br/>tagRules"] -->|"system tag assignments"| DOM
@@ -217,10 +238,13 @@ flowchart TB
   TBQ[("TBS review queue 1.3, 4.3")]
   API -->|"false positives, acceptances, overrides, controls"| TBQ
   TBQ -->|"gc:review decisions"| FND
-  SUM["summaries 1.5, 1.8, 5.1"] -->|"reads"| FND
+  SUM["summaries 1.5, 1.8, 1.9, 5.1"] -->|"reads"| FND
   SUM -->|"reads webPhase, phase, reachability, tags"| DOM
   SUM -->|"writes"| SC[("orgScorecards<br/>chartSummaries")]
+  SUM -->|"reads runs_component for in-scope web domains"| DA
+  SUM -->|"daily, per org and GC-wide"| CRU[("componentRollups 1.9, name proposed<br/>per product with category,<br/>plus not identified")]
   API -->|"reads rollups only for exec"| SC
+  API -->|"componentRollup 1.9<br/>org:read, or gc:read or super admin for GC"| CRU
   API -->|"patchList, components 1.9"| DA
   RPT["report renderer 5.3"] -->|"reads"| SC
   ITC <-->|"tickets"| ITSM["Department ITSM"]
@@ -236,10 +260,11 @@ flowchart TB
     TBQ
     CHG
     SC
+    CRU
   end
   classDef future stroke:#E65225,stroke-width:2px,stroke-dasharray:6 4
   classDef optional stroke-dasharray:3 3,opacity:0.65
-  class DCJ,CTM,IPC,LKS,CVM,PSD,CLD,H1P,ADV,LCF,UCL,RMJ,EN,MIR,CAT,GCAT,BUS,WHD,ITC,STX,NTF,H1S,CHG,LCJ,SLA,EXP,TBQ,RPT,SC,FND,DA,WPF,AT,TMS,NXS,OUI future
+  class DCJ,CTM,IPC,LKS,CVM,PSD,CLD,H1P,ADV,LCF,UCL,RMJ,EN,MIR,CAT,GCAT,BUS,WHD,ITC,STX,NTF,H1S,CHG,LCJ,SLA,EXP,TBQ,RPT,SC,FND,DA,WPF,AT,TMS,NXS,OUI,MXD,MTF,MTL,MXS,SHG,CRU future
   class ING,AF optional
 """
 
@@ -704,7 +729,7 @@ classDiagram
     +String value
   }
   class ServiceAsset {
-    <<passive dataset, 2.8>>
+    <<passive dataset 2.8, mx-host:25 2.26>>
     +String ipPort
     +String banner
     +String product
@@ -747,6 +772,7 @@ classDiagram
     cname_to
     impersonated_by
     referenced_by
+    mx_for 2.26
   }
   organizations "1" --> "*" claims : org
   claims "*" --> "1" domains : domain
@@ -775,6 +801,84 @@ classDiagram
   domainAssets <|-- CloudEndpointAsset
   domainAssets <|-- LookalikeDomainAsset
   domainAssets <|-- RepositoryAsset
+"""
+
+D["dm_target_mail"] = r"""
+classDiagram
+  direction LR
+  class domains {
+    <<table>>
+  }
+  class dns {
+    <<table · DNS scan result>>
+    +Object mxRecords
+    +Boolean zoneDnssecEnabled
+    +MtaSts mtaSts
+    +TlsRpt tlsRpt
+    +Dane dane
+    +List~MailTlsResult~ mailTls until 1.1
+  }
+  class MtaSts {
+    <<embedded, 2.26>>
+    +String mode enforce|testing|none
+    +Int maxAge
+    +List mxPatterns
+    +Date fetchedAt
+  }
+  class TlsRpt {
+    <<embedded, 2.26, neutral tag only>>
+    +List rua
+  }
+  class Dane {
+    <<embedded, 2.26>>
+    +List tlsa
+    +Boolean matches
+  }
+  class domainsToAssets {
+    <<join table>>
+    +Relation relation mx_for
+    +String source
+    +Date firstSeen
+    +Date lastSeen
+  }
+  class MxHostAsset {
+    <<domainAssets type=service, from 1.1>>
+    +String key mx-host:25
+    +String host
+    +Int port 25
+    +MailTlsResult scanData
+  }
+  class MailTlsResult {
+    <<embedded, one per MX host per day>>
+    +String host
+    +Boolean starttlsOffered
+    +List protocols
+    +List cipherClasses ITSP.40.062
+    +List curves
+    +Object certificateChain
+    +Boolean certificateValid
+    +Date checkedAt
+  }
+  class MailTransportTag {
+    <<guidance tags, B7, recommended>>
+    email3 no STARTTLS
+    email4 TLS below 1.2 or ciphers outside ITSP.40.062
+    email5 certificate expired, untrusted or wrong host
+    email6 no MTA-STS or DANE
+    email7 MTA-STS testing, unreachable or MX not listed
+    email8 DANE does not match the certificate
+  }
+  domains "1" --> "*" dns : latest DNS scans
+  dns *-- MtaSts
+  dns *-- TlsRpt
+  dns *-- Dane
+  dns *-- MailTlsResult : mailTls, until 1.1
+  domains "1" --> "*" domainsToAssets : domain
+  domainsToAssets "*" --> "1" MxHostAsset : shared host stored once
+  MxHostAsset *-- MailTlsResult : scan data, from 1.1
+  MailTlsResult ..> MailTransportTag : email3 to email5
+  MtaSts ..> MailTransportTag : email6, email7
+  Dane ..> MailTransportTag : email6, email8, valid only if DNSSEC-signed
 """
 
 D["dm_target_findings"] = r"""
@@ -1237,11 +1341,37 @@ classDiagram
     +Object peerBenchmark 5.2
     +Boolean agentOfParliament labelled
   }
+  class componentRollups {
+    <<table, 1.9, name proposed>>
+    +Date date
+    +String scope org|gc
+    +String organization null for gc
+    +Int inScopeWebDomains denominator
+    +Int notIdentified
+    +List~ProductShare~ products
+  }
+  class ProductShare {
+    <<embedded>>
+    +String product
+    +ComponentCategory category
+    +Int domainCount
+    +Float share of in-scope web domains
+    +Int versionsSeen
+  }
+  class ComponentCategory {
+    <<enumeration>>
+    platform
+    web_server
+    content_management
+  }
   organizations "1" --> "*" apiTokens
   organizations "1" --> "*" webhooks
   organizations "1" --> "*" integrations
   integrations ..> IntegrationType
   organizations "1" --> "*" orgScorecards : daily, confirmed and in-scope domains only
+  organizations "1" --> "*" componentRollups : daily, plus one GC-wide row per day
+  componentRollups *-- ProductShare
+  ProductShare ..> ComponentCategory
 """
 
 D["migration"] = r"""
@@ -1781,6 +1911,76 @@ sequenceDiagram
   FE-->>OP: the domains and findings behind it, with assign and rescan
 """
 
+D["seq_mail_tls"] = r"""
+sequenceDiagram
+  autonumber
+  participant DS as dns-scanner
+  participant MS as mta-sts host of the domain, HTTPS
+  participant N as NATS SCANS
+  participant MT as mail TLS check, web-scanner sslyze
+  participant MX as Published MX host, port 25
+  participant PR as processor
+  participant DB as PostgreSQL
+  participant FP as findings-processor
+  DS->>DS: MX records, _mta-sts and _smtp._tls TXT, TLSA at _25._tcp of each MX host
+  DS->>MS: fetch the MTA-STS policy file
+  DS->>N: DNS result with MX hosts, mtaSts, tlsRpt and dane
+  Note over DS,MT: Once a day per unique MX host. A shared gateway (SSC-run, Microsoft 365) is checked once and linked to every domain that uses it.
+  N->>MT: one request per unique MX host, subject name proposed
+  MT->>MX: connect from the published source IP, within the per-host rate limit
+  MX-->>MT: 220 greeting
+  MT->>MX: EHLO with an identifying name
+  MT->>MX: STARTTLS
+  MT->>MX: TLS handshake
+  MT->>MX: QUIT, never MAIL FROM or a message
+  MT->>N: mail TLS result, STARTTLS offered, protocols, ciphers, curves, certificate chain
+  N->>PR: pull
+  PR->>PR: apply the ITSP.40.062 classes from tls-guidance.json, as for web TLS
+  PR->>PR: check MTA-STS mode and MX list against the MX records, DANE valid only if the zone is DNSSEC-signed (dns10)
+  alt until 1.1
+    PR->>DB: mailTls per MX host on the DNS result, email3 to email8 in negativeTags
+  else from 1.1
+    PR->>DB: upsert domainAssets type=service mx-host:25, mx_for edge to each domain
+    PR->>N: scans.findings with email3 to email8 for each mail domain, plus coverage
+    N->>FP: pull
+    FP->>DB: upsert gc-compliance findings, requirement level recommended
+  end
+  Note over PR,DB: TLS-RPT gets a neutral tag and raises no finding
+"""
+
+D["seq_component_rollup"] = r"""
+sequenceDiagram
+  autonumber
+  participant SU as services/summaries, daily
+  participant DB as PostgreSQL
+  actor OP as Operator, org:read
+  actor EX as TBS exec or super admin
+  participant FE as Components screen
+  participant API as API
+  SU->>DB: read runs_component rows for in-scope web domains
+  SU->>SU: count domains per product, each with a category, platform, web server or content management
+  SU->>SU: share is domains running the product over in-scope web domains, so shares can add up to more than 100%
+  SU->>SU: count domains with no identified component
+  SU->>DB: write componentRollups per org and GC-wide for the day
+  OP->>FE: open Components
+  FE->>API: componentRollup with scope org, orgId, category, top
+  API->>API: require org:read for that org
+  API->>DB: read the precomputed rollup
+  API-->>FE: per product the domain count, share and versions seen, plus not identified
+  FE-->>OP: horizontal bars, one-line reading, category filter, table alternative
+  OP->>FE: select a bar, for example PHP
+  FE->>API: patchList for that product, scope org
+  API->>DB: join runs_component rows back to domains, scoped by permission
+  API-->>FE: matching domains with version, owner, criticality, reachability, last seen
+  FE-->>OP: the product's patch list, with its versions
+  opt GC scope
+    EX->>FE: GC-wide rollup, in the exec view (1.6) or on Components for super admins until then
+    FE->>API: componentRollup with scope gc
+    API->>API: require gc:read or super admin
+    API-->>FE: GC-wide shares, with a drill-down from each product to the departments running it
+  end
+"""
+
 D["st_finding"] = r"""
 stateDiagram-v2
   direction TB
@@ -1924,6 +2124,7 @@ flowchart TB
     W210["2.10 Cloud, mgmt"]
     W211["2.11 Partner aggregated pipelines, needs design"]
     W225["2.25 Untrusted-CA certificates"]
+    W226["2.26 Mail transport encryption<br/>ROADMAP M1"]
   end
   subgraph P3["Phase 3"]
     W31["3.1 Enrichment"]
@@ -1995,6 +2196,8 @@ flowchart TB
   W11 --> W111
   W12 --> W111
   W111 --> W42
+  W19 --> W16
+  W11 -.-> W226
   classDef key stroke:#E65225,stroke-width:3px
   class W11 key
 """
@@ -2008,12 +2211,12 @@ CATALOGUE = [
     ("affiliations", "edge", "changed", "1.3, 1.11, 2.9, 4.3, 5.2", "API", "API, detect-decay, org-footprint, lifecycle job", "Adds teamIds (1.11): a user can be in several teams in the same org, and teams never span orgs. Adds riskAuthority with who granted it (an org owner or admin, never to themselves) and execAccess for department exec mode (5.2). Where org:sensitive is stored is not set. gc_viewer must not look like org membership; gc:review is granted by super admins."),
     ("domains", "doc", "changed", "1.1, 1.2, 1.8, 1.10, 0.11, 2.20, 2.22", "API, dns/web processors, lifecycle job, discovery, auto-tagger", "all", "Stays the anchor; no migration. Adds reachability {value, system {value, reason, setAt}, override {value, reason, setBy, setAt, tbsReview}}: the system value and the override are kept apart, and value is the override only once TBS approves it. Adds webPhase, businessService, dataClassification, compensatingControl (with tbsReview), edgeProvider, lastActiveAt and system tag assignments. ignoredCves and cveDetected are archived and removed (0.11)."),
     ("claims", "edge", "changed", "1.2, 1.10, 1.11, 2.1, 2.2", "API, discovery, dns-processor, domain-cleanup", "API, summaries, detect-decay, lifecycle job", "assetState splits into confirmation, scope and ownerType; adds criticality, owner {user, team, contact} (the owning team, 1.11), vendor, discovery, registry. Derived assets inherit the owner. Operator tag assignments record source and setBy."),
-    ("dns", "doc", "changed", "0.4, 2.6", "dns-processor", "API, summaries, detect-decay", "Adds registration (copied to the domain so it can be filtered) and DNS extras."),
+    ("dns", "doc", "changed", "0.4, 2.6, 2.26", "dns-processor", "API, summaries, detect-decay", "Adds registration (copied to the domain so it can be filtered) and the 2.6 DNS extras (CAA, BIMI, DNSSEC signing). 2.26 adds mtaSts {mode, maxAge, mxPatterns, fetchedAt}, tlsRpt {rua} and dane {tlsa[], matches}, and until 1.1 a mailTls result per MX host with its tags in negativeTags."),
     ("web", "doc", "kept", "2.5", "dns-processor", "API, summaries", "History tab reads stored scans."),
     ("webScan", "doc", "kept", "2.5", "dns-processor, web-processor", "API, summaries, detect-decay", ""),
     ("domainsDNS · domainsWeb · webToWebScans", "edge", "kept", "", "dns-processor", "API, summaries", ""),
     ("selectors · domainsToSelectors", "doc · edge", "kept", "", "update-selectors", "dns-scanner, API", ""),
-    ("guidanceTags (guidance catalogue)", "doc", "changed", "0.12, 1.1, 2.6, 4.6", "guidance job, from services/guidance/guidance.json (services/guidance/guidance.py)", "API (Finding.guidance at read time), processors, summaries", "Reference data. Each tag adds requirement, requirementLevel (required, recommended, informational), countsFrom, defaultSeverity, control, roadmapStep, replacedBy and EN/FR name, guidance, next steps and links. Adds threat guidance entries keyed by type (threat-cve, threat-advisory, threat-certificate-expiring, threat-cloud-storage-endpoint, threat-leaked-credential, threat-exposed-secret, threat-untrusted-certificate, threat-hackerone, threat-partner) with no requirement or level. Findings reference an entry by guidanceTag and never copy its text. The guidance/tags_*.json copies are out of date and unused."),
+    ("guidanceTags (guidance catalogue)", "doc", "changed", "0.12, 1.1, 2.6, 2.26, 4.6", "guidance job, from services/guidance/guidance.json (services/guidance/guidance.py)", "API (Finding.guidance at read time), processors, summaries", "Reference data. Each tag adds requirement, requirementLevel (required, recommended, informational), countsFrom, defaultSeverity, control, roadmapStep, replacedBy and EN/FR name, guidance, next steps and links. Adds threat guidance entries keyed by type (threat-cve, threat-advisory, threat-certificate-expiring, threat-cloud-storage-endpoint, threat-leaked-credential, threat-exposed-secret, threat-untrusted-certificate, threat-hackerone, threat-partner) with no requirement or level. Adds email3 to email8 for mail transport encryption (2.26), recommended unless TBS makes them required, and a neutral TLS-RPT tag. Findings reference an entry by guidanceTag and never copy its text. The guidance/tags_*.json copies are out of date and unused."),
     ("scanSummaryCriteria · chartSummaryCriteria", "doc", "kept", "", "guidance job", "summaries", ""),
     ("chartSummaries", "doc", "changed", "1.5, 1.8, 5.1", "summaries", "API", "Backs gcSummary. Adds web and DMARC phase mix; CHARTS keys stay as the per-control breakdown."),
     ("organizationSummaries", "doc", "changed", "1.5, 1.8", "summaries", "API, progress-report", "Adds full web and email compliance, phase mix, category and reachability splits. Tier grouping retired. May be replaced by orgScorecards."),
@@ -2026,8 +2229,8 @@ CATALOGUE = [
     ("dkim/dmarc/spf/https/ssl/aggregate GuidanceTags", "doc", "kept", "", "none found", "API loaders", "Six legacy collections; only dkimGuidanceTags is clearly read. Cleanup is not in the plan."),
     ("domainSearch · organizationSearch · userSearch · auditLogSearch", "search view", "retired", "1.12", "database (search views)", "API search", "Replaced by PostgreSQL full-text search and pg_trgm indexes."),
     # new
-    ("domainAssets", "doc", "new", "1.1, 1.9, 2.3, 2.4, 2.7, 2.8, 2.10, 2.12, 2.25", "dns/web processors, passive service ingest, detectors", "API, summaries, enrichment, 5.5 graph job", "One table with a type: ip, certificate, service, component, cloud_endpoint, lookalike_domain, repository. Services come from passive datasets (2.8). Certificates gain an untrustedCa match (2.25). Natural keys, so shared assets are stored once. No claims; org, scope and reachability come from linked domains, taking the highest criticality and the most-public reachability. 7-year retention for asset history."),
-    ("domainsToAssets", "edge", "new", "1.1, 1.9", "dns/web processors, detectors", "API, summaries, 5.5 graph job", "relation (resolves_to, presents_certificate, runs_component, cname_to, impersonated_by, referenced_by), source, firstSeen, lastSeen."),
+    ("domainAssets", "doc", "new", "1.1, 1.9, 2.3, 2.4, 2.7, 2.8, 2.10, 2.12, 2.25, 2.26", "dns/web processors, passive service ingest, detectors", "API, summaries, enrichment, 5.5 graph job", "One table with a type: ip, certificate, service, component, cloud_endpoint, lookalike_domain, repository. Services come from passive datasets (2.8), and from 1.1 each MX host is a service keyed mx-host:25 with its mail TLS result as scan data (2.26). Certificates gain an untrustedCa match (2.25). Natural keys, so shared assets are stored once. No claims; org, scope and reachability come from linked domains, taking the highest criticality and the most-public reachability. 7-year retention for asset history."),
+    ("domainsToAssets", "edge", "new", "1.1, 1.9, 2.26", "dns/web processors, detectors", "API, summaries, 5.5 graph job", "relation (resolves_to, presents_certificate, runs_component, cname_to, impersonated_by, referenced_by, and mx_for from 2.26), source, firstSeen, lastSeen. A shared MX host, such as an SSC-run or Microsoft 365 gateway, is one asset with an mx_for row for every domain that uses it."),
     ("assetLinks", "edge", "new", "1.1, 2.8", "passive service ingest, dns-processor", "API, 5.5 graph job", "Derived asset to derived asset, for example ip to service."),
     ("orgClaimsAsset", "edge", "new", "2.3, 1.11", "API (reviewCandidates), IP range attribution", "API, summaries", "An org's claim on a domainless IP in a GC-attributed range. Created as a candidate and reviewed like a candidate domain; once approved it gives the IP an org, scope, owner and criticality."),
     ("findings", "doc", "new", "1.1, 1.11, 2.16, 3.2, 4.2, 4.3", "findings-processor, finding-enrichment, lifecycle job, API", "API, summaries, SLA and expiry jobs, grouped next steps", "Follows B1, the schema of record. One finding per domain or asset with a per-org overlay orgs[] (criticality, assignee {user, team}, dueDate, dueDateOverride, slaClass, acceptance, riskScore). References its guidance entry by guidanceTag; holds evidence.observed, statusHistory, resolution, consecutiveMisses, backfilled and purgeOverdueAt. category is gc-compliance or threat-exposure; rollups always count them separately. Restricted types keep minimal evidence. A new finding takes its domain's owning team as assignee (1.11). Open gc-compliance findings grouped by guidanceTag give the grouped next steps (1.8). 7-year retention."),
@@ -2036,6 +2239,7 @@ CATALOGUE = [
     ("scanRuns", "doc", "new", "0.9, 2.1", "every scanner, domain-discovery", "API (admin), summaries", "Per-run metrics, failures, queue depth; per-org weekly discovery runs."),
     ("tagRules", "doc", "new", "1.10", "API (super admin)", "auto-tagger", "Versioned rules that map domain facts, scan results and components to system tags."),
     ("orgScorecards", "doc", "new", "1.5, 1.11, 5.1, 5.2", "summaries", "API, report renderer", "Or an organizationSummaries extension. Counts only confirmed, in-scope domains and their derived assets; accepted findings in their own column; MTTR is the median; SLA % is the share closed by the due date; exposure score formula open. Per-team counts for the org's own views (1.11). 7-year retention."),
+    ("componentRollups", "doc", "new", "1.9", "summaries (daily)", "API (componentRollup)", "Per org and GC-wide, per day: for each product its category (platform, web server or content management), domain count, share of in-scope web domains and versions seen, plus a not identified count. Shares can add up to more than 100% because a site can run several products. Table name proposed."),
     ("featureFlags", "doc", "new", "1.7", "API (super admin)", "API", "Replaces ABTestWrapper."),
     ("banners", "doc", "new", "1.7, 3.3", "API (super admin), advisory ingest", "API", "Bilingual, dated, audience-scoped."),
     ("changeEvents", "doc", "new", "2.5", "processors, detect-decay", "API, Notify digest", "13-month retention, the exception to the 7-year rule."),
@@ -2078,6 +2282,7 @@ SUBJECTS_TARGET = [
     ("changes.new_asset / ip_change / port_change / cert_rotated / component_change / phase_change / regression", "processors, detect-decay; port_change from passive service data", "changeEvents writer, Notify digest, webhooks, STIX/TAXII and SIEM export", "2.5, 4.4"),
     ("changes.cert_trust_change (optional)", "cert re-match job", "changeEvents writer, Notify digest", "2.25, 2.5"),
     ("scans.requests_priority with scanType", "API requestScan, recordValidation(fixed)", "dns-scanner priority lane", "0.5, 4.1"),
+    ("mail TLS request and result (names proposed)", "one request per unique MX host per day, from the MX hosts dns-scanner found; the result from the mail TLS check (web-scanner sslyze, SMTP STARTTLS)", "mail TLS check, then the processor that raises email3 to email8", "2.26"),
 ]
 
 PERMS = [
@@ -2099,6 +2304,8 @@ PERMS = [
     ("Approve or reject TBS review items: gc-compliance false positives and acceptances, reachability overrides, compensating controls", "no", "no", "no", "no", "yes, audit-logged", "reads the queue; deciding to confirm", "1.3, 4.3"),
     ("Review discovery and domainless IP candidates, run discovery now (once a week)", "no", "yes", "if admin", "no", "no", "yes", "2.1, 2.3"),
     ("Search components, export a patch list", "own org", "own org", "own org", "yes, GC-wide, audit-logged", "yes, GC-wide, audit-logged", "yes", "1.9"),
+    ("View the component rollup chart for an org, and open a product's patch list from a bar (org:read)", "yes", "yes", "yes", "yes, any verified org (gc:read)", "yes, any verified org (gc:read)", "yes", "1.9"),
+    ("View the GC-wide component rollup, with a drill-down by department (gc:read or super admin)", "no", "no", "no", "yes", "yes", "yes, on Components until the exec view ships", "1.9, 1.6"),
     ("Add operator tags; create tags in non-system categories", "add only", "yes", "if admin", "no", "no", "yes", "1.10"),
     ("Manage SLA policy, integrations (ITSM, STIX/TAXII, SIEM), tokens, webhooks", "no", "yes", "if admin", "no", "no", "yes", "4.2, 4.4"),
     ("Exec view and GC briefing packs", "no", "no", "no", "yes", "yes", "yes", "1.6, 5.3"),
@@ -2148,7 +2355,9 @@ RISKS = [
     ("EASM removal", "EASM is removed outright, with no side-by-side run. Until weekly discovery (2.1) and the CT monitor (2.2) ship, discovery runs only per domain on request.", "0.11, 2.1, 2.2"),
     ("Privacy gates", "Leaked credentials (2.9), HackerOne researcher data (4.5) and employee-created repositories (2.12) need privacy sign-off before data is stored.", "PIA and legal opinion"),
     ("Partner aggregated pipelines", "CCCS and SSC data is Protected B in detail. An aggregated pipeline is a realistic option, with precedent: Tracker hosted aggregated EASM CVE data, and CCCS already sends aggregated DMARC data. It needs design work on the aggregation level, classification, delivery, matching, overlap, lifecycle, access and the agreement. No other work item depends on it.", "2.11 gate"),
-    ("Passive data sources", "Port and service data (2.8), passive DNS and reverse WHOIS (2.2), and end-of-life data (3.1) need a chosen source. Tracker runs no active checks of its own.", "2.2, 2.8, 3.1 open items"),
+    ("Passive data sources", "Port and service data (2.8), passive DNS and reverse WHOIS (2.2), and end-of-life data (3.1) need a chosen source. Tracker runs no active checks of its own: its only connections are HTTPS requests to public web endpoints and, from 2.26, SMTP connections to published mail servers that stop after the TLS handshake.", "2.2, 2.8, 3.1 open items"),
+    ("Mail transport encryption level", "email3 to email8 are recommended, because the Email common configuration page has no transport-encryption clause. If TBS makes STARTTLS with TLS 1.2 or higher (and MTA-STS or DANE) required for GC email, they become required, and the email roadmap may gain a step.", "TBS decision, 2.26 open item"),
+    ("Shared mail gateways and SSC notice", "Many GC mail servers are SSC-run or Microsoft 365 gateways shared by many domains. Who a finding on a shared gateway is routed to is not agreed, and SSC may want advance notice of the SMTP checks and their source IP.", "2.26 open item, before M1 go-live, with SSC"),
     ("Untrusted-CA list rules", "Who maintains the list and its source, exact O= match against contains, issuer against subject, default severity and confidence (high; confirmed on issuer, probable on subject), whether sub-CA-only evidence counts, and whether departments are notified when a new entry matches their active certificate. The matching runs on chain data, not the client trust store.", "2.25 open item"),
     ("Unknown writer", "scanSummaries is in the schema and read by summaries, but no writer was found.", "Confirm before 1.5"),
 ]
@@ -2211,6 +2420,8 @@ SEQS = [
     ("seq_tbs_review", "9.15 TBS review of department changes", "1.3, 4.3, 1.2", "A false positive or acceptance on a gc-compliance finding, a reachability override or a compensating control waits for a gc:review holder. Until it is approved it shows as pending TBS review and the finding still counts."),
     ("seq_team", "9.16 New finding goes to the domain's owning team", "1.11, 1.1, 4.2", "The lifecycle job sets the default assignee from the claim's owner, so a new finding lands with the team that owns its domain. Members are notified, or the team's contact email if one is set. An org with no teams works exactly as before."),
     ("seq_next_steps", "9.17 Grouped next steps on Overview and asset Overview", "1.8, 1.11, B3", "One fix across many domains is one action with a count, the domains and an owner. Actions are ordered by how far each moves the department toward full compliance, then by risk. Labels are plain language first; tag IDs appear only in the technical layer or with technical labels on. The plan does not say where the grouping is computed; it is drawn in the API at read time."),
+    ("seq_mail_tls", "9.18 Mail transport encryption check", "2.26, ROADMAP M1", "Each unique MX host is checked once a day with a standard SMTP connection that stops after the TLS handshake: EHLO, STARTTLS, the handshake, then QUIT. It reuses the web-scanner TLS scanner (sslyze supports SMTP STARTTLS), from a published source IP within a per-host rate limit. The processor applies the same ITSP.40.062 classes as web TLS and raises email3 to email8 for each mail domain. Until 1.1 the result sits on the DNS result; from 1.1 each MX host is a service asset linked by mx_for. Which processor scores the result and the subject names are not set in the plan."),
+    ("seq_component_rollup", "9.19 Web component rollup and patch list", "1.9, 1.6", "services/summaries precomputes the rollup once a day, per org and GC-wide, so the chart never aggregates in the browser. Shares use in-scope web domains as the denominator and can add up to more than 100%. Each bar opens that product's patch list. The org scope needs org:read; the GC scope needs gc:read or super admin."),
 ]
 seq_html = "\n".join(
     f'<section class="sub" id="{k}"><h3>{esc(t)} <span class="when">{esc(w)}</span></h3>{fig(k, c, t)}</section>' for k, t, w, c in SEQS)
@@ -2326,7 +2537,7 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
   <div class="eyebrow">Tracker · CTEM roadmap · UML</div>
   <h1>Tracker CTEM system model</h1>
   <p class="lede">How data moves through Tracker today, and what the CTEM roadmap adds: components, NATS subjects, database tables, interactions, lifecycles, deployment and permissions. Each new element is tagged with the work item from the plan that delivers it.</p>
-  <div class="meta"><span><b>Version</b> v2, 2 December 2026 (updated 15 December 2026: passive checks only, with 2.13, 2.14 and 2.19 removed; the B1 finding model with a guidance catalogue, per-org overlay and new lifecycle; TBS review and new roles; rollup and retention rules. Updated 16 December 2026: PostgreSQL as the target database (1.12); teams (1.11); staging as the dev deployment (0.16); partner aggregated pipelines (2.11); grouped next steps (1.8); density and technical-label preferences (B3))</span><span><b>Sources</b> CTEM_PLAN_v2.md (updated 16 December 2026), tracker-ctem-schema.graphql and the tracker repository (code read on 1 December 2026)</span><span><b>Notation</b> UML class, sequence and state diagrams, plus flowcharts for components</span></div>
+  <div class="meta"><span><b>Version</b> v2, 2 December 2026 (updated 15 December 2026: passive checks only, with 2.13, 2.14 and 2.19 removed; the B1 finding model with a guidance catalogue, per-org overlay and new lifecycle; TBS review and new roles; rollup and retention rules. Updated 16 December 2026: PostgreSQL as the target database (1.12); teams (1.11); staging as the dev deployment (0.16); partner aggregated pipelines (2.11); grouped next steps (1.8); density and technical-label preferences (B3). Updated 17 December 2026: mail transport encryption checks on published MX hosts, with SMTP connections that stop after the TLS handshake (2.26, ROADMAP M1); the web component rollup chart leading the Components screen (1.9))</span><span><b>Sources</b> CTEM_PLAN_v2.md (updated 17 December 2026), tracker-ctem-schema.graphql and the tracker repository (code read on 1 December 2026)</span><span><b>Notation</b> UML class, sequence and state diagrams, plus flowcharts for components</span></div>
   <div class="legend">
     <span><i class="lg-box" aria-hidden="true"></i>Added by the roadmap</span>
     <span><i class="lg-box susp" aria-hidden="true"></i>Suspended in production today</span>
@@ -2351,11 +2562,12 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
     <div><b>8 + 12</b><span>long-running consumers and scheduled jobs today (2 jobs suspended)</span></div>
   </div>
   <ol class="findings-list">
+    <li><strong>Updated 17 December 2026.</strong> Tracker checks how mail servers protect email in transit (2.26, ROADMAP M1): once a day per unique MX host, a STARTTLS connection that stops after the TLS handshake, scored with the ITSP.40.062 classes, plus MTA-STS, TLS-RPT and DANE records, raising the recommended tags <code>email3</code> to <code>email8</code>. The Components screen leads with a daily rollup of the share of web domains running each product, per org and GC-wide, and each bar opens that product's patch list (1.9).</li>
     <li><strong>Updated 16 December 2026.</strong> PostgreSQL is the target database (1.12), and the target sections now speak of tables and join tables. Teams arrive as an option for larger orgs (1.11). Staging becomes the dev deployment that every change passes through (0.16). Partner data is now an aggregated pipeline that needs design work (2.11). Next steps are grouped by fix (1.8), and users gain density and technical-label preferences (B3).</li>
     <li><strong>PostgreSQL, built once (1.12).</strong> 1.1 builds its new tables in PostgreSQL from the start. Each existing collection becomes a table and each edge collection a join table, moved by its own ETL with parity checks, then one service at a time behind a flag, in staging first (8.2). Hosting is open: managed in a Canadian region, or CloudNativePG on Tracker's clusters, chosen before 1.1 starts.</li>
     <li><strong>One keystone, centred on domains.</strong> <code>domains</code> stays the anchor. Derived assets live in <code>domainAssets</code>, linked through the <code>domainsToAssets</code> join table, and inherit org, scope and reachability from their domains. A domainless IP in a GC-attributed range joins through candidate review and an <code>orgClaimsAsset</code> edge (2.3). <code>findings</code> (1.1) carries a category: <code>gc-compliance</code> or <code>threat-exposure</code>. Today findings never resolve.</li>
     <li><strong>Guidance is reference data.</strong> A finding references a guidance tag or threat guidance entry by <code>guidanceTag</code> and holds only the instance: evidence, lifecycle and a per-org overlay <code>orgs[]</code>. The API resolves <code>Finding.guidance</code> from <code>services/guidance/guidance.json</code> when the finding is read.</li>
-    <li><strong>Passive only.</strong> Tracker runs no active checks. Port scanning (2.13), sensitive-artifact probing (2.14) and zone-transfer checks (2.19) are removed; their IDs stay as gaps. Service data comes from passive datasets (2.8).</li>
+    <li><strong>Passive only.</strong> Tracker runs no active checks. Its only connections are HTTPS requests to public web endpoints and, from 2.26, SMTP connections to published mail servers that stop after the TLS handshake, as any sending mail server does. Port scanning (2.13), sensitive-artifact probing (2.14) and zone-transfer checks (2.19) are removed; their IDs stay as gaps. Service data comes from passive datasets (2.8).</li>
     <li><strong>Full compliance, not tiers.</strong> Headline measures are the % of domains fully web-compliant and fully email-compliant, with a web roadmap (<code>domains.webPhase</code>) beside the DMARC phases (1.8).</li>
     <li><strong>One bus in, one bus out.</strong> Every detector publishes onto <code>scans.findings.*</code>. EASM is retired (0.11); CCCS and SSC can join through an aggregated pipeline once its design is agreed (2.11). Every lifecycle change publishes onto <code>findings.events.*</code>, which Notify, webhooks, ITSM and HackerOne subscribe to.</li>
     <li><strong>Exec screens read rollups only.</strong> <code>services/summaries</code> precomputes per-org, per-day scorecards; the API serves them to <code>gc_viewer</code> read-only. Rollups count only confirmed, in-scope domains, count accepted findings separately, and report MTTR as the median.</li>
@@ -2369,7 +2581,7 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
 <section id="context">
   <h2>1 · System context</h2>
   <p>Who uses Tracker and which outside systems it exchanges data with. Dashed orange marks people and systems that join through the roadmap.</p>
-  {fig("context", "Tracker sits between GC departments, TBS executives, partners and public data. HackerOne and department ITSM exchange data in both directions; every other partner either sends data or receives it. Tracker keeps its data in PostgreSQL (1.12); where it is hosted is still open. Team members are org users working in one or more teams (1.11).")}
+  {fig("context", "Tracker sits between GC departments, TBS executives, partners and public data. HackerOne and department ITSM exchange data in both directions; every other partner either sends data or receives it. Tracker keeps its data in PostgreSQL (1.12); where it is hosted is still open. Team members are org users working in one or more teams (1.11). From 2.26 Tracker also opens an SMTP connection to each published MX host, including shared SSC-run and Microsoft 365 gateways, and stops after the TLS handshake.")}
 </section>
 
 <section id="components">
@@ -2384,7 +2596,7 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
   <h2>3 · Target components</h2>
   <p>What the roadmap adds around the existing pipeline. The scanners and processors in section 2 stay; they gain new publishers alongside them and new subscribers downstream.</p>
   <h3>3.1 Services and data flow</h3>
-  {fig("comp_target", "Weekly per-org discovery and the CT monitor (with passive DNS and reverse WHOIS) feed candidates onto domains; domainless IPs come in through candidate review. Derived assets hang off domains, and services come from a passive dataset. All detectors converge on findings-processor with the guidanceTag and evidence.observed, enrichment sits between it and storage, and a single event stream feeds every outbound integration. The API reads guidance text from the catalogue at read time. Exec reads come only from orgScorecards and chartSummaries. The stores sit in PostgreSQL (1.12). The lifecycle job gives new findings their domain's owning team (1.11), and the API groups open gc-compliance findings into next steps for Overview and asset Overview (1.8). The partner pipeline and the interim additionalFindings store are drawn faint.")}
+  {fig("comp_target", "Weekly per-org discovery and the CT monitor (with passive DNS and reverse WHOIS) feed candidates onto domains; domainless IPs come in through candidate review. Derived assets hang off domains, and services come from a passive dataset. All detectors converge on findings-processor with the guidanceTag and evidence.observed, enrichment sits between it and storage, and a single event stream feeds every outbound integration. The API reads guidance text from the catalogue at read time. Exec reads come only from orgScorecards and chartSummaries. The stores sit in PostgreSQL (1.12). The lifecycle job gives new findings their domain's owning team (1.11), and the API groups open gc-compliance findings into next steps for Overview and asset Overview (1.8). The mail TLS check (2.26) reuses the web-scanner TLS scanner once a day per unique MX host and stops after the TLS handshake; dns-scanner adds the MTA-STS, TLS-RPT and TLSA records and fetches the MTA-STS policy over HTTPS. summaries writes the daily component rollup that the Components chart reads (1.9). The partner pipeline and the interim additionalFindings store are drawn faint.")}
   <h3>3.2 Data store and data access <span class="when">1.12</span></h3>
   <p>Every component reaches PostgreSQL through a SQL driver. The plan names <code>psycopg</code> and <code>pgx</code>; the API's query library and the migration tool are still to be chosen, so every library choice here is proposed.</p>
   {fig("comp_data", "The API, the Python services and scanners, the Go findings-processor and database-migration all read and write the same tables. Scan payloads and evidence go in JSONB, high-volume history in partitioned tables, graph walks in recursive queries, and search in full-text and pg_trgm indexes. Row-level security keyed on org backs up the API's permission checks. The hosting is a gate before 1.1.")}
@@ -2417,14 +2629,16 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
 <section id="model-target">
   <h2>6 · Target data model</h2>
   <p>The target model is built in PostgreSQL (1.12). A class marked <code>table</code> is a table, and a <code>join table</code> is what the plan calls an edge collection; links are labelled with the column they join on. Names stay as written in the plan until <code>DATA_MODEL.md</code> sets the table names and column layout.</p>
-  <h3>6.1 Domains and derived assets, the keystone (1.1, 1.2, 1.9, 2.3, 2.25)</h3>
+  <h3>6.1 Domains and derived assets, the keystone (1.1, 1.2, 1.9, 2.3, 2.25, 2.26)</h3>
   {fig("dm_target_core", "domains stays the anchor and keeps its keys and join tables. untrustedCas (2.25) is the super-admin list that certificate matches point to by caId. domainAssets is one table with a type column (recommended; one table per type is the alternative, decided in 1.1); the subclasses show the fields each type adds. Derived assets have no claims; the one exception is a domainless IP approved through candidate review, which gets an orgClaimsAsset join table row (2.3). Claims carry the department's view of each domain: confirmation, scope, owner type, criticality and owner, where the owner is a user, a team or a contact (1.11). Reachability lives on the domain because it describes the name, and keeps the system value and the override apart.")}
   <h3>6.2 Findings and the guidance catalogue (B1, B7, 1.1, 1.3, 4.2, 4.3)</h3>
   {fig("dm_target_findings", "B1 is the schema of record. A finding is one occurrence on one domain or derived asset. It references a GuidanceTag by guidanceTag: a requirement tag for gc-compliance findings, or a threat guidance entry (threat-cve and so on, with no requirement or level) for threat-exposure findings. Findings never copy tag text. orgs[] holds one overlay per claiming org, so each org counts the finding once with its own criticality, SLA, assignee and acceptance. The assignee is a user, a team or a user within a team (1.11). fixed is a validation result, not a status. Restricted types keep minimal evidence. Retention is 7 years.")}
   <h3>6.3 Workflow, governance, teams and context</h3>
   {fig("dm_target_workflow", "Teams (1.11) belong to one org; a user's teams are listed on their affiliation, so a user can be in several teams and never in a team from another org. User preferences hold colour mode, view mode, density and showTechnical (0.8, B3). Triage (comments, SLA policy), risk authority and exec mode on the affiliation, gc:review on the user, the shared tag catalogue with categories and rules (1.10), advisories, the CVE catalogue that enrichment reads, change events and saved views. There is no sector taxonomy and no grouping of departments by tag. advisoryFindings is a proposed name.")}
   <h3>6.4 Integrations, platform and rollups</h3>
-  {fig("dm_target_platform", "Per-org integration settings (tokens, webhooks, ServiceNow, Jira, STIX/TAXII and SIEM connectors) and platform records (scan runs, partner agreements with the aggregation level they allow, flags, banners). orgScorecards is the daily exec rollup: full web and email compliance, phase mix, counts by finding type, and every measure split by finding category and reachability. It counts only confirmed, in-scope domains, keeps accepted findings in their own column, and reports MTTR as the median.")}
+  {fig("dm_target_platform", "Per-org integration settings (tokens, webhooks, ServiceNow, Jira, STIX/TAXII and SIEM connectors) and platform records (scan runs, partner agreements with the aggregation level they allow, flags, banners). orgScorecards is the daily exec rollup: full web and email compliance, phase mix, counts by finding type, and every measure split by finding category and reachability. It counts only confirmed, in-scope domains, keeps accepted findings in their own column, and reports MTTR as the median. componentRollups (1.9, name proposed) holds the daily web component rollup per org and GC-wide: each product's category, domain count, share of in-scope web domains and versions seen, plus a not identified count.")}
+  <h3>6.5 Mail transport encryption <span class="when">2.26</span></h3>
+  {fig("dm_target_mail", "dns-scanner adds mtaSts, tlsRpt and dane to the DNS result. Until 1.1 the mail TLS result for each MX host sits on the DNS result as mailTls, with its tags in negativeTags. From 1.1 each MX host is a domainAssets row of type service keyed mx-host:25, linked to every domain that uses it by an mx_for relation, so a shared gateway is checked and stored once. email3 to email8 are recommended; TLS-RPT gets a neutral tag and raises no finding. A DANE result counts only when the zone is DNSSEC-signed.")}
 </section>
 
 <section id="catalogue">
@@ -2479,7 +2693,7 @@ td.mono {{ white-space: normal; min-width: 12ch; }}
 <section id="deps">
   <h2>12 · Build order</h2>
   <p>Data dependencies between work items, taken from the plan text. An arrow means the left item supplies data or structure the right item needs.</p>
-  {fig("deps", "1.1 (thick outline) feeds most later items directly or indirectly. 1.2 must land before 1.5 because the shared scope policy decides what counts in rollups. 0.11 removes EASM outright, with no side-by-side run, so it has no dependency on 2.1. 1.3 feeds 4.3 because acceptances on gc-compliance findings go through TBS review. 2.25 is in Phase 2. 1.12 comes before 1.1, because 1.1 creates its tables in PostgreSQL, and staging (0.16) is where the move runs first. 1.11 needs owners on claims (1.2) and the finding overlay (1.1), and feeds team SLA alerts (4.2). The dotted arrow from 2.11 is optional: the partner pipeline needs design work and nothing depends on it.")}
+  {fig("deps", "1.1 (thick outline) feeds most later items directly or indirectly. 1.2 must land before 1.5 because the shared scope policy decides what counts in rollups. 0.11 removes EASM outright, with no side-by-side run, so it has no dependency on 2.1. 1.3 feeds 4.3 because acceptances on gc-compliance findings go through TBS review. 2.25 is in Phase 2. 1.12 comes before 1.1, because 1.1 creates its tables in PostgreSQL, and staging (0.16) is where the move runs first. 1.11 needs owners on claims (1.2) and the finding overlay (1.1), and feeds team SLA alerts (4.2). 1.9 feeds 1.6, because the exec view carries the GC-wide component rollup. 2.26 is in Phase 2 of the plan but ships in ROADMAP M1 on today's tag pipeline. The dotted arrow from 1.1 marks its later move to mx-host service assets. The dotted arrow from 2.11 is optional: the partner pipeline needs design work and nothing depends on it.")}
 </section>
 
 <section id="risks">

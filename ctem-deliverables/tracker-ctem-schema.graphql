@@ -10,8 +10,11 @@
 #
 # Sources
 #   - ctem-deliverables/CTEM_PLAN_v2.md, plan version v2, 2 December 2026,
-#     updated 15 and 16 December 2026: "Decisions, 15 December 2026" and
-#     "Decisions, 16 December 2026"; Mandate (Classification and
+#     updated 15, 16 and 17 December 2026: "Decisions, 15 December 2026",
+#     "Decisions, 16 December 2026" and "Decisions, 17 December 2026";
+#     the passive scope rule (from 2.26 it includes a standard SMTP
+#     connection to each published mail server that stops after the TLS
+#     handshake); Mandate (Classification and
 #     Exclusions); Part B1 (the finding model, the schema of record), B2, B3,
 #     B4 and B7; Part C; Appendix B (finding catalogue); the Data and API
 #     bullets of every work item in Part D; and the Open items.
@@ -40,7 +43,45 @@
 #   - Enum names end in Enum or Enums as in the existing modules. Enum values
 #     are never translated.
 #
-# New in this revision (16 December 2026)
+# New in this revision (17 December 2026)
+#   - Web component rollup (1.9): Query.componentRollup(scope, category,
+#     top), the plan's componentRollup(scope, orgId, category, top) with
+#     orgId carried in ScopeInput as on patchList. It returns a
+#     ComponentRollup: the in-scope web domain count (the denominator), the
+#     "not identified" count, an asOf date and one ComponentRollupProduct
+#     per product with its category (ComponentCategoryEnum: PLATFORM,
+#     WEB_SERVER, CONTENT_MANAGEMENT), domain count, share of in-scope web
+#     domains, versions seen and, at GC scope, a byOrganization drill-down.
+#     Shares can add up to more than 100% because a site can run several
+#     products. ComponentRollupProduct.product is the patchList product
+#     argument, so each bar opens that product's patch list.
+#     ComponentAsset gains category. Permission: org:read for organization
+#     scope; gc:read or super_admin for GC scope.
+#   - Mail transport encryption (2.26): DNSScan.mailTls (one MailTlsResult
+#     per MX host: STARTTLS offered, protocols, cipher classes, curves,
+#     certificate validity, whether the host is shared), and mtaSts
+#     {mode, maxAge, mxPatterns, fetchedAt}, tlsRpt {rua} and
+#     dane {tlsa, matches}, which move from 2.6 and get their own types.
+#     Domain.mailTransport (MailTransportStatusEnum with a plain summary),
+#     DomainStatus.mailTransport and the MAIL_TRANSPORT domain filter.
+#     From 1.1 each MX host is a ServiceAsset keyed mx-host:25, linked to
+#     the domain by an MX_FOR relation (AssetRelationEnum), with the TLS
+#     result as ServiceAsset.mailTls. Optional exec scorecard fields on
+#     OrgScorecard and GcSummary: the share of email domains whose mail
+#     servers all offer TLS 1.2 or higher, and the share with MTA-STS or
+#     DANE. Open: whether TBS makes mail transport encryption required,
+#     and how findings on shared SSC or Microsoft 365 gateways are routed.
+#   - Guidance catalogue: planned tags 29 -> 35 with email3 to email8
+#     (Recommended, basis CCCS ITSP.40.062 and ITSP.40.065, work item
+#     2.26), plus the neutral TLS-RPT tag (email9, Proposed), which raises
+#     no finding.
+#   - Scope: discovery and detection stay passive. From 2.26 that includes
+#     a standard SMTP connection to each published mail server (EHLO,
+#     STARTTLS, TLS handshake, QUIT) that stops after the TLS handshake,
+#     as any sending mail server does. It never sends MAIL FROM or a
+#     message.
+#
+# Earlier revision (16 December 2026)
 #   - Teams (1.11): the Team type (organization, name, description, optional
 #     contactEmail, members) with Organization.teams and Team lookups;
 #     membership lives on affiliations (Affiliation.teams, OrgRole.teams),
@@ -107,7 +148,8 @@
 #     HACKERONE_REPORT; CERTIFICATE_WEAK and CERTIFICATE_DISTRUSTED fold into
 #     COMPLIANCE (ssl26, ssl27) and UNTRUSTED_CERTIFICATE (2.25).
 #   - Appendix G checks (0.12 to 0.15, 2.15 to 2.18, 2.20 to 2.24): the
-#     29 planned tags listed in the guidance catalogue comment; security
+#     29 planned tags of that revision (35 from 17 December, with
+#     email3 to email8) listed in the guidance catalogue comment; security
 #     headers and security.txt status; certificate publicKey; supportStatus;
 #     SRV records; the DNSSEC object; lastActiveAt and edgeProvider on
 #     domains; registry on claims; Organization.primaryEmailDomain; service
@@ -475,7 +517,7 @@ enum ScanTypeEnums {
   """
   WEB
   """
-  New in 0.5. DNS and email scans (DMARC, SPF, DKIM, DNSSEC and the DNS extras from 2.6), published on scans.requests_priority.
+  New in 0.5. DNS and email scans (DMARC, SPF, DKIM, DNSSEC, the DNS extras from 2.6, and from 2.26 the MTA-STS, TLS-RPT and DANE records with the mail server TLS check), published on scans.requests_priority.
   """
   DNS
 }
@@ -847,7 +889,7 @@ enum DomainAssetTypeEnum {
   """
   CERTIFICATE
   """
-  A network service, ip:port, from a commercial passive dataset or the partner aggregated pipeline once agreed (2.8, 2.11). Tracker does not scan ports.
+  A network service, ip:port, from a commercial passive dataset or the partner aggregated pipeline once agreed (2.8, 2.11). Tracker does not scan ports. From 2.26 a published MX host is also a service, keyed mx-host:25, from Tracker's SMTP connection that stops after the TLS handshake.
   """
   SERVICE
   """
@@ -900,6 +942,10 @@ enum AssetRelationEnum {
   An IP exposes a service, on an assetLinks edge (2.8). Proposed: the plan does not name assetLinks relations.
   """
   EXPOSES_SERVICE
+  """
+  New in 2.26. An MX host service (mx-host:25) receives mail for the domain (the plan's mx_for relation). A shared host, for example a Microsoft 365 or SSC-run gateway, has one MX_FOR edge per domain that uses it.
+  """
+  MX_FOR
 }
 
 """
@@ -1041,7 +1087,7 @@ New in 1.1 and Phase 2. The finding type. The category follows the guidance entr
 """
 enum FindingTypeEnum {
   """
-  GC_COMPLIANCE. A negative REQUIRED or RECOMMENDED tag raised by dns-processor, web-processor or services/summaries from scan results, for example https9, ssl6, dmarc2, web1, web2, web5, web6, ssl26, ssl27, atr1, dns1, dns4, dns9 to dns13, email1, email2, web3 and web4. The tag is Finding.guidanceTag. Work items 1.1, 0.12 to 0.15, 2.1, 2.6, 2.17, 2.18, 2.20 to 2.22.
+  GC_COMPLIANCE. A negative REQUIRED or RECOMMENDED tag raised by dns-processor, web-processor or services/summaries from scan results, for example https9, ssl6, dmarc2, web1, web2, web5, web6, ssl26, ssl27, atr1, dns1, dns4, dns9 to dns13, email1 to email8, web3 and web4. The tag is Finding.guidanceTag. Work items 1.1, 0.12 to 0.15, 2.1, 2.6, 2.17, 2.18, 2.20 to 2.22 and 2.26 (email3 to email8, raised per mail domain).
   """
   COMPLIANCE
   """
@@ -1814,6 +1860,130 @@ enum AssetRoleEnum {
   Proposed: a management interface (2.10, sys1). The plan names printer and remote-access roles only.
   """
   MANAGEMENT_INTERFACE
+  """
+  Proposed: a published MX host (mx-host:25) checked by the mail TLS check (2.26). The plan names the mx_for relation, not a role.
+  """
+  MAIL_SERVER
+}
+
+"""
+New in 1.9. The category of a web component, used by the component rollup and its category filter. Proposed: a product's category is set in the fingerprint library, one category per product.
+"""
+enum ComponentCategoryEnum {
+  """
+  A language runtime or application platform, for example PHP, .NET or Java.
+  """
+  PLATFORM
+  """
+  A web server, for example nginx, Apache HTTP Server or IIS.
+  """
+  WEB_SERVER
+  """
+  A content management system, for example WordPress or Drupal.
+  """
+  CONTENT_MANAGEMENT
+}
+
+"""
+New in 2.26. A domain's mail transport encryption status, from the mail TLS check on every published MX host and the MTA-STS and DANE records. The tags behind it are RECOMMENDED (B7). Open: whether TBS makes STARTTLS with TLS 1.2 or higher (and MTA-STS or DANE) required for GC email, which would move email3 to email8 to REQUIRED and could add a step to the email roadmap.
+"""
+enum MailTransportStatusEnum {
+  """
+  The domain publishes no MX record, so the check does not apply.
+  """
+  NO_MAIL
+  """
+  No MX host has been checked yet, or every connection failed.
+  """
+  NOT_CHECKED
+  """
+  At least one MX host does not offer STARTTLS (email3). Mail to the domain can travel unencrypted.
+  """
+  NOT_ENCRYPTED
+  """
+  Every MX host offers STARTTLS, but at least one accepts TLS below 1.2 or ciphers outside ITSP.40.062 (email4), or presents an expired, untrusted or mismatched certificate (email5).
+  """
+  WEAK_ENCRYPTION
+  """
+  Every MX host offers TLS 1.2 or higher with ITSP.40.062 ciphers and a valid certificate, but sending servers can't insist on encryption: no MTA-STS policy in enforce mode and no matching DANE record (email6), or the policy is in testing mode, unreachable or misses an MX host (email7), or the DANE record does not match (email8).
+  """
+  ENCRYPTED
+  """
+  Encrypted, and sending servers can insist on it: an MTA-STS policy in enforce mode that lists every MX host, or a DANE record that matches on a DNSSEC-signed zone.
+  """
+  ENFORCED
+}
+
+"""
+New in 2.26. How a domain lets sending servers insist on encryption.
+"""
+enum MailTransportProtectionEnum {
+  """
+  An MTA-STS policy in enforce mode that lists every MX host.
+  """
+  MTA_STS
+  """
+  DANE TLSA records that match the MX hosts' certificates, on a DNSSEC-signed zone (dns10).
+  """
+  DANE
+}
+
+"""
+New in 2.26. The MTA-STS policy mode (RFC 8461).
+"""
+enum MtaStsModeEnum {
+  """
+  Sending servers must use TLS with a valid certificate, or not deliver.
+  """
+  ENFORCE
+  """
+  Sending servers report failures (TLS-RPT) but still deliver. Raises email7.
+  """
+  TESTING
+  """
+  The policy is withdrawn. Treated as no policy (email6).
+  """
+  NONE
+}
+
+"""
+New in 2.26. The ITSP.40.062 class of a TLS parameter (cipher suite or curve), as in tls-guidance.json, which web TLS already uses.
+"""
+enum TlsAlgorithmClassEnum {
+  """
+  Listed as recommended.
+  """
+  RECOMMENDED
+  """
+  Listed as sufficient.
+  """
+  SUFFICIENT
+  """
+  Listed as phase out. Shown as information until the ITSP.40.062 date passes.
+  """
+  PHASE_OUT
+  """
+  Not in ITSP.40.062. Raises email4.
+  """
+  NOT_APPROVED
+}
+
+"""
+New in 2.26. Why a mail server certificate is not valid (email5).
+"""
+enum MailCertificateProblemEnum {
+  """
+  The certificate has expired or is not yet valid.
+  """
+  EXPIRED
+  """
+  The chain does not lead to a trusted root, or is self-signed.
+  """
+  UNTRUSTED
+  """
+  The certificate does not name the MX host.
+  """
+  NAME_MISMATCH
 }
 
 """
@@ -1977,7 +2147,7 @@ enum DomainOrderField {
 }
 
 """
-Existing; changed in 0.4, 0.12, 0.13, 0.15, 1.2, 1.8, 2.1, 2.20, 2.22 and 3.4. Category of a DomainFilter.
+Existing; changed in 0.4, 0.12, 0.13, 0.15, 1.2, 1.8, 2.1, 2.20, 2.22, 2.26 and 3.4. Category of a DomainFilter.
 """
 enum DomainFilterCategory {
   """
@@ -2108,6 +2278,10 @@ enum DomainFilterCategory {
   New in 2.22. High-availability domains without approved DoS or CDN protection (filterValue true).
   """
   HIGH_AVAILABILITY_UNPROTECTED
+  """
+  New in 2.26. Mail transport status (filterValue a MailTransportStatusEnum value, for example NOT_ENCRYPTED or ENCRYPTED). Backed by Domain.mailTransport.status.
+  """
+  MAIL_TRANSPORT
 }
 
 """
@@ -3145,7 +3319,7 @@ type OrganizationEdge {
 }
 
 """
-Existing; changed in 0.4, 0.12 to 0.15, 1.2, 1.8, 1.9, 1.10, 2.5, 2.20, 2.22, 3.2, 3.4 and 5.5. A GC domain: the anchor for every asset and finding. Ownership, scope, criticality and reachability are decided at the domain and its claims, and every derived asset inherits them.
+Existing; changed in 0.4, 0.12 to 0.15, 1.2, 1.8, 1.9, 1.10, 2.5, 2.20, 2.22, 2.26, 3.2, 3.4 and 5.5. A GC domain: the anchor for every asset and finding. Ownership, scope, criticality and reachability are decided at the domain and its claims, and every derived asset inherits them.
 """
 type Domain implements Node {
   """
@@ -3176,6 +3350,10 @@ type Domain implements Node {
   New in 1.8. The domain's web roadmap step. Backed by domains.webPhase.
   """
   webPhase: WebPhaseEnum
+  """
+  New in 2.26. Mail transport encryption: the status across every published MX host, the MTA-STS and DANE protection, and a plain summary for the asset's Email/DNS tab. Filter with DomainFilterCategory MAIL_TRANSPORT. Each MX host's detail is in dnsScan.mailTls (technical layer). Permission: as the domain.
+  """
+  mailTransport: MailTransportSummary
   """
   New in 1.8. The first unmet step on each roadmap and the guidance tags that block it, with a plain-language summary and the domain's next steps as actions (B3, asset detail Overview).
   """
@@ -3482,7 +3660,7 @@ type Domain implements Node {
     last: Int
   ): WebConnection
   """
-  Existing; changed in 0.4, 2.6, 2.17 and 2.18. DNS scan results.
+  Existing; changed in 0.4, 2.6, 2.17, 2.18 and 2.26. DNS scan results.
   """
   dnsScan(
     """
@@ -3563,7 +3741,7 @@ type DomainEdge {
 }
 
 """
-Existing; changed in 0.12, 0.13, 2.6 and 3.4. Per-control status of a domain.
+Existing; changed in 0.12, 0.13, 2.6, 2.26 and 3.4. Per-control status of a domain.
 """
 type DomainStatus {
   """
@@ -3622,6 +3800,10 @@ type DomainStatus {
   New in 0.13. security.txt per RFC 9116: FAIL when missing at /.well-known/security.txt (web5, REQUIRED); INFO when invalid or expired, served only over HTTP, or with no Contact field (web6, RECOMMENDED).
   """
   securityTxt: StatusEnum
+  """
+  New in 2.26. Email encryption in transit, a recommended practice on Compliance (CCCS ITSP.40.062, ITSP.40.065): PASS when Domain.mailTransport.status is ENFORCED; INFO when it is ENCRYPTED, WEAK_ENCRYPTION or NOT_ENCRYPTED (email3 to email8 are RECOMMENDED, so the control never fails the verdict); null for NO_MAIL and NOT_CHECKED. Open: FAIL instead of INFO if TBS makes mail transport encryption required.
+  """
+  mailTransport: StatusEnum
 }
 
 """
@@ -4115,7 +4297,7 @@ type AssetClaimEdge {
 }
 
 """
-Existing; changed in 0.4, 2.6, 2.17 and 2.18. A DNS scan result. Only CTEM-relevant fields are shown.
+Existing; changed in 0.4, 2.6, 2.17, 2.18 and 2.26. A DNS scan result. Only CTEM-relevant fields are shown.
 """
 type DNSScan implements Node {
   """
@@ -4143,21 +4325,25 @@ type DNSScan implements Node {
   """
   caa: DnsRecordResult
   """
-  New in 2.6. MTA-STS policy. Recommended.
-  """
-  mtaSts: DnsRecordResult
-  """
-  New in 2.6. TLS-RPT record. Informational only.
-  """
-  tlsRpt: DnsRecordResult
-  """
   New in 2.6. BIMI record. Informational only.
   """
   bimi: DnsRecordResult
   """
-  New in 2.6. DANE/TLSA records. Recommended.
+  New in 2.26. The mail TLS check, one result per unique MX host the scan found. The check runs once a day per host, not per domain: a shared host (for example a Microsoft 365 or SSC-run gateway) is checked once and its result is linked to every domain that uses it. Until 1.1 the results sit on the DNS scan result with their tags in negativeTags; from 1.1 each host is a ServiceAsset (mx-host:25) linked by an MX_FOR relation, and this field reads the result from it.
   """
-  dane: DnsRecordResult
+  mailTls: [MailTlsResult]
+  """
+  New in 2.26. The MTA-STS policy: the _mta-sts TXT record and the policy file fetched over HTTPS from mta-sts.<domain>. Recommended (email6, email7).
+  """
+  mtaSts: MtaStsResult
+  """
+  New in 2.26. The TLS-RPT record (_smtp._tls TXT). Informational: its presence gives the neutral tag email9 (Proposed) and raises no finding.
+  """
+  tlsRpt: TlsRptResult
+  """
+  New in 2.26. DANE TLSA records for the MX hosts (_25._tcp.<mx>). Recommended (email6, email8). Valid only when the zone is DNSSEC-signed (dns10).
+  """
+  dane: DaneResult
   """
   New in 2.17. SRV records for a fixed list of common names (for example _autodiscover._tcp, _sip._tls, _sipfederationtls._tcp, _xmpp-server._tcp) on the apex and mail domains. A record whose target does not resolve, or resolves to a released cloud IP, raises dns9.
   """
@@ -4264,6 +4450,300 @@ type SrvRecord {
   targetIsReleasedCloudIp: Boolean
   """
   Guidance tags raised (dns9, or a neutral tag).
+  """
+  guidanceTags: [GuidanceTag]
+}
+
+"""
+New in 2.26. The mail TLS check on one MX host. Basis: CCCS ITSP.40.062 (TLS for mail) and ITSP.40.065. The connection sends EHLO, STARTTLS and the TLS handshake, then QUIT, and never sends MAIL FROM or a message. It comes from a published source IP with an identifying EHLO name and a per-host rate limit (the WEB_SCANNER_IPS pattern), reusing the web-scanner TLS scanner (sslyze SMTP STARTTLS). The processor applies the same ITSP.40.062 classes as web TLS (tls-guidance.json).
+"""
+type MailTlsResult {
+  """
+  The MX host name, for example mail.hc-sc.gc.ca.
+  """
+  host: String
+  """
+  The MX preference.
+  """
+  preference: Int
+  """
+  The addresses the host resolved to and the check connected to.
+  """
+  ipAddresses: [IP]
+  """
+  When the host was last checked.
+  """
+  checkedAt: DateTime
+  """
+  False when the SMTP connection failed or timed out; the other fields are then empty and the host is not scored.
+  """
+  reachable: Boolean
+  """
+  Whether the host offers STARTTLS. False raises email3.
+  """
+  startTlsOffered: Boolean
+  """
+  The TLS protocol versions the host accepts, for example TLSv1.2 and TLSv1.3. Any version below 1.2 raises email4.
+  """
+  protocols: [String]
+  """
+  True when every accepted protocol is TLS 1.2 or higher. Feeds the exec share of email domains whose mail servers all offer TLS 1.2 or higher.
+  """
+  tls12OrHigher: Boolean
+  """
+  The ITSP.40.062 classes of the cipher suites the host accepts. NOT_APPROVED raises email4.
+  """
+  cipherClasses: [TlsAlgorithmClassEnum]
+  """
+  The accepted cipher suites with their class (technical layer).
+  """
+  ciphers: [TlsParameterResult]
+  """
+  The accepted key exchange curves with their class.
+  """
+  curves: [TlsParameterResult]
+  """
+  Whether the certificate is valid for the host: unexpired, trusted and naming the host. False raises email5.
+  """
+  certificateValid: Boolean
+  """
+  Why the certificate is not valid, when it is not.
+  """
+  certificateProblems: [MailCertificateProblemEnum]
+  """
+  The chain the host presented, in the same shape as web TLS (no second chain store). It also feeds the certificate inventory (2.4) and the untrusted-CA match (2.25).
+  """
+  certificateChainInfo: CertificateChainInfo
+  """
+  True when the host serves several domains, for example a Microsoft 365 or SSC-run gateway. A shared host is checked once and the result is linked to every domain that uses it.
+  """
+  shared: Boolean
+  """
+  The number of domains Tracker links to this host (MX_FOR edges), limited to those the user can read.
+  """
+  sharedDomainCount: Int
+  """
+  Proposed: the operator of a shared host, for example "Microsoft 365" or "SSC", from the host name or the ASN. The plan does not name the field. Open: how findings on shared SSC or Microsoft 365 gateways are routed, and whether SSC wants advance notice of the SMTP checks and their source IP.
+  """
+  provider: String
+  """
+  Whether a DANE TLSA record matches this host's certificate. Null when the host has no TLSA record.
+  """
+  daneMatches: Boolean
+  """
+  Whether the host matches one of the MTA-STS policy's mx patterns. Null when there is no policy.
+  """
+  mtaStsListed: Boolean
+  """
+  From 1.1: the MX host as a derived asset (ServiceAsset keyed mx-host:25).
+  """
+  serviceAsset: ServiceAsset
+  """
+  Positive guidance tags.
+  """
+  positiveTags: [GuidanceTag]
+  """
+  Neutral guidance tags.
+  """
+  neutralTags: [GuidanceTag]
+  """
+  Negative guidance tags: email3, email4 and email5. The finding is raised per mail domain, not per host.
+  """
+  negativeTags: [GuidanceTag]
+}
+
+"""
+New in 2.26. One TLS parameter (a cipher suite or a curve) and its ITSP.40.062 class.
+"""
+type TlsParameterResult {
+  """
+  The parameter name, for example TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 or X25519.
+  """
+  name: String
+  """
+  The protocol version it was accepted on, for cipher suites.
+  """
+  protocol: String
+  """
+  The class.
+  """
+  parameterClass: TlsAlgorithmClassEnum
+}
+
+"""
+New in 2.26. The MTA-STS policy (RFC 8461): mtaSts {mode, maxAge, mxPatterns, fetchedAt}. dns-scanner queries the _mta-sts TXT record and fetches the policy file over HTTPS from mta-sts.<domain>. The processor checks the mode and the mx patterns against the MX records. Basis: CCCS ITSP.40.062.
+"""
+type MtaStsResult {
+  """
+  Whether the _mta-sts TXT record exists.
+  """
+  recordExists: Boolean
+  """
+  The raw TXT record, for example "v=STSv1; id=20261201T000000".
+  """
+  record: String
+  """
+  The policy mode. TESTING raises email7.
+  """
+  mode: MtaStsModeEnum
+  """
+  The policy max_age in seconds.
+  """
+  maxAge: Int
+  """
+  The policy's mx patterns, for example mail.hc-sc.gc.ca or *.mail.protection.outlook.com.
+  """
+  mxPatterns: [String]
+  """
+  When the policy file was fetched.
+  """
+  fetchedAt: DateTime
+  """
+  False when the TXT record exists but the policy file could not be fetched over HTTPS with a valid certificate. Raises email7.
+  """
+  policyReachable: Boolean
+  """
+  Why the fetch failed, when it did.
+  """
+  fetchError: String
+  """
+  Whether every MX host matches an mx pattern. False raises email7.
+  """
+  coversAllMxHosts: Boolean
+  """
+  How the check is scored: RECOMMENDED.
+  """
+  requirementLevel: RequirementLevelEnum
+  """
+  Guidance tags raised (email6, email7).
+  """
+  guidanceTags: [GuidanceTag]
+}
+
+"""
+New in 2.26. The TLS-RPT record (RFC 8460): tlsRpt {rua}. Informational: no GC requirement, a neutral tag, no finding.
+"""
+type TlsRptResult {
+  """
+  Whether the _smtp._tls TXT record exists.
+  """
+  recordExists: Boolean
+  """
+  The raw TXT record, for example "v=TLSRPTv1; rua=mailto:tlsrpt@hc-sc.gc.ca".
+  """
+  record: String
+  """
+  The reporting addresses (mailto: or https: URIs).
+  """
+  rua: [String]
+  """
+  How the check is scored: INFORMATIONAL.
+  """
+  requirementLevel: RequirementLevelEnum
+  """
+  Guidance tags raised: the neutral tag email9 (Proposed) when the record exists.
+  """
+  guidanceTags: [GuidanceTag]
+}
+
+"""
+New in 2.26. DANE for SMTP (RFC 7672): dane {tlsa, matches}. dns-scanner queries the TLSA records at _25._tcp.<mx> for each MX host. Basis: CCCS ITSP.40.062 and ITSP.40.065.
+"""
+type DaneResult {
+  """
+  The TLSA records found, one per MX host and record.
+  """
+  tlsa: [TlsaRecord]
+  """
+  True when every MX host with a TLSA record presents a certificate that matches it. False raises email8. Null when no MX host has a TLSA record (email6 applies unless MTA-STS is enforced).
+  """
+  matches: Boolean
+  """
+  Whether the zone is DNSSEC-signed (dns10). DANE counts only on a signed zone.
+  """
+  dnssecSigned: Boolean
+  """
+  How the check is scored: RECOMMENDED.
+  """
+  requirementLevel: RequirementLevelEnum
+  """
+  Guidance tags raised (email6, email8).
+  """
+  guidanceTags: [GuidanceTag]
+}
+
+"""
+New in 2.26. One DANE TLSA record.
+"""
+type TlsaRecord {
+  """
+  The MX host the record is for.
+  """
+  host: String
+  """
+  The owner name, for example _25._tcp.mail.hc-sc.gc.ca.
+  """
+  name: String
+  """
+  Certificate usage (0 to 3; 3 is DANE-EE, 2 is DANE-TA).
+  """
+  usage: Int
+  """
+  Selector (0 full certificate, 1 public key).
+  """
+  selector: Int
+  """
+  Matching type (0 exact, 1 SHA-256, 2 SHA-512).
+  """
+  matchingType: Int
+  """
+  The association data, in hex.
+  """
+  data: String
+  """
+  Whether the host's certificate matches this record.
+  """
+  matches: Boolean
+}
+
+"""
+New in 2.26. A domain's mail transport encryption summary (Domain.mailTransport). Computed by the processor from the latest mail TLS results and the MTA-STS and DANE records.
+"""
+type MailTransportSummary {
+  """
+  The status. Filter on it with DomainFilterCategory MAIL_TRANSPORT.
+  """
+  status: MailTransportStatusEnum
+  """
+  One plain sentence in the reader's language (B3 layer 1), for example "Email to this domain is encrypted, but sending servers can't insist on it".
+  """
+  summary: String
+  """
+  Number of published MX hosts.
+  """
+  mxHostCount: Int
+  """
+  Number of MX hosts that offer STARTTLS.
+  """
+  startTlsHostCount: Int
+  """
+  Number of MX hosts that accept only TLS 1.2 or higher.
+  """
+  tls12HostCount: Int
+  """
+  Number of MX hosts shared with other domains (for example Microsoft 365 or SSC-run gateways).
+  """
+  sharedHostCount: Int
+  """
+  How sending servers can insist on encryption. Empty when neither applies.
+  """
+  protectedBy: [MailTransportProtectionEnum]
+  """
+  When the newest mail TLS result was taken.
+  """
+  checkedAt: DateTime
+  """
+  The negative tags behind the status (email3 to email8).
   """
   guidanceTags: [GuidanceTag]
 }
@@ -5189,7 +5669,7 @@ type CertificateAsset implements DomainAsset & Node {
 }
 
 """
-New in 2.8. A network service (ip:port), linked from its IP. Data comes from an unclassified commercial passive dataset, or the partner aggregated pipeline once agreed (2.11); Tracker does not scan ports. Banners also feed the component inventory (1.9). Open: which passive dataset.
+New in 2.8; extended in 2.26. A network service (ip:port), linked from its IP. Data comes from an unclassified commercial passive dataset, or the partner aggregated pipeline once agreed (2.11); Tracker does not scan ports. Banners also feed the component inventory (1.9). Open: which passive dataset. From 2.26 (with 1.1) each published MX host is also a service, keyed mx-host:25, linked to every domain it receives mail for by an MX_FOR relation, with the mail TLS result as its scan data (mailTls). That result comes from Tracker's SMTP connection that stops after the TLS handshake, not from a port scan.
 """
 type ServiceAsset implements DomainAsset & Node {
   """
@@ -5201,7 +5681,7 @@ type ServiceAsset implements DomainAsset & Node {
   """
   assetType: DomainAssetTypeEnum!
   """
-  The ip:port key.
+  The ip:port key, or mx-host:25 for an MX host (2.26), for example mail.hc-sc.gc.ca:25.
   """
   key: String!
   """
@@ -5213,7 +5693,7 @@ type ServiceAsset implements DomainAsset & Node {
   """
   lastSeen: DateTime
   """
-  Domains that resolve to this service's IP.
+  Domains that resolve to this service's IP. For an MX host (2.26), the domains it receives mail for (MX_FOR edges).
   """
   domains(
     """
@@ -5303,9 +5783,13 @@ type ServiceAsset implements DomainAsset & Node {
   """
   cpe: String
   """
-  New in 2.23 and 2.24. The service role: PRINTER for IPP (631), JetDirect (9100), LPD (515) or a printer web interface (prn1); REMOTE_ACCESS for a VPN or VDI gateway (ra1, ra2).
+  New in 2.23 and 2.24. The service role: PRINTER for IPP (631), JetDirect (9100), LPD (515) or a printer web interface (prn1); REMOTE_ACCESS for a VPN or VDI gateway (ra1, ra2); MAIL_SERVER (Proposed) for an MX host (2.26).
   """
   role: AssetRoleEnum
+  """
+  New in 2.26. For an MX host (mx-host:25), the latest mail TLS result. Null for other services.
+  """
+  mailTls: MailTlsResult
   """
   Where the data came from: the passive dataset name, or cccs or ssc for the partner aggregated pipeline (2.11).
   """
@@ -5418,6 +5902,10 @@ type ComponentAsset implements DomainAsset & Node {
   Number of domains running the component, limited to those the user can read.
   """
   domainCount: Int
+  """
+  New in 1.9. The product's category in the component rollup: platform, web server or content management. Null for products outside the three categories.
+  """
+  category: ComponentCategoryEnum
   """
   Whether the version is past end of life (3.1, sys2). Open: the end-of-life data source.
   """
@@ -7139,7 +7627,7 @@ type PolicyRequirementResult {
 
 # Guidance catalogue (reference data, B7 and Appendix B)
 #   Entries live in services/guidance/guidance.json. GuidanceTag exposes
-#   them; findings reference them by Finding.guidanceTag. Planned tags (29):
+#   them; findings reference them by Finding.guidanceTag. Planned tags (35):
 #     dns1   Name not in the Central Domain Registry Service   DNS 1.1          Required     2.1
 #     dns2   Unregistered lookalike                             DNS 1.3          Recommended  2.7
 #     dns3   Third-party lookalike with live MX or web          DNS 1.3          Recommended  2.7
@@ -7163,6 +7651,14 @@ type PolicyRequirementResult {
 #     ssl27  SHA-1 or MD5 signature in the chain                PKI 4.1          Required     0.14
 #     email1 Reversed-acronym alias domain missing              Email 2.5        Recommended  2.21
 #     email2 Alias domain without MX, SPF, DKIM or DMARC        Email 2.5, 1.3   Recommended  2.21
+#     email3 Mail server doesn't offer encryption (no STARTTLS) ITSP.40.062      Recommended  2.26
+#     email4 Mail server TLS below 1.2 or ciphers outside 40.062 ITSP.40.062     Recommended  2.26
+#     email5 Mail server certificate expired, untrusted or       ITSP.40.062     Recommended  2.26
+#            not matching the host
+#     email6 No MTA-STS or DANE: senders can't insist on TLS    ITSP.40.062, .065 Recommended 2.26
+#     email7 MTA-STS in testing mode, unreachable, or missing    ITSP.40.062     Recommended  2.26
+#            an MX host
+#     email8 DANE record doesn't match the mail server cert     ITSP.40.062, .065 Recommended 2.26
 #     sys1   Management interface exposed to the Internet       Sys 4.1.2        Required     2.10
 #     sys2   End-of-life software visible                       Sys 1.2          Required     2.8 (live with 3.1)
 #     atr1   Deprecated GC technology in use                    DSD-H, AppHost 2.1 Required   0.15
@@ -7173,6 +7669,13 @@ type PolicyRequirementResult {
 #   guidance catalogue. Untrusted-CA certificates (2.25) have no tag; ssl28
 #   is not assigned. The 37 live tags (https, ssl, spf, dkim, dmarc) keep
 #   their IDs and gain the 0.12 fields.
+#   email3 to email8 (2.26) follow email2 because the Email page has no
+#   clause for transport encryption; their basis is CCCS guidance (ITSP.40.062
+#   and ITSP.40.065), so they are RECOMMENDED unless TBS decides otherwise
+#   (Open: the mail transport encryption level). They are raised per mail
+#   domain, with control mail-transport. Neutral tag, not counted in the 35:
+#     email9 TLS-RPT record published (Proposed ID)              none            Informational 2.26
+#   It raises no finding. CAA and BIMI (2.6) keep their neutral tags.
 #   Threat guidance entries: threat-cve, threat-advisory,
 #   threat-certificate-expiring, threat-cloud-storage-endpoint, threat-leaked-credential,
 #   threat-exposed-secret, threat-untrusted-certificate, threat-hackerone,
@@ -7253,7 +7756,7 @@ type GuidanceTag implements Node {
   """
   defaultSeverity: SeverityEnum
   """
-  New in 0.12. The control, for example https, hsts, ssl, security-headers, security-txt, deprecated-technology, spf, dkim, dmarc, dnssec or dns-hygiene.
+  New in 0.12. The control, for example https, hsts, ssl, security-headers, security-txt, deprecated-technology, spf, dkim, dmarc, dnssec, dns-hygiene or (2.26) mail-transport.
   """
   control: String
   """
@@ -7716,6 +8219,130 @@ type PatchListEdge {
   A cursor for use in pagination.
   """
   cursor: String!
+}
+
+"""
+New in 1.9. The web component rollup (Query.componentRollup): the share of in-scope web domains running each product, for the horizontal bar chart that leads the Components screen. services/summaries writes it daily, per organization and GC-wide, counting only confirmed, in-scope web domains. Shares use the in-scope web domain count as the denominator, so they can add up to more than 100% when a site runs several products (for example PHP and Drupal).
+"""
+type ComponentRollup {
+  """
+  The scope the rollup covers.
+  """
+  scope: Scope
+  """
+  The date of the daily rollup.
+  """
+  asOf: Date
+  """
+  The category filter applied, or null for every category.
+  """
+  category: ComponentCategoryEnum
+  """
+  The denominator: in-scope web domains in the scope.
+  """
+  webDomainCount: Int
+  """
+  In-scope web domains with no identified component (the "not identified" bar).
+  """
+  notIdentifiedCount: Int
+  """
+  notIdentifiedCount as a percentage of webDomainCount.
+  """
+  notIdentifiedPercentage: Float
+  """
+  The number of products in the rollup before top was applied.
+  """
+  productCount: Int
+  """
+  The products, ordered by domainCount descending, limited to top.
+  """
+  products: [ComponentRollupProduct]
+  """
+  Proposed: the one-line reading in the reader's language, for example "PHP runs on about a third of your websites". The plan names the reading in the FE bullets; the frontend could build it instead.
+  """
+  reading: String
+}
+
+"""
+New in 1.9. One product in the component rollup. product is the value to pass to patchList(product:) so each bar opens that product's patch list.
+"""
+type ComponentRollupProduct {
+  """
+  The product as the component inventory names it, for example PHP, ASP.NET or Apache HTTP Server. Pass it to patchList(product:).
+  """
+  product: String
+  """
+  The label on the bar, for example PHP, .NET or Apache.
+  """
+  name: String
+  """
+  The vendor.
+  """
+  vendor: String
+  """
+  The category.
+  """
+  category: ComponentCategoryEnum
+  """
+  In-scope web domains running the product. Matches patchList(product:) totalCount for the same scope.
+  """
+  domainCount: Int
+  """
+  domainCount as a percentage of the rollup's webDomainCount.
+  """
+  percentage: Float
+  """
+  The number of distinct versions seen, counting "version unknown" as one.
+  """
+  versionsSeen: Int
+  """
+  Domain counts per version, newest first; version is null for "version unknown".
+  """
+  versions: [ComponentVersionCount]
+  """
+  At GC scope, the number of organizations running the product. Null at organization scope.
+  """
+  organizationCount: Int
+  """
+  At GC scope, the drill-down by department: each organization running the product, with its own count and share of its in-scope web domains, ordered by domainCount descending. Null at organization scope.
+  """
+  byOrganization: [ComponentRollupOrgCount]
+}
+
+"""
+New in 1.9. Domains running one version of a product in the component rollup.
+"""
+type ComponentVersionCount {
+  """
+  The version, or null when the site hides it.
+  """
+  version: String
+  """
+  Number of in-scope web domains.
+  """
+  domainCount: Int
+}
+
+"""
+New in 1.9. One organization's row in a GC-wide component rollup drill-down.
+"""
+type ComponentRollupOrgCount {
+  """
+  The organization.
+  """
+  organization: Organization
+  """
+  The organization's in-scope web domains running the product.
+  """
+  domainCount: Int
+  """
+  The organization's in-scope web domains (its own denominator).
+  """
+  webDomainCount: Int
+  """
+  domainCount as a percentage of webDomainCount.
+  """
+  percentage: Float
 }
 
 # -----------------------------------------------------------------------------
@@ -8748,7 +9375,7 @@ type CoverageSummary {
 }
 
 """
-New in 1.5. GC-wide summary for one period. Wraps findChartSummaries and adds roadmap, coverage and exposure data. Compliance KPIs are computed from findings and count only approved (confirmed, in-scope) domains. Agents of Parliament are included and labelled.
+New in 1.5; extended in 2.26. GC-wide summary for one period. Wraps findChartSummaries and adds roadmap, coverage and exposure data. Compliance KPIs are computed from findings and count only approved (confirmed, in-scope) domains. Agents of Parliament are included and labelled.
 """
 type GcSummary {
   """
@@ -8796,6 +9423,14 @@ type GcSummary {
   """
   untrustedCertificateCount: Int
   """
+  New in 2.26. Optional exec column: percent of email domains (domains with MX) whose mail servers all offer TLS 1.2 or higher. Null until the first mail TLS rollup.
+  """
+  emailTls12Percentage: Float
+  """
+  New in 2.26. Optional exec column: percent of email domains protected by MTA-STS in enforce mode or a matching DANE record. Null until the first mail TLS rollup.
+  """
+  emailMtaStsOrDanePercentage: Float
+  """
   New assets in the last 30 days (2.5).
   """
   newAssets30Days: Int
@@ -8806,7 +9441,7 @@ type GcSummary {
 }
 
 """
-New in 1.5; extended in 5.1 and 5.2. One department's scorecard row, from the precomputed rollup. Counts only approved (confirmed, in-scope) domains. Agents of Parliament are included and labelled (organization.isAgentOfParliament).
+New in 1.5; extended in 2.26, 5.1 and 5.2. One department's scorecard row, from the precomputed rollup. Counts only approved (confirmed, in-scope) domains. Agents of Parliament are included and labelled (organization.isAgentOfParliament).
 """
 type OrgScorecard {
   """
@@ -8873,6 +9508,14 @@ type OrgScorecard {
   Percent of web domains with security.txt (4.5).
   """
   securityTxtCoveragePercentage: Float
+  """
+  New in 2.26. Optional scorecard column: percent of the department's email domains (domains with MX) whose mail servers all offer TLS 1.2 or higher. Null until the first mail TLS rollup.
+  """
+  emailTls12Percentage: Float
+  """
+  New in 2.26. Optional scorecard column: percent of the department's email domains protected by MTA-STS in enforce mode or a matching DANE record. Null until the first mail TLS rollup.
+  """
+  emailMtaStsOrDanePercentage: Float
 }
 
 """
@@ -10483,6 +11126,24 @@ type Query {
     """
     last: Int
   ): ComponentConnection
+
+  """
+  New in 1.9. The web component rollup: the share of in-scope web domains running each product, with the "not identified" count, the denominator and the rollup date. The plan's componentRollup(scope, orgId, category, top); orgId is ScopeInput.orgId, as on patchList. At GC scope each product carries a byOrganization drill-down. Each product's product value opens its patch list (patchList(product:) with the same scope). Shares can add up to more than 100%. Until the exec view ships (1.6), super admins see the GC-wide rollup on the Components screen. Permission: org:read for ORGANIZATION and MY_ORGANIZATIONS scope; gc:read or super_admin for GC scope, as patchList.
+  """
+  componentRollup(
+    """
+    The scope: GC, ORGANIZATION with orgId, or MY_ORGANIZATIONS.
+    """
+    scope: ScopeInput!
+    """
+    Restrict to one category (platform, web server or content management).
+    """
+    category: ComponentCategoryEnum
+    """
+    The number of products to return, by domain count. Defaults to 10.
+    """
+    top: Int = 10
+  ): ComponentRollup
 
   """
   New in 1.9. Domains running a product and version range, or affected by an advisory, with org, owner, criticality, reachability and last seen. Give product with versionRange, or advisoryId. GC-wide lists and CSV exports are audit-logged. Permission: org:read for ORGANIZATION and MY_ORGANIZATIONS scope; gc:read for GC scope.

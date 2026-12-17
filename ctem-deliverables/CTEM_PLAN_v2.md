@@ -1,6 +1,6 @@
 # Tracker → GC Continuous Threat Exposure Management (CTEM) Platform: Full-Stack Roadmap (v2)
 
-> **v2, 2 December 2026.** Revises v1 with fifteen decisions on the data model, compliance focus, data classification, tags, discovery and EASM. **What changed in v2** lists each one and where it lands. **Updated 15 December 2026** with decisions on scope, metrics, the finding lifecycle and guidance tags, and **16 December 2026** with teams, staging, partner pipelines, a guided experience and a database move. The **Decisions** sections record both.
+> **v2, 2 December 2026.** Revises v1 with fifteen decisions on the data model, compliance focus, data classification, tags, discovery and EASM. **What changed in v2** lists each one and where it lands. **Updated 15 December 2026** with decisions on scope, metrics, the finding lifecycle and guidance tags, **16 December 2026** with teams, staging, partner pipelines, a guided experience and a database move, and **17 December 2026** with mail transport encryption and a web component rollup. The **Decisions** sections record each.
 
 ## Context
 
@@ -61,7 +61,7 @@ Every gap in Part A and every screen in Part C points to the work item that deli
 - **Data model (v2).** `domains` stays the central collection. Every other asset type (IPs, certificates, services, components, cloud endpoints, lookalikes, repositories) is derived from a domain and stored in `domainAssets`.
 - **Compliance first (v2).** Operators work toward complete web and email compliance. The tiered summaries are retired and become a step-by-step compliance roadmap, like the DMARC phases.
 - **Organization fields (v2).** `sector` and `zone` on organization documents are deprecated. The plan doesn't use them and adds no sector taxonomy.
-- Discovery and detection are passive: public data, DNS, commercial passive datasets, and the HTTPS requests Tracker already makes to public web endpoints. Tracker doesn't actively test department systems.
+- Discovery and detection are passive: public data, DNS, commercial passive datasets, the HTTPS requests Tracker already makes to public web endpoints, and, from 2.26, a standard SMTP connection to each published mail server that stops after the TLS handshake, as any sending mail server does. Tracker doesn't actively test department systems.
 
 **Production facts that drive priorities**
 
@@ -117,6 +117,11 @@ Answers to the plan review. Items still open are in **Open items**.
 - **Roles.** `gc_viewer` and super admins see restricted findings in full, audit-logged. Owners or admins grant risk authority. Department exec mode is built in 5.2.
 - **Grouping.** There is no grouping of departments by tag.
 - **Frontend.** Per-department counts come from the 5.1 rollup. Built-in saved views ship with 0.8. Phase 0 frontend work lands in the 1.4 and 1.6 screens. 2.25 is in Phase 2. Passive DNS, reverse WHOIS and SIEM/STIX are delivered (2.2, 4.4). Components is a top-level screen and an Assets sub-view. The compliance heatmap is 1.6, and 5.2 adds exposure.
+
+# Decisions, 17 December 2026
+
+- **Mail transport encryption.** Tracker starts checking how mail servers protect email in transit: STARTTLS on each published MX host with ITSP.40.062 protocols, ciphers and certificates, plus MTA-STS, TLS-RPT and DANE (2.26). This needs a standard SMTP connection to port 25 that stops after the TLS handshake, so the passive rule now includes it. It is scheduled early (ROADMAP M1).
+- **Web component rollup.** The Components view leads with a horizontal bar chart of the share of web domains running each product (for example PHP, .NET, nginx). Each bar opens that product's patch list. Departments see their own domains; the exec view and super admins see the GC-wide rollup with a drill-down by department (1.9).
 
 # Decisions, 16 December 2026
 
@@ -210,12 +215,13 @@ Tracker is an unclassified system. It holds public DNS, web and certificate data
 | Hostname inventory, daily dispatch                                                                                                         | ✅ Good    | `scanners/domain-dispatcher` (daily 20:00 UTC)                                                                                                                 | —             |
 | DNS footprint: A, CNAME chain, MX, NS, SOA, wildcard, lame delegation                                                                      | ✅ Good    | `scanners/dns-scanner`                                                                                                                                         | —             |
 | Email records: SPF, DKIM (with selector sync), DMARC, RUA validation                                                                       | ✅ Good    | `dns-scanner`, `services/update-selectors`                                                                                                                     | —             |
+| Mail transport encryption: STARTTLS on MX hosts with ITSP.40.062 protocols, ciphers and certificates; MTA-STS, TLS-RPT, DANE | ❌ Missing | No SMTP connection or mail-server TLS check; MTA-STS, TLS-RPT and DANE aren't queried | 2.26 |
 | TLS and certificate detail per scan (chain, SANs, revocation via CRLite, PQC)                                                              | ✅ Good    | `scanners/web-scanner/scan/tls_scanner`                                                                                                                        | —             |
 | HTTP redirect chain, headers, security.txt                                                                                                 | ✅ Good    | `endpoint_chain_scanner`, `security_txt_check.py`                                                                                                              | —             |
 | Microsoft Defender EASM (seeding, labelling, CVE import) | 🟡 Improve | Used today only for asset discovery (`add-domain-to-easm`, `label-known-easm-assets`, `add-easm-assets-to-tracker`); the CVE import is suspended. Removed in 0.11; weekly discovery (2.1) and the CT monitor (2.2) replace it | 0.11 |
 | Subdomain enumeration | 🟡 Improve | Findomain runs on request per domain (`scans.discovery {domain, orgId}`), for super admins only ("beta"); the frontend button is orphaned. Move to a weekly run per organization | 2.1 |
 | WHOIS / RDAP                                                                                                                               | 🟡 Improve | `dns-scanner/ns_registrar.py` exists but `ENABLE_RDAP_LOOKUP=false` everywhere; no registrant/expiry fields; no UI                                             | 0.4           |
-| DNS extras: CAA, MTA-STS, TLS-RPT, BIMI, DANE, full DNSSEC validation                                                                      | 🟡 Improve | DNSSEC is minimal, though it's a DSD-G DNS requirement. MTA-STS and DANE are CCCS recommendations. CAA, TLS-RPT and BIMI have no GC requirement                | 2.6           |
+| DNS extras: CAA, BIMI, full DNSSEC validation (MTA-STS, TLS-RPT and DANE move to 2.26) | 🟡 Improve | DNSSEC is minimal, though it's a DSD-G DNS requirement. CAA and BIMI have no GC requirement | 2.6 |
 | Certificate inventory as assets (expiry calendar, issuer/CA mix, Entrust-style distrust events)                                            | 🟡 Improve | Collected per scan only; `hasEntrustCertificate` is a one-off flag                                                                                             | 2.4, 2.25 |
 | Certificates from untrusted CAs (list-based chain check) | ❌ Missing | Only `hasEntrustCertificate` flags one CA; no list or chain check | 2.25 |
 | Web component inventory (product and version per web asset) and patch lists | 🟡 Improve | PHP only (`web-processor/php_detection.py`, `php-*` domain tags). EASM web components sit inside `additionalFindings` (suspended), so there's no quick answer to "which of our sites run nginx 1.18?" | 1.9 |
@@ -349,7 +355,7 @@ Most Missing items depend on this model. It is built in work item 1.1 and extend
 
   - Types: `ip`, `certificate`, `service` (ip:port), `component` (product and version, 1.9), `cloud_endpoint`, `lookalike_domain`, `repository` (2.12).
   - Natural keys make shared assets one document: an IP, a certificate fingerprint or a component CPE used by many domains is stored once.
-  - **`domainsToAssets`** edges link a domain to each derived asset. Each edge carries a `relation` (`resolves_to`, `presents_certificate`, `runs_component`, `cname_to`, `impersonated_by`, `referenced_by`), plus `source`, `firstSeen` and `lastSeen`. **`assetLinks`** edges link derived assets to each other (ip → service).
+  - **`domainsToAssets`** edges link a domain to each derived asset. Each edge carries a `relation` (`resolves_to`, `presents_certificate`, `runs_component`, `cname_to`, `impersonated_by`, `referenced_by`, `mx_for`), plus `source`, `firstSeen` and `lastSeen`. **`assetLinks`** edges link derived assets to each other (ip → service).
   - Derived assets have no `claims`. Their org, scope and reachability come from the domains that link to them, so an IP linked from two departments' domains shows in both. When those domains disagree, the derived asset takes the highest criticality and the most-public reachability.
   - Alternative: one collection per type (`ips`, `certificates`, `services`, `components`…). That gives per-type schemas and indexes, but each new type adds a collection, an edge collection and loaders. The single collection is recommended because asset detail, the graph explorer (5.5) and finding lookups are then one traversal from the domain. Decide in 1.1.
 
@@ -618,6 +624,12 @@ Every finding that breaks a GC requirement references a guidance tag whose ID co
 | `ssl27` | SHA-1 or MD5 signature in the certificate chain | DSD-G PKI 4.1 | Required | 0.14 |
 | `email1` | Reversed-acronym alias domain missing | DSD-G Email 2.5 | Recommended | 2.21 |
 | `email2` | Alias domain without MX, SPF, DKIM or DMARC | DSD-G Email 2.5, 1.3 | Recommended | 2.21 |
+| `email3` | Mail server doesn't offer encryption (no STARTTLS) | CCCS ITSP.40.062 | Recommended | 2.26 |
+| `email4` | Mail server offers TLS below 1.2, or ciphers outside ITSP.40.062 | CCCS ITSP.40.062 | Recommended | 2.26 |
+| `email5` | Mail server certificate is expired, untrusted or doesn't match the host | CCCS ITSP.40.062 | Recommended | 2.26 |
+| `email6` | No MTA-STS or DANE, so sending servers can't insist on encryption | CCCS ITSP.40.062, ITSP.40.065 | Recommended | 2.26 |
+| `email7` | MTA-STS policy is in testing mode, unreachable, or doesn't list the MX hosts | CCCS ITSP.40.062 | Recommended | 2.26 |
+| `email8` | DANE record doesn't match the mail server's certificate | CCCS ITSP.40.062, ITSP.40.065 | Recommended | 2.26 |
 | `sys1` | Management interface exposed to the Internet | DSD-G Sys 4.1.2 | Required | 2.10 |
 | `sys2` | End-of-life software visible | DSD-G Sys 1.2 | Required | 2.8 (live with 3.1) |
 | `atr1` | Deprecated GC technology in use | DSD-H, DSD-G AppHost 2.1 | Required | 0.15 |
@@ -626,6 +638,8 @@ Every finding that breaks a GC requirement references a guidance tag whose ID co
 | `prn1` | Printer or multi-function device reachable from the Internet | DSD-G Print 4.1.8 | Required | 2.23 |
 
 Appendix B lists every finding type: live tags, planned tags and threat exposures.
+
+The mail transport tags `email3`–`email8` follow `email2` because the Email page has no clause for transport encryption. Their basis is CCCS guidance, so they are `recommended` unless TBS decides otherwise (see open items). TLS-RPT is recorded with a neutral tag (proposed `email9`) and raises no finding.
 
 `ssl26` and `ssl27` are the next free `ssl` IDs after `ssl25`, the highest used in `web-processor` today; confirm against the guidance collection before assigning.
 
@@ -650,7 +664,7 @@ Appendix B lists every finding type: live tags, planned tags and threat exposure
 | **Department scorecards** | Sortable ranking. Default columns: department, % fully web-compliant, % fully email-compliant, open critical exposures, trend. Optional column groups: roadmap step mix, per-control pass rates, exposure score, MTTR, SLA %, finding counts by type (5.1). The department × control heatmap is an optional view (compliance in 1.6, exposure added in 5.2). Filter by PSD/PGS scope, reachability and tag | Compliance columns via the server-side aggregate — 1.5 | Roadmap mix — 1.8; reachability filter — 1.2; tag filter — 1.10; exposure score — 3.2; exposure / MTTR / SLA columns and finding counts — 5.1, 5.2 |
 | **Department detail** | Same KPIs for one department, its roadmap mix and trends, its 10 domains furthest from full compliance and its 10 worst by risk, and a link to its operator view (read-only) | `ORG_DETAILS_PAGE`, `GET_HISTORICAL_ORG_SUMMARIES` — 1.6 | Roadmap 1.8; worst domains by risk — 3.2 |
 | **Policy compliance**        | DSD Appendix G common configurations (web sites, email, DNS, system management) and the CCCS guidance they cite: % compliant per requirement, gap to target, most common failing guidance tags. CCCS-only recommendations are shown separately | `ORG_NEGATIVE_FINDINGS`, `chartSummaries` — 1.6                                               | Real policy verdict — 3.4                                     |
-| **Threat & advisory impact** | Per CCCS advisory, KEV entry, major CVE or component search (product and version range): affected departments and domains, remediation progress over time (CSEMP government-wide impact assessment) | — | 1.9, 3.1, 3.3 |
+| **Threat & advisory impact** | Per CCCS advisory, KEV entry, major CVE or component search (product and version range), led by the GC-wide web component rollup (share of web domains running each product, with a drill-down by department, 1.9): affected departments and domains, remediation progress over time (CSEMP government-wide impact assessment) | — | 1.9, 3.1, 3.3 |
 | **Reports**                  | Briefing packs and Risk and Compliance Process evidence (PDF/CSV), scheduled monthly snapshot                                                                                                                                                  | Existing super-admin CSVs                                                                     | 5.3, 5.4                                                      |
 | **Department exec mode** (`/o/:org/exec`) | The exec screens scoped to one department, for department CIOs and DGs, with the department's percentile against peers | — | 5.2 |
 
@@ -670,9 +684,9 @@ Appendix B lists every finding type: live tags, planned tags and threat exposure
 | **Overview** | **Next steps:** the few actions that would most improve this department's compliance and exposure, grouped by fix ("Turn on HSTS on 12 websites", "Remove 3 dangling DNS records"), each showing who owns it. Then my work and my team's work, items due soon, full web and email compliance as one sentence each, and what's new since the last visit. Scan health, recent changes and watched domains are links, not panels | Compliance tiles from the existing `web` and `mail` summaries and DMARC phases — 1.4 | Roadmap next steps — 1.8; queue and new since last visit — 1.1; SLA — 4.2; changes — 2.5; scan health — 0.9 |
 | **Exposures** | Work list of findings. Default columns: finding (plain-language title), asset, severity, status, owner (team or person), due. Optional columns: risk score, category, source, KEV/EPSS, first and last seen, tag ID. Saved views. Bulk assign / status / request acceptance / ticket / rescan. The drawer has three layers (B3): what's wrong and what to do; why it matters and the evidence in words; then technical detail (observed value, tag and clause, timeline, comments, tickets, H1 report, validation evidence) | Interim: `AdditionalFindingsList` on the domain page (#7815) | Lifecycle and guidance 1.1 · rescan 0.5 · partner source 2.11 · risk 3.2 · KEV/EPSS 3.1 · validation 4.1 · workflow 4.2 · acceptance 4.3 · tickets 4.4 · H1 4.5 · guidance content 4.6 · built-in views 0.8, user-saved views 5.4 |
 | **Assets** | Domain list. Default columns: domain, web and email compliance step, open findings, owner (team or person), public or internal. Optional columns: risk, asset state, tags, criticality, last scan. Bulk edit. Derived-asset sub-views (IPs, certificates, services, components, cloud endpoints, lookalikes, repositories) and a Candidates sub-view, each lean in the same way | Domains via `PAGINATED_ORG_DOMAINS`, `UPDATE_DOMAINS_BY_FILTERS` — 1.4 | Criticality/owner/reachability 1.2 · roadmap step 1.8 · risk 3.2 · services 2.8 · repositories 2.12 · tags 1.10 · components 1.9 · candidates 2.1/2.2 · IP 2.3 · certs 2.4, 2.25 · lookalikes 2.7 · cloud 2.10 |
-| **Components / patch list** (top-level screen; also an Assets sub-view) | Search by product and version range ("nginx < 1.25.4", "PHP 8.1.x"); matching domains with owner, criticality, public/internal and last seen; CSV export; linked from each advisory | PHP detection results (`phpResult`, `php-*` tags) — 1.9 | Fingerprint library 1.9 · advisory match 3.3 · CVE match 2.8 |
+| **Components / patch list** (top-level screen; also an Assets sub-view) | Leads with the web component rollup: a horizontal bar chart of the share of this department's web domains running each product (for example PHP 32%, .NET 14%, nginx 3%), with a one-line reading, a category filter (platform, web server, content management), a "not identified" bar and a table alternative. Each bar opens that product's patch list. Then search by product and version range ("nginx < 1.25.4", "PHP 8.1.x"); matching domains with owner, criticality, public/internal and last seen; CSV export; linked from each advisory | PHP detection results (`phpResult`, `php-*` tags) — 1.9 | Fingerprint library 1.9 · advisory match 3.3 · CVE match 2.8 |
 | **Asset detail** | Header: plain-language status, owner (team or person), rescan, watch. Tabs: Overview (summary and next steps for this domain) · Exposures · Compliance roadmap, then a **Technical details** group: Web/TLS · Email/DNS · Components · Certificates · Network · Registration (WHOIS) · DMARC · History · Graph | Web/TLS, Email/DNS and DMARC tabs re-host existing `guidance/*` components — 1.4 | Roadmap 1.8 · Exposures 1.1 · Components 1.9 · Registration 0.4 · Certificates 2.4, 2.25 · Network 2.3/2.8 · History 2.5 · DNS extras 2.6 · Graph 5.5 |
-| **Compliance** | Headline: % of domains fully web-compliant and fully email-compliant. Compliance roadmap: domains at each web step (1.8) and each DMARC phase, and for each domain its next step with the guidance tags that block it. Control-by-control breakdown, with plain names first and tag IDs in the technical layer (HTTPS, HSTS, TLS protocols, ciphers, curves, certificates and keys, security headers, security.txt, deprecated technology, SPF, DKIM, DMARC, DNSSEC, DNS hygiene), each labelled with its tag IDs (B7); recommended practices shown separately: pass/fail counts, failing domains, guidance, trend | `HistoricalSummariesGraph`, `AggregatedGuidanceSummary`, `DmarcPhaseStepper` — 1.4 (`TieredSummaries` retired) | Web roadmap 1.8 · new controls 0.12–0.15, 2.6, 2.18 · policy verdict 3.4 |
+| **Compliance** | Headline: % of domains fully web-compliant and fully email-compliant. Compliance roadmap: domains at each web step (1.8) and each DMARC phase, and for each domain its next step with the guidance tags that block it. Control-by-control breakdown, with plain names first and tag IDs in the technical layer (HTTPS, HSTS, TLS protocols, ciphers, curves, certificates and keys, security headers, security.txt, deprecated technology, SPF, DKIM, DMARC, DNSSEC, DNS hygiene, mail transport encryption), each labelled with its tag IDs (B7); recommended practices shown separately: pass/fail counts, failing domains, guidance, trend | `HistoricalSummariesGraph`, `AggregatedGuidanceSummary`, `DmarcPhaseStepper` — 1.4 (`TieredSummaries` retired) | Web roadmap 1.8 · new controls 0.12–0.15, 2.6, 2.18, 2.26 · policy verdict 3.4 |
 | **Email / DMARC**        | Domain summary table and per-domain report                                                                                                                                                                                                                                                                                             | `DmarcByDomainPage.js`, `DmarcReportPage.js` (split into hook + presentational parts) — 1.4           | —                                                                                                                               |
 | **Changes**              | Feed of new assets, ports, certificate and technology changes, regressions, new CVEs; filterable and subscribable                                                                                                                                                                                                                      | —                                                                                                     | 2.5                                                                                                                             |
 | **Validation**           | Rescan requests with live status; validation evidence attached from departmental, SSC and CCCS testing (a reference only for Protected B reports); results history                                                                                                                                                                                                                | Revived `ScanDomain.js`, `subscriptions.js` — 0.5                                                     | 4.1                                                                                                                             |
@@ -768,6 +782,7 @@ Each item lists only the layers it touches; "—" means no change. Exec and Oper
 | 2.23 | Internet-exposed printers and multi-function devices                       | DSD-G Print 4.1.8                     |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 2.24 | Remote-access portal inventory and patch status                            | DSD-G RA 1.1, 2.1, 3.3                |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 2.25 | Untrusted-CA certificate detection                                         | DSD-G Web 1.3; to confirm             |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
+| 2.26 | Mail transport encryption (STARTTLS, MTA-STS, TLS-RPT, DANE) | CCCS ITSP.40.062, ITSP.40.065 | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 3.1 | Enrichment service: NVD, KEV, EPSS | VMG | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 3.2  | Risk score and ranked queue                                                | VMG                                   |  ✓   |    ✓     |  ✓  |  ✓   |    ✓     |
 | 3.3 | CCCS advisories as data | CSEMP, PSD 4.4.17 | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -1154,14 +1169,16 @@ Phase 0 ships backend and pipeline work first. Its frontend bullets land in the 
   - Passive service banners (2.8) write the same edges with their own `source`.
   - The `powered-by-php` and `php-*` domain labels become system tags derived from the inventory (1.10).
 
+- **Rollup:** `services/summaries` writes a daily count of in-scope web domains running each product, per org and GC-wide. Each product carries a category: platform (PHP, .NET, Java), web server (nginx, Apache, IIS) or content management (WordPress, Drupal). The rollup also counts domains with no identified component. Shares use in-scope web domains as the denominator, so they can add up to more than 100% when a site runs several products.
 - **Data:** `domainAssets(type=component)` and `domainsToAssets(relation=runs_component)`. Components are inventory, not findings. A finding is raised only when a component matches a known vulnerability (2.8, 3.1, 3.3).
 - **API:**
 
   - `components(filter: {product, vendor, versionRange})` with the matching domains; `Domain.components`.
   - `patchList(product + versionRange, or advisoryId, scope)` returns the matching domains with org, owner, criticality, reachability and last seen, scoped by permission. CSV export; GC-wide lists are audit-logged.
+  - `componentRollup(scope, orgId, category, top)` returns, per product, the domain count, the share of in-scope web domains and the number of versions seen, plus the "not identified" count.
 
-- **FE Operator:** Assets → Components (inventory with counts by product and version), a patch-list search with CSV export, and a Components tab on asset detail.
-- **FE Exec:** a GC-wide patch-list search showing affected departments and domain counts.
+- **FE Operator:** the Components screen leads with the rollup chart. It shows horizontal bars for the share of the department's web domains running each product, a one-line reading ("PHP runs on about a third of your websites"), a category filter and a table alternative. Each bar opens the patch list for that product, with its versions. Below come the inventory with counts by product and version, the patch-list search with CSV export, and a Components tab on asset detail.
+- **FE Exec:** the GC-wide rollup chart, with a drill-down from each product to the departments running it, and a GC-wide patch-list search showing affected departments and domain counts. Until the exec view ships (1.6), super admins see the GC-wide rollup on the Components screen.
 - **Limits:** passive detection only sees what a site discloses. A site that hides its version is listed as "version unknown" and still belongs on the patch list. Coverage (% of web domains with an identified component) is reported per org.
 
 ### 1.10 Tags: shared, categorised, applied by system or operator
@@ -1267,7 +1284,7 @@ Phase 0 ships backend and pipeline work first. Its frontend bullets land in the 
 
 ## Phase 2 — Discovery: Tracker's own passive collection first
 
-Tracker's discovery doesn't depend on partner data. An aggregated pipeline from CCCS ObservationDeck or SSC attack surface management (2.11) may add to it later. Every item in this phase works on passive sources: public data, DNS, CT logs, commercial passive datasets, and the HTTPS requests Tracker already makes to public web endpoints. 2.11 scopes that pipeline. Every derived asset is stored in `domainAssets` and linked to the domain it came from (B1).
+Tracker's discovery doesn't depend on partner data. An aggregated pipeline from CCCS ObservationDeck or SSC attack surface management (2.11) may add to it later. Every item in this phase works on passive sources: public data, DNS, CT logs, commercial passive datasets, and the HTTPS requests Tracker already makes to public web endpoints. 2.11 scopes that pipeline. 2.26 adds a standard SMTP connection to each published mail server that stops after the TLS handshake. Every derived asset is stored in `domainAssets` and linked to the domain it came from (B1).
 
 ### 2.1 Weekly per-org subdomain enumeration, candidate review and registry reconciliation
 
@@ -1342,10 +1359,10 @@ Tracker's discovery doesn't depend on partner data. An aggregated pipeline from 
 | Record                        | Governed by                                     | How Tracker shows it                  |
 | ----------------------------- | ----------------------------------------------- | ------------------------------------- |
 | DNSSEC signing and validation | DSD-G DNS 3.1.3, 3.1.7                          | Compliance control (pass/fail)        |
-| MTA-STS, DANE/TLSA            | CCCS recommendations (ITSP.40.062, ITSP.40.065) | "Recommended", never a policy failure |
-| CAA, TLS-RPT, BIMI | No GC requirement | Informational: neutral tags, no findings |
+| CAA, BIMI | No GC requirement | Informational: neutral tags, no findings |
 
-- **Pipeline:** `dns-scanner` adds CAA, MTA-STS, TLS-RPT, BIMI, DANE/TLSA and DNSSEC signing detection (`dns10`; validation and algorithms are in 2.18); `dns-processor` maps them to guidance tags with a `requirementLevel` (required, recommended or informational; the field arrives in 0.12).
+- **Mail records:** MTA-STS, TLS-RPT and DANE/TLSA moved to 2.26, which checks them together with the mail servers' encryption.
+- **Pipeline:** `dns-scanner` adds CAA, BIMI and DNSSEC signing detection (`dns10`; validation and algorithms are in 2.18); `dns-processor` maps them to guidance tags with a `requirementLevel` (required, recommended or informational; the field arrives in 0.12).
 - **Data:** new fields on DNS results; new entries in `services/guidance/guidance.json` carrying the requirement level and source clause (fields from 0.12).
 - **API:** fields on `DnsScan`; `requirementLevel` on guidance tags.
 - **FE Operator:** extra rows in the Email/DNS tab, grouped by requirement level. DNSSEC becomes a Compliance control.
@@ -1592,6 +1609,38 @@ Tracker's discovery doesn't depend on partner data. An aggregated pipeline from 
 - **FE Exec:** count of certificates from untrusted CAs, per department.
 - **FE Admin:** an Untrusted CAs screen with the list, add and edit rule, retire, version history, and a preview of affected domains.
 
+### 2.26 Mail transport encryption (STARTTLS, MTA-STS, TLS-RPT, DANE)
+
+- **Basis:** CCCS ITSP.40.062 (TLS for mail; MTA-STS in enforce mode, or DANE) and ITSP.40.065. The Email common configuration page has no clause on transport encryption, so these tags are `recommended` (B7) unless TBS makes them required (see open items).
+- **Tags:** `email3`–`email8` (B7). TLS-RPT presence gets a neutral tag and raises no finding.
+- **What it answers:** "Is email to this department encrypted in transit, and can sending servers insist on it?"
+- **Pipeline:**
+
+  - **Mail servers.** For each unique MX host found by `dns-scanner`, a mail TLS check runs once a day, reusing the `web-scanner` TLS scanner. sslyze 6.3.1, already in `scanners/web-scanner/requirements.txt`, supports SMTP STARTTLS.
+    - The connection sends EHLO, STARTTLS and the TLS handshake, then QUIT. It never sends MAIL FROM or a message.
+    - It records protocols, ciphers, curves and the certificate chain.
+    - It uses a published source IP, an identifying EHLO name, and a per-host rate limit (the `WEB_SCANNER_IPS` pattern).
+  - **Shared hosts.** MX hosts shared by many domains (for example Microsoft 365 or SSC-run gateways) are checked once, and the result is linked to every domain that uses them.
+  - **DNS policies.** `dns-scanner` queries the `_mta-sts` and `_smtp._tls` TXT records and DANE TLSA records (`_25._tcp.<mx>`). It fetches the MTA-STS policy file over HTTPS from `mta-sts.<domain>`.
+  - **Scoring.** `dns-processor` scores the results, using the same ITSP.40.062 classes as web TLS (it reads `tls-guidance.json` from `web-processor`). It raises `email3`–`email8` for each mail domain, and checks the MTA-STS policy mode and MX list against the MX records. A DANE result is valid only when the zone is DNSSEC-signed. Until 2.6 adds `dns10`, 2.26 uses the existing `minimal_dnssec_check` in `dns-scanner`.
+  - **Subjects.** The scan request and result subjects are proposed as `scans.mail_tls_requests` and `scans.mail_tls_results`.
+
+- **Data:**
+
+  - Until 1.1: a `mailTls` result per MX host on the DNS scan result, with the tags in `negativeTags`.
+  - From 1.1: `domainAssets(type=service)` for each `mx-host:25`, linked to the domain by an `mx_for` relation, with the TLS result as scan data.
+  - On the DNS result: `mtaSts {mode, maxAge, mxPatterns, fetchedAt}`, `tlsRpt {rua}` and `dane {tlsa[], matches}`.
+
+- **API:** `DnsScan.mailTls` (per MX host: STARTTLS offered, protocols, cipher classes, certificate validity), `mtaSts`, `tlsRpt` and `dane`; a mail transport status on the domain, with a filter.
+- **FE Operator:**
+
+  - An "Email encryption in transit" control on Compliance, under recommended practices.
+  - A plain summary on the asset's Email/DNS tab, such as "Email to this domain is encrypted, but sending servers can't insist on it". Each MX host's details sit in the technical layer.
+  - Grouped next steps such as "Publish an MTA-STS policy for 9 email domains".
+
+- **FE Exec:** optional scorecard columns for the share of email domains whose mail servers all offer TLS 1.2 or higher, and the share protected by MTA-STS or DANE.
+- **Partners:** SSC runs many GC mail servers. Share results with SSC, and agree how a finding on a shared gateway is routed (see open items).
+
 ## Phase 3 — Prioritization
 
 ### 3.1 Enrichment service: NVD, KEV, EPSS
@@ -1829,7 +1878,7 @@ Tracker's discovery doesn't depend on partner data. An aggregated pipeline from 
   - The API enforces every permission. `can()` only controls what the UI shows.
   - Restricted finding types (Classification) keep minimal evidence, and every view is audit-logged.
   - Privacy Impact Assessments are complete before leaked-credential data (2.9), HackerOne researcher data (4.5) or employee-created repository data (2.12) is ingested.
-  - Detection is passive. Tracker sends no exploit payloads, makes no authentication attempts, does not store retrieved file contents or secret values, and does not read or list cloud storage contents.
+  - Detection is passive. The only connections Tracker opens are HTTPS requests to public web endpoints and, from 2.26, SMTP connections to published mail servers that stop after the TLS handshake. Tracker sends no exploit payloads, makes no authentication attempts, does not store retrieved file contents or secret values, and does not read or list cloud storage contents.
   - API tokens and webhook secrets are hashed.
   - Retention is 7 years for findings, comments, rollups and asset history, to back Risk and Compliance Process evidence. Exceptions: `changeEvents` (13 months) and data whose PIA sets a shorter period (2.9).
 
@@ -1848,6 +1897,7 @@ Items marked **Gate** block that item's go-live. The rest are to confirm during 
 
 **Platform**
 
+- **Gate: Outbound port 25 (2.26).** Staging and production run on Azure (AKS). Azure allows outbound TCP port 25 only for Enterprise Agreement and Microsoft Customer Agreement Enterprise subscriptions; Enterprise Dev/Test can request removal, and every other type is blocked with no exception. Confirm the subscription type for both clusters, or run the mail TLS check from a host that allows port 25, before 2.26 starts.
 - **Gate: Database hosting (1.12).** PostgreSQL is agreed. Choose the hosting before 1.1 starts: a managed service in a Canadian region (Cloud SQL or AlloyDB on GCP, Azure Database for PostgreSQL), or CloudNativePG on Tracker's clusters.
 - **Staging (0.16).** The bounded domain set staging scans, the promotion checks, and who approves a promotion.
 - **Teams (1.11).** Whether teams need a lead role; whether a team can be the risk authority's scope; and what happens to assignments when a team is deleted or a domain's owning team changes (the schema proposes: person assignees stay, team-only assignments become unassigned, open findings keep their current assignee).
@@ -1896,6 +1946,8 @@ Items marked **Gate** block that item's go-live. The rest are to confirm during 
 - **CCCS advisory parsing (3.3).** Where structured product and version data comes from, since CCCS advisories are prose, and how matches are confirmed.
 - **CDN/WAF detection (2.22, 3.2).** Confirm the detection method in 2.22; 3.2 reuses it.
 - **GC-approved CDN list (2.22).** Where the list is published and who maintains it.
+- **Mail transport encryption level (2.26).** Whether TBS makes STARTTLS with TLS 1.2 or higher (and MTA-STS or DANE) required for GC email. That would move `email3`–`email8` from recommended to required, and could add a step to the email roadmap.
+- **SSC-run mail gateways (2.26).** How findings on shared SSC or Microsoft 365 gateways are routed, and whether SSC wants advance notice of the SMTP checks and their source IP.
 - **Primary email domains (2.21).** Each department's primary email domain, and whether the alias rule applies.
 - **Deprecated-technology fingerprints (0.15).** Who maintains the header-to-version mappings as the TBS list changes.
 
@@ -1950,6 +2002,8 @@ Items marked **Gate** block that item's go-live. The rest are to confirm during 
 
   - an operator filters assets, triages and assigns an exposure, requests a rescan, and sees it auto-resolve;
   - an operator searches components for a product and version range and exports the patch list;
+  - an operator opens the component rollup, picks a bar and lands on that product's patch list;
+  - mail TLS checks against three test MX hosts (STARTTLS offered, no STARTTLS, TLS 1.0 only) raise the right `email` tags;
   - an operator follows a domain's next steps on the web roadmap and sees it move a step after the fix;
   - an exec drills down GC → department → domain in read-only mode;
   - a user switches to scroller mode, deep-links to a section, reloads, and the mode persists;
@@ -2032,7 +2086,7 @@ An asterisk (*) marks a work item that needs a privacy, legal or partner sign-of
 | `dmarc9` | DMARC `pct` invalid | DSD-G Email 1.3 (CCCS B.3.1) |
 | `dmarc24` | RUA doesn't include `dmarc@cyber.gc.ca` | DSD-G Email 1.3.4 (CCCS B.3.1) |
 
-## GC compliance: planned tags (29)
+## GC compliance: planned tags (35)
 
 "Recommended" tags show in compliance views but don't fail a department's policy verdict (3.4).
 
@@ -2061,6 +2115,12 @@ An asterisk (*) marks a work item that needs a privacy, legal or partner sign-of
 | `ssl27` | SHA-1 or MD5 signature in the certificate chain | DSD-G PKI 4.1 | Required | 0.14 |
 | `email1` | Reversed-acronym alias domain missing | DSD-G Email 2.5 | Recommended | 2.21 |
 | `email2` | Alias domain without MX, SPF, DKIM or DMARC | DSD-G Email 2.5, 1.3 | Recommended | 2.21 |
+| `email3` | Mail server doesn't offer encryption (no STARTTLS) | CCCS ITSP.40.062 | Recommended | 2.26 |
+| `email4` | Mail server offers TLS below 1.2, or ciphers outside ITSP.40.062 | CCCS ITSP.40.062 | Recommended | 2.26 |
+| `email5` | Mail server certificate is expired, untrusted or doesn't match the host | CCCS ITSP.40.062 | Recommended | 2.26 |
+| `email6` | No MTA-STS or DANE, so sending servers can't insist on encryption | CCCS ITSP.40.062, ITSP.40.065 | Recommended | 2.26 |
+| `email7` | MTA-STS policy is in testing mode, unreachable, or doesn't list the MX hosts | CCCS ITSP.40.062 | Recommended | 2.26 |
+| `email8` | DANE record doesn't match the mail server's certificate | CCCS ITSP.40.062, ITSP.40.065 | Recommended | 2.26 |
 | `sys1` | Management interface exposed to the Internet | DSD-G Sys 4.1.2 | Required | 2.10 |
 | `sys2` | End-of-life software visible | DSD-G Sys 1.2 | Required | 2.8 (live with 3.1) |
 | `atr1` | Deprecated GC technology in use | DSD-H, DSD-G AppHost 2.1 | Required | 0.15 |

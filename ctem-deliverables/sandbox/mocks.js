@@ -59,7 +59,10 @@ function connection(items, args = {}) {
 }
 
 // ───────── handwritten objects ─────────
-const orgOfDomain = (name) => (name.endsWith('canada.ca') && !name.includes('hc-sc') ? D.ORGS[1] : D.ORGS[0]);
+// Other organizations' web domains (component rollup, 1.9) map explicitly; the rest follow the HC / PHAC rule.
+const DOMAIN_ORGS = new Map(D.OTHER_WEB_DOMAINS.map((x) => [x.domain, x.org]));
+const orgOfDomain = (name) => (DOMAIN_ORGS.has(name) ? D.ORGS.find((o) => o.id === DOMAIN_ORGS.get(name))
+  : name.endsWith('canada.ca') && !name.includes('hc-sc') ? D.ORGS[1] : D.ORGS[0]);
 const isoDaysAgo = (days) => new Date(BASE_TIME - days * DAY).toISOString();
 const claimId = (domain) => `claim-${domain}`;
 const reviewedClaims = new Set();
@@ -272,12 +275,17 @@ function domainSummary(spec, ctx) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Team filter on domains (DomainFilterCategory TEAM): filterValue is a team ID, or none. Other categories are ignored. */
+/**
+ * Domain filters: TEAM (filterValue a team ID, or none) and MAIL_TRANSPORT (filterValue a MailTransportStatusEnum
+ * value, 2.26). Other categories are ignored.
+ */
 function matchesDomainFilters(spec, filters) {
   return (filters || []).every((flt) => {
-    if (!flt || flt.filterCategory !== 'TEAM') return true;
-    const team = domainTeams.get(spec.domain) || 'none';
-    const eq = team === String(flt.filterValue || 'none');
+    if (!flt) return true;
+    let eq;
+    if (flt.filterCategory === 'TEAM') eq = (domainTeams.get(spec.domain) || 'none') === String(flt.filterValue || 'none');
+    else if (flt.filterCategory === 'MAIL_TRANSPORT') eq = mailEval(spec.domain).status === String(flt.filterValue);
+    else return true;
     return flt.comparison === 'NOT_EQUAL' ? !eq : eq;
   });
 }
@@ -304,7 +312,7 @@ function guidanceObject(entry, ctx) {
   const level = entry.level || null;
   return {
     __typename: 'GuidanceTag', id: `guidance-${entry.tagId}`, tagId: entry.tagId, kind: entry.kind, tagName, plainName, standardName, action, guidance, nextSteps,
-    refLinks: [], refLinksTech: [], polarity: entry.kind === 'GUIDANCE_TAG' ? 'NEGATIVE' : null,
+    refLinks: [], refLinksTech: [], polarity: entry.polarity || (entry.kind === 'GUIDANCE_TAG' ? 'NEGATIVE' : null),
     requirement: entry.requirement || null, requirementLevel: level, effectiveLevel: level && entry.countsFrom > TODAY ? 'INFORMATIONAL' : level,
     countsFrom: entry.countsFrom || null, defaultSeverity: entry.defaultSeverity, control: entry.control || null,
     roadmapStep: entry.roadmap ? { roadmap: entry.roadmap[0], webStep: entry.roadmap[0] === 'WEB' ? entry.roadmap[1] : null, emailStep: entry.roadmap[0] === 'EMAIL' ? entry.roadmap[1] : null } : null,
@@ -340,13 +348,206 @@ function componentObject(c) {
     __typename: 'ComponentAsset', id: `component-${key.replace(/\s+/g, '-').toLowerCase()}`, assetType: 'COMPONENT', key,
     vendor: c.vendor, product: c.product, version: c.version, cpe: `cpe:2.3:a:${c.vendor.toLowerCase().replace(/\s+/g, '_')}:${c.product.toLowerCase().replace(/\s+/g, '_')}:${c.version}`,
     domainCount: D.COMPONENTS.filter((x) => x.product === c.product && x.version === c.version).length, endOfLife: c.product === 'Apache HTTP Server' && c.version === '2.4.54',
+    category: (D.COMPONENT_PRODUCTS[c.product] || {}).category || null,
     supportStatus: null,
   };
+}
+
+// ───────── component rollup (1.9) ─────────
+// In-scope web domains: the sample domains that answered a web scan in the last 180 days (old-clinics and print did
+// not; see lastActiveAt), plus the other organizations' web domains. Only verified organizations count.
+const isWebDomain = (spec) => !(spec.web === 0 && spec.mail === 0);
+const rollupWebDomains = () => [
+  ...D.DOMAINS.filter(isWebDomain).map((d) => ({ domain: d.domain, org: orgOfDomain(d.domain).id })),
+  ...D.OTHER_WEB_DOMAINS,
+].filter((w) => D.ORGS.find((o) => o.id === w.org).verified);
+const pct1 = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : 0);
+
+function rollupReading(top, gc, ctx) {
+  if (!top) return null;
+  const p = top.percentage;
+  const [en, fr] = p >= 60 ? ['most', 'la plupart'] : p >= 47 ? ['about half', 'environ la moitié'] : p >= 40 ? ['almost half', 'près de la moitié'] : p >= 30 ? ['about a third', 'environ un tiers'] : p >= 20 ? ['about a quarter', 'environ un quart'] : p >= 10 ? ['about one in ten', 'environ un sur dix'] : ['a few', 'quelques-uns'];
+  if (isFrench(ctx)) return `${top.name} est utilisé sur ${fr} ${gc ? 'des sites Web du GC' : 'de vos sites Web'}`;
+  return `${top.name} runs on ${en} of ${gc ? 'GC websites' : 'your websites'}`;
+}
+
+/** The rollup over the given organizations. byOrganization is filled at GC scope only. */
+function componentRollupObject(orgIds, scope, args) {
+  const web = rollupWebDomains().filter((w) => orgIds.includes(w.org));
+  const webSet = new Set(web.map((w) => w.domain));
+  const comps = D.COMPONENTS.filter((c) => webSet.has(c.domain));
+  const identified = new Set(comps.map((c) => c.domain));
+  const gc = scope.level === 'GC';
+  const groups = new Map();
+  for (const c of comps) {
+    const meta = D.COMPONENT_PRODUCTS[c.product] || { name: c.product, category: null };
+    if (args.category && meta.category !== args.category) continue;
+    if (!groups.has(c.product)) groups.set(c.product, { meta, vendor: c.vendor, rows: [] });
+    groups.get(c.product).rows.push(c);
+  }
+  const products = [...groups.entries()].map(([product, g]) => {
+    const domains = [...new Set(g.rows.map((c) => c.domain))];
+    const versions = new Map();
+    for (const c of g.rows) versions.set(c.version || null, new Set([...(versions.get(c.version || null) || []), c.domain]));
+    const orgCounts = orgIds.map((id) => {
+      const own = web.filter((w) => w.org === id).length;
+      const n = domains.filter((d) => orgOfDomain(d).id === id).length;
+      return { id, n, own };
+    }).filter((x) => x.n > 0).sort((x, y) => y.n - x.n || x.id.localeCompare(y.id));
+    return {
+      __typename: 'ComponentRollupProduct', product, name: g.meta.name, vendor: g.vendor, category: g.meta.category,
+      domainCount: domains.length, percentage: pct1(domains.length, web.length), versionsSeen: versions.size,
+      versions: [...versions.entries()].sort((x, y) => (x[0] === null ? 1 : y[0] === null ? -1 : compareVersions(y[0], x[0]))).map(([version, set]) => ({ __typename: 'ComponentVersionCount', version, domainCount: set.size })),
+      organizationCount: gc ? orgCounts.length : null,
+      byOrganization: gc ? orgCounts.map((x) => ({ __typename: 'ComponentRollupOrgCount', organization: orgObject(D.ORGS.find((o) => o.id === x.id)), domainCount: x.n, webDomainCount: x.own, percentage: pct1(x.n, x.own) })) : null,
+    };
+  }).sort((x, y) => y.domainCount - x.domainCount || x.name.localeCompare(y.name));
+  const top = args.top == null ? 10 : Math.max(0, args.top);
+  const notIdentified = web.filter((w) => !identified.has(w.domain)).length;
+  const org = scope.level === 'ORGANIZATION' ? D.ORGS.find((o) => o.id === scope.orgId) : null;
+  return {
+    __typename: 'ComponentRollup', scope: { __typename: 'Scope', level: scope.level, organization: org ? orgObject(org) : null }, asOf: TODAY, category: args.category || null,
+    webDomainCount: web.length, notIdentifiedCount: notIdentified, notIdentifiedPercentage: pct1(notIdentified, web.length),
+    productCount: products.length, products: products.slice(0, top),
+    reading: (_a, ctx) => rollupReading(products[0], gc, ctx),
+  };
+}
+
+// ───────── mail transport encryption (2.26) ─────────
+const M_HOSTS = D.MAIL_HOSTS;
+const mailDomainsOf = (host) => Object.keys(D.MAIL).filter((d) => D.MAIL[d].mx.includes(host));
+const tagList = (ids, ctx) => ids.map((id) => guidanceObject(guidanceEntry(id), ctx)).filter(Boolean);
+const tls12Only = (h) => h.startTls && h.protocols.length > 0 && h.protocols.every((p) => ['TLSv1.2', 'TLSv1.3'].includes(p));
+/** Host-level negative tags: email3 (no STARTTLS), email4 (TLS < 1.2 or non-approved cipher), email5 (certificate). */
+function hostTags(h) {
+  if (!h.startTls) return ['email3'];
+  const out = [];
+  if (!tls12Only(h) || h.ciphers.some((c) => c[2] === 'NOT_APPROVED')) out.push('email4');
+  if (h.cert && h.cert.problems.length) out.push('email5');
+  return out;
+}
+
+/** The domain-level evaluation: status, tags (email3 to email8) and protection. */
+function mailEval(domain) {
+  const m = D.MAIL[domain];
+  if (!m) return { status: 'NO_MAIL', tags: [], protectedBy: [], hosts: [], covers: null };
+  const hosts = m.mx.map((name) => ({ name, ...M_HOSTS[name] }));
+  const tags = [...new Set(hosts.flatMap(hostTags))];
+  const covers = Boolean(m.mtaSts) && hosts.every((h) => m.mtaSts.mxPatterns.some((p) => (p.startsWith('*.') ? h.name.endsWith(p.slice(1)) : h.name === p)));
+  const mtaStsOn = Boolean(m.mtaSts) && m.mtaSts.mode === 'ENFORCE' && covers;
+  const daneOn = Boolean(m.tlsa && m.tlsa.length) && m.dnssecSigned && m.tlsa.every((t) => t[5]);
+  if (m.mtaSts && (m.mtaSts.mode === 'TESTING' || !covers)) tags.push('email7');
+  if (m.tlsa && m.tlsa.some((t) => !t[5])) tags.push('email8');
+  if ((!m.mtaSts || m.mtaSts.mode === 'NONE') && !(m.tlsa && m.tlsa.length)) tags.push('email6');
+  const protectedBy = [mtaStsOn && 'MTA_STS', daneOn && 'DANE'].filter(Boolean);
+  const status = tags.includes('email3') ? 'NOT_ENCRYPTED' : tags.includes('email4') || tags.includes('email5') ? 'WEAK_ENCRYPTION' : protectedBy.length ? 'ENFORCED' : 'ENCRYPTED';
+  return { status, tags, protectedBy, hosts, m, covers };
+}
+
+const MAIL_SUMMARY = {
+  NO_MAIL: ['This domain doesn\'t receive email', 'Ce domaine ne reçoit pas de courriel'],
+  NOT_CHECKED: ['Email encryption hasn\'t been checked yet', 'Le chiffrement des courriels n\'a pas encore été vérifié'],
+  NOT_ENCRYPTED: ['Email to this domain can travel unencrypted', 'Les courriels destinés à ce domaine peuvent circuler sans chiffrement'],
+  WEAK_ENCRYPTION: ['Email to this domain is encrypted, but with outdated settings', 'Les courriels destinés à ce domaine sont chiffrés, mais avec des paramètres désuets'],
+  ENCRYPTED: ['Email to this domain is encrypted, but sending servers can\'t insist on it', 'Les courriels destinés à ce domaine sont chiffrés, mais les serveurs d\'envoi ne peuvent pas l\'exiger'],
+  ENFORCED: ['Email to this domain is encrypted, and sending servers must use encryption', 'Les courriels destinés à ce domaine sont chiffrés, et les serveurs d\'envoi doivent utiliser le chiffrement'],
+};
+
+function mailTransportObject(domain) {
+  const e = mailEval(domain);
+  return {
+    __typename: 'MailTransportSummary', status: e.status, summary: (_a, ctx) => MAIL_SUMMARY[e.status][isFrench(ctx) ? 1 : 0],
+    mxHostCount: e.hosts.length, startTlsHostCount: e.hosts.filter((h) => h.startTls).length, tls12HostCount: e.hosts.filter(tls12Only).length,
+    sharedHostCount: e.hosts.filter((h) => h.shared).length, protectedBy: e.protectedBy, checkedAt: e.hosts.length ? isoDaysAgo(0.2) : null,
+    guidanceTags: (_a, ctx) => tagList(e.tags, ctx),
+  };
+}
+
+/** DomainStatus.mailTransport: PASS when ENFORCED, INFO otherwise (the tags are RECOMMENDED), null without mail. */
+const mailControlStatus = (status) => (status === 'ENFORCED' ? 'PASS' : ['NO_MAIL', 'NOT_CHECKED'].includes(status) ? null : 'INFO');
+
+function mxServiceObject(host) {
+  const h = M_HOSTS[host];
+  const domains = mailDomainsOf(host);
+  return {
+    __typename: 'ServiceAsset', id: `service-${host}-25`, assetType: 'SERVICE', key: `${host}:25`, firstSeen: isoDaysAgo(30), lastSeen: isoDaysAgo(0.2),
+    ip: h.ips[0], port: 25, protocol: 'tcp', banner: `220 ${host} ESMTP`, product: null, version: null, cpe: null, role: 'MAIL_SERVER', source: 'tracker-mail-tls', reachability: 'PUBLIC',
+    domains: (a) => connection(domains.map(domainObject), a),
+    mailTls: () => mailTlsObject(host, domains[0]),
+  };
+}
+
+function mailTlsObject(host, domain) {
+  const h = M_HOSTS[host];
+  const m = D.MAIL[domain] || { mx: [] };
+  const tlsa = (m.tlsa || []).find((t) => t[0] === host);
+  const cert = h.cert;
+  return {
+    __typename: 'MailTlsResult', host, preference: 10 * (m.mx.indexOf(host) + 1), ipAddresses: h.ips, checkedAt: isoDaysAgo(0.2), reachable: true,
+    startTlsOffered: h.startTls, protocols: h.protocols, tls12OrHigher: h.startTls ? tls12Only(h) : null,
+    cipherClasses: [...new Set(h.ciphers.map((c) => c[2]))],
+    ciphers: h.ciphers.map(([name, protocol, cls]) => ({ __typename: 'TlsParameterResult', name, protocol, parameterClass: cls })),
+    curves: h.curves.map(([name, cls]) => ({ __typename: 'TlsParameterResult', name, protocol: null, parameterClass: cls })),
+    certificateValid: cert ? cert.problems.length === 0 : null, certificateProblems: cert ? cert.problems : [],
+    certificateChainInfo: cert ? {
+      __typename: 'CertificateChainInfo', passedValidation: cert.problems.length === 0, hasEntrustCertificate: cert.issuer.startsWith('Entrust'),
+      certificateChain: [{ __typename: 'Certificate', issuer: `O=${cert.issuer}`, subject: `CN=${cert.subject}`, notValidBefore: '2025-12-01T00:00:00.000Z', notValidAfter: cert.notAfter, signatureHashAlgorithm: 'sha256',
+        publicKey: { __typename: 'CertificatePublicKey', type: 'RSA', size: 2048, curve: null, meetsMinimum: true, phaseOut: true } }],
+    } : null,
+    shared: h.shared, sharedDomainCount: mailDomainsOf(host).length, provider: h.provider,
+    daneMatches: tlsa ? tlsa[5] : null,
+    mtaStsListed: m.mtaSts ? m.mtaSts.mxPatterns.some((p) => (p.startsWith('*.') ? host.endsWith(p.slice(1)) : host === p)) : null,
+    serviceAsset: () => mxServiceObject(host),
+    positiveTags: (_a, ctx) => [], neutralTags: (_a, ctx) => [],
+    negativeTags: (_a, ctx) => tagList(hostTags(h), ctx),
+  };
+}
+
+function dnsScanObject(spec) {
+  const e = mailEval(spec.domain);
+  const m = D.MAIL[spec.domain];
+  const domainTags = (ids) => (_a, ctx) => tagList(e.tags.filter((t) => ids.includes(t)), ctx);
+  return {
+    __typename: 'DNSScan', id: `dns-scan-${spec.domain}`, domain: spec.domain, timestamp: isoDaysAgo(0.1),
+    mailTls: m ? m.mx.map((host) => mailTlsObject(host, spec.domain)) : [],
+    mtaSts: m ? {
+      __typename: 'MtaStsResult', recordExists: Boolean(m.mtaSts), record: m.mtaSts ? `v=STSv1; id=${m.mtaSts.id}` : null,
+      mode: m.mtaSts ? m.mtaSts.mode : null, maxAge: m.mtaSts ? m.mtaSts.maxAge : null, mxPatterns: m.mtaSts ? m.mtaSts.mxPatterns : [],
+      fetchedAt: m.mtaSts ? isoDaysAgo(0.2) : null, policyReachable: m.mtaSts ? true : null, fetchError: null,
+      coversAllMxHosts: m.mtaSts ? e.covers : null, requirementLevel: 'RECOMMENDED',
+      guidanceTags: domainTags(['email6', 'email7']),
+    } : null,
+    tlsRpt: m ? {
+      __typename: 'TlsRptResult', recordExists: Boolean(m.tlsRpt), record: m.tlsRpt ? `v=TLSRPTv1; rua=${m.tlsRpt.join(',')}` : null, rua: m.tlsRpt || [],
+      requirementLevel: 'INFORMATIONAL', guidanceTags: (_a, ctx) => (m.tlsRpt ? tagList(['email9'], ctx) : []),
+    } : null,
+    dane: m ? {
+      __typename: 'DaneResult', dnssecSigned: Boolean(m.dnssecSigned), requirementLevel: 'RECOMMENDED',
+      matches: m.tlsa && m.tlsa.length ? m.tlsa.every((t) => t[5]) : null,
+      tlsa: (m.tlsa || []).map(([host, usage, selector, matchingType, data, matches]) => ({ __typename: 'TlsaRecord', host, name: `_25._tcp.${host}`, usage, selector, matchingType, data, matches })),
+      guidanceTags: domainTags(['email6', 'email8']),
+    } : null,
+  };
+}
+
+/** Exec shares (2.26) over the given mail domains; null when there are none. */
+function mailShares(domains) {
+  const evals = domains.filter((d) => D.MAIL[d]).map(mailEval);
+  if (!evals.length) return { tls12: null, protectedShare: null };
+  return { tls12: pct1(evals.filter((e) => e.hosts.every(tls12Only)).length, evals.length), protectedShare: pct1(evals.filter((e) => e.protectedBy.length).length, evals.length) };
 }
 
 function domainObject(d) {
   const spec = typeof d === 'string' ? D.DOMAINS.find((x) => x.domain === d) || { domain: d, reach: 'PUBLIC', web: 1, mail: 1, risk: 50 } : d;
   const comps = () => D.COMPONENTS.filter((c) => c.domain === spec.domain).map(componentObject);
+  // Derived assets with their edge relation: components (RUNS_COMPONENT) and, from 2.26, MX hosts (MX_FOR).
+  const assetEdges = (args) => {
+    const mx = (D.MAIL[spec.domain] || { mx: [] }).mx.map(mxServiceObject);
+    const rows = [...comps(), ...mx].filter((n) => !args.types || !args.types.length || args.types.includes(n.assetType));
+    const c = connection(rows, args);
+    c.edges = c.edges.map((e) => ({ ...e, relation: e.node.assetType === 'SERVICE' ? 'MX_FOR' : 'RUNS_COMPONENT', source: e.node.assetType === 'SERVICE' ? 'dns-processor' : 'web-processor', firstSeen: isoDaysAgo(30), lastSeen: isoDaysAgo(0.2) }));
+    return c;
+  };
   const step = (phases, i) => ({ currentStep: phases[i], nextStep: phases[Math.min(i + 1, phases.length - 1)], fullyCompliant: i === phases.length - 1 });
   return {
     __typename: 'Domain', id: `domain-${spec.domain}`, domain: spec.domain, archived: false, lastRan: isoDaysAgo(0.1),
@@ -362,7 +563,10 @@ function domainObject(d) {
     },
     claims: () => (D.DOMAINS.includes(spec) ? [domainClaimObject(spec)] : []),
     claim: (a) => (D.DOMAINS.includes(spec) && orgOfDomain(spec.domain).slug === a.orgSlug ? domainClaimObject(spec) : null),
-    assets: (args) => connection(comps(), args),
+    assets: (args) => assetEdges(args),
+    mailTransport: () => mailTransportObject(spec.domain),
+    status: () => ({ __typename: 'DomainStatus', mailTransport: mailControlStatus(mailEval(spec.domain).status) }),
+    dnsScan: (args) => connection([dnsScanObject(spec)], args),
     components: (args) => connection(comps(), args),
     riskScore: spec.risk,
   };
@@ -539,6 +743,9 @@ function scorecardObject(o) {
   return {
     __typename: 'OrgScorecard', organization: orgObject(o), date: '2026-12-01', webCompliantPercentage: o.web, emailCompliantPercentage: o.email,
     controls: ['HTTPS', 'HSTS', 'TLS', 'Certificates', 'SPF', 'DKIM', 'DMARC'].map((control, i) => controlRate(control, pct(Math.min(99.9, o.web + ((i * 7) % 15) - 6)))),
+    // Optional exec columns (2.26), from the sample mail domains; null for organizations without any.
+    emailTls12Percentage: () => mailShares(Object.keys(D.MAIL).filter((d) => orgOfDomain(d).id === o.id)).tls12,
+    emailMtaStsOrDanePercentage: () => mailShares(Object.keys(D.MAIL).filter((d) => orgOfDomain(d).id === o.id)).protectedShare,
     webPhaseMix: D.WEB_PHASES.map((step, i) => ({ step, count: [3, 4, 6, 8][i], percentage: [14.3, 19.0, 28.6, 38.1][i] })),
     domainsByReachability: [{ reachability: 'PUBLIC', count: Math.max(1, o.domainCount - 1) }, { reachability: 'INTERNAL', count: 1 }],
     findingCounts: () => {
@@ -681,6 +888,19 @@ const FIELD_MOCKS = {
       };
     }), a);
   },
+  // Component rollup (1.9). GC scope needs gc:read or super_admin; organization scope needs org:read (not checked).
+  'Query.componentRollup': (_s, a, ctx) => {
+    const scope = a.scope || {};
+    if (scope.level === 'GC' && !['super_admin', 'gc_viewer', 'gc_reviewer'].includes(ctx.role)) {
+      throw new GraphQLError(`Forbidden: componentRollup at GC scope needs gc:read or super_admin (role ${ctx.role})`, { extensions: { code: 'FORBIDDEN' } });
+    }
+    if (scope.level === 'ORGANIZATION' && !scope.orgId) throw new GraphQLError('scope.orgId is required when level is ORGANIZATION', { extensions: { code: 'BAD_USER_INPUT' } });
+    const verified = D.ORGS.filter((o) => o.verified).map((o) => o.id);
+    const orgIds = scope.level === 'GC' ? verified
+      : scope.level === 'ORGANIZATION' ? (D.ORGS.some((o) => o.id === scope.orgId) ? [scope.orgId] : null)
+        : ctx.role === 'super_admin' ? verified : GC_ROLES.has(ctx.role) ? [] : D.ORGS.slice(0, 2).map((o) => o.id);
+    return orgIds ? componentRollupObject(orgIds, scope, a) : null;
+  },
   'Query.advisories': (_s, a) => D.ADVISORIES.filter((x) => a.active == null || x.active === a.active).map((x) => ({ __typename: 'Advisory', id: `advisory-${x.advisoryId}`, ...x })),
   'Query.activeBanners': () => [{ __typename: 'Banner', id: 'banner-1', message: 'CCCS alert AL26-026: PHP versions before 8.2.20 are affected.', messageEn: 'CCCS alert AL26-026: PHP versions before 8.2.20 are affected. Check the patch list for your domains.', messageFr: 'Alerte AL26-026 du CCC : les versions de PHP antérieures à 8.2.20 sont touchées.', startsAt: '2026-11-14T00:00:00.000Z', endsAt: '2026-12-14T00:00:00.000Z' }],
   'Query.gcSummary': () => ({
@@ -688,6 +908,7 @@ const FIELD_MOCKS = {
     controls: [['HTTPS', 96.2], ['HSTS', 81.5], ['TLS', 74.9], ['Certificates', 93.0], ['SPF', 88.7], ['DKIM', 79.4], ['DMARC', 85.1]].map(([control, passPercentage]) => controlRate(control, passPercentage)),
     webPhaseMix: D.WEB_PHASES.map((step, i) => ({ step, count: [41, 128, 212, 97][i], percentage: [8.6, 26.8, 44.4, 20.3][i] })),
     domainsByReachability: [{ reachability: 'PUBLIC', count: 389 }, { reachability: 'INTERNAL', count: 89 }],
+    emailTls12Percentage: mailShares(Object.keys(D.MAIL)).tls12, emailMtaStsOrDanePercentage: mailShares(Object.keys(D.MAIL)).protectedShare,
   }),
   // Agents of Parliament are included and labelled (organization.isAgentOfParliament); there is no exclude argument.
   'Query.gcScorecards': (_s, a) => connection(D.ORGS.map(scorecardObject), a),

@@ -1,8 +1,9 @@
 'use strict';
 // Smoke test against a running sandbox (default http://localhost:4000/graphql).
 // Runs every examples/*.graphql file, checks for Finding.guidance, restricted
-// findings, teams, grouped next steps, myQueue, preferences and the TBS review
-// queue, an introspection query, and one generated
+// findings, teams, grouped next steps, myQueue, preferences, the component
+// rollup, mail transport encryption and the TBS review queue, an
+// introspection query, and one generated
 // query per Query and Mutation root field. Exits non-zero if any request
 // returns errors or any check fails.
 // Usage: NODE_PATH=../../api/node_modules node smoke.js
@@ -274,6 +275,101 @@ async function tbsReviewChecks() {
   check('queue count reflects decisions', after.length === pending.length - 2 + 1);
 }
 
+// Web component rollup (1.9): org and GC scope, GC refused for org_user, shares that match counts, denominator and patchList.
+async function componentRollupChecks() {
+  const sel = 'asOf webDomainCount notIdentifiedCount notIdentifiedPercentage productCount reading scope { level organization { id } } products { product name category domainCount percentage versionsSeen versions { version domainCount } organizationCount byOrganization { organization { id } domainCount webDomainCount percentage } }';
+  const orgQ = `query R($orgId: ID, $category: ComponentCategoryEnum, $top: Int) { componentRollup(scope: { level: ORGANIZATION, orgId: $orgId }, category: $category, top: $top) { ${sel} } }`;
+  const gcQ = `query G { componentRollup(scope: { level: GC }) { ${sel} } }`;
+  const plQ = 'query P($product: String, $scope: ScopeInput!) { patchList(product: $product, scope: $scope, first: 100) { totalCount } }';
+  const round1 = (n, d) => Math.round((n / d) * 1000) / 10;
+  const sharesMatch = (r) => r.products.every((p) => p.percentage === round1(p.domainCount, r.webDomainCount)) && r.notIdentifiedPercentage === round1(r.notIdentifiedCount, r.webDomainCount);
+
+  const hc = (await run('componentRollup (Health Canada)', orgQ, { orgId: HC }, { 'x-mock-role': 'org_user' })).data.componentRollup;
+  console.log(`      HC: ${hc.webDomainCount} web domains; ${hc.products.map((p) => `${p.name} ${p.domainCount} (${p.percentage}%)`).join(', ')}; not identified ${hc.notIdentifiedCount}; "${hc.reading}"`);
+  check('org rollup: about 8 products with category, counts and versions, plus not identified and asOf', hc.products.length >= 8 && hc.products.every((p) => p.category && p.domainCount > 0 && p.versionsSeen === p.versions.length) && hc.notIdentifiedCount > 0 && Boolean(hc.asOf) && hc.scope.organization.id === HC);
+  check('org rollup: shares match the counts and the denominator', sharesMatch(hc));
+  check('org rollup: shares can add up to more than 100%', hc.products.reduce((n, p) => n + p.percentage, 0) + hc.notIdentifiedPercentage > 100);
+  check('org rollup: ordered by domain count, no drill-down at org scope', hc.products.every((p, i) => i === 0 || hc.products[i - 1].domainCount >= p.domainCount) && hc.products.every((p) => p.byOrganization === null));
+  const hcPatch = [];
+  for (const p of hc.products) hcPatch.push((await run(`patchList for the ${p.name} bar (HC)`, plQ, { product: p.product, scope: { level: 'ORGANIZATION', orgId: HC } })).data.patchList.totalCount);
+  check('each org bar matches its patch list', hc.products.every((p, i) => p.domainCount === hcPatch[i]), hc.products.map((p, i) => `${p.product} ${p.domainCount}/${hcPatch[i]}`).join(', '));
+  const web = (await run('componentRollup (HC, WEB_SERVER, top 2)', orgQ, { orgId: HC, category: 'WEB_SERVER', top: 2 })).data.componentRollup;
+  check('category filter and top', web.products.length === 2 && web.productCount >= 2 && web.products.every((p) => p.category === 'WEB_SERVER') && web.webDomainCount === hc.webDomainCount);
+
+  const gc = (await run('componentRollup (GC scope, super_admin)', gcQ)).data.componentRollup;
+  console.log(`      GC: ${gc.webDomainCount} web domains; ${gc.products.map((p) => `${p.name} ${p.domainCount} in ${p.organizationCount} orgs`).join(', ')}; not identified ${gc.notIdentifiedCount}`);
+  check('GC rollup: shares match the counts and the denominator', sharesMatch(gc) && gc.scope.level === 'GC');
+  check('GC rollup: byOrganization drill-down sums to the product count, with each org\'s own share', gc.products.every((p) => p.byOrganization.length === p.organizationCount && p.byOrganization.reduce((n, o) => n + o.domainCount, 0) === p.domainCount && p.byOrganization.every((o) => o.percentage === round1(o.domainCount, o.webDomainCount))));
+  const hcRow = gc.products.find((p) => p.product === 'PHP').byOrganization.find((o) => o.organization.id === HC);
+  check('GC drill-down row for HC matches the HC rollup', hcRow && hcRow.domainCount === hc.products.find((p) => p.product === 'PHP').domainCount && hcRow.webDomainCount === hc.webDomainCount);
+  const gcPatch = [];
+  for (const p of gc.products) gcPatch.push((await run(`patchList for the ${p.name} bar (GC)`, plQ, { product: p.product, scope: { level: 'GC' } })).data.patchList.totalCount);
+  check('each GC bar matches its GC patch list', gc.products.every((p, i) => p.domainCount === gcPatch[i]), gc.products.map((p, i) => `${p.product} ${p.domainCount}/${gcPatch[i]}`).join(', '));
+  const viewer = (await run('componentRollup (GC scope, gc_viewer)', gcQ, undefined, { 'x-mock-role': 'gc_viewer' })).data.componentRollup;
+  check('gc_viewer (gc:read) reads the GC rollup', viewer.webDomainCount === gc.webDomainCount);
+  await runForbidden('componentRollup at GC scope is refused for org_user', gcQ, undefined, { 'x-mock-role': 'org_user' });
+  await runForbidden('componentRollup at GC scope is refused for org_admin', gcQ, undefined, { 'x-mock-role': 'org_admin' });
+  const fr = (await run('componentRollup reading (FR)', orgQ, { orgId: HC }, { 'accept-language': 'fr' })).data.componentRollup;
+  check('the one-line reading follows the reader\'s language', /^PHP est utilisé/.test(fr.reading), fr.reading);
+}
+
+// Mail transport encryption (2.26): mailTls, mtaSts, tlsRpt, dane, the domain status and filter, and the email tags.
+async function mailTlsChecks() {
+  const q = `query M($domain: DomainScalar!) { findDomainByDomain(domain: $domain) { domain status { mailTransport } mailTransport { status summary mxHostCount startTlsHostCount tls12HostCount sharedHostCount protectedBy guidanceTags { tagId } }
+    dnsScan(first: 1) { edges { node { mailTls { host startTlsOffered protocols tls12OrHigher cipherClasses ciphers { name parameterClass } curves { name parameterClass } certificateValid certificateProblems certificateChainInfo { passedValidation } shared sharedDomainCount provider daneMatches mtaStsListed negativeTags { tagId } serviceAsset { key role port mailTls { host } domains(first: 20) { totalCount } } }
+      mtaSts { recordExists mode maxAge mxPatterns fetchedAt coversAllMxHosts requirementLevel guidanceTags { tagId } } tlsRpt { recordExists rua requirementLevel guidanceTags { tagId polarity requirementLevel effectiveLevel } } dane { matches dnssecSigned tlsa { host name usage selector matchingType data matches } guidanceTags { tagId } } } } }
+    assets(types: [SERVICE], first: 5) { edges { relation node { assetType key } } } } }`;
+  const get = async (domain, headers) => (await run(`mail transport (${domain})`, q, { domain }, headers)).data.findDomainByDomain;
+  const scan = (d) => d.dnsScan.edges[0].node;
+
+  const www = await get('www.hc-sc.gc.ca');
+  const m365 = scan(www).mailTls[0];
+  check('mailTls resolves per MX host: STARTTLS, protocols, cipher classes, curves, certificate', m365.startTlsOffered === true && m365.protocols.includes('TLSv1.2') && m365.tls12OrHigher && m365.cipherClasses.includes('RECOMMENDED') && m365.curves.length > 0 && m365.certificateValid === true && m365.certificateChainInfo.passedValidation);
+  check('a shared Microsoft 365 gateway is one host linked to several domains', m365.shared && m365.provider === 'Microsoft 365' && m365.sharedDomainCount >= 3 && m365.serviceAsset.domains.totalCount === m365.sharedDomainCount, `${m365.host}: ${m365.sharedDomainCount} domains`);
+  check('from 1.1 the MX host is a ServiceAsset (mx-host:25) linked by MX_FOR', m365.serviceAsset.key === `${m365.host}:25` && m365.serviceAsset.port === 25 && m365.serviceAsset.mailTls.host === m365.host && www.assets.edges.some((e) => e.relation === 'MX_FOR' && e.node.assetType === 'SERVICE'));
+  check('mtaSts {mode, maxAge, mxPatterns, fetchedAt} and tlsRpt {rua}', scan(www).mtaSts.mode === 'ENFORCE' && scan(www).mtaSts.maxAge > 0 && scan(www).mtaSts.mxPatterns.length > 0 && Boolean(scan(www).mtaSts.fetchedAt) && scan(www).mtaSts.coversAllMxHosts && scan(www).tlsRpt.rua.length > 0);
+  const tr = scan(www).tlsRpt.guidanceTags[0];
+  check('TLS-RPT gives a neutral tag and no finding', tr && tr.polarity === 'NEUTRAL' && tr.requirementLevel === 'INFORMATIONAL' && scan(www).tlsRpt.requirementLevel === 'INFORMATIONAL', tr && tr.tagId);
+  check('MTA-STS in enforce mode: ENFORCED, PASS on the control', www.mailTransport.status === 'ENFORCED' && www.mailTransport.protectedBy.includes('MTA_STS') && www.status.mailTransport === 'PASS' && www.mailTransport.guidanceTags.length === 0);
+
+  const expect = {
+    'forms.hc-sc.gc.ca': ['NOT_ENCRYPTED', ['email3', 'email6']], 'booking.hc-sc.gc.ca': ['WEAK_ENCRYPTION', ['email4', 'email5', 'email6']],
+    'api.hc-sc.gc.ca': ['ENCRYPTED', ['email6']], 'news.hc-sc.gc.ca': ['ENCRYPTED', ['email7']], 'library.hc-sc.gc.ca': ['ENCRYPTED', ['email8']],
+    'vaccines.canada.ca': ['ENFORCED', []], 'grants.hc-sc.gc.ca': ['NO_MAIL', []],
+  };
+  const got = {};
+  for (const domain of Object.keys(expect)) got[domain] = await get(domain);
+  check('mail transport status and tags per domain', Object.entries(expect).every(([d, [st, tags]]) => got[d].mailTransport.status === st && got[d].mailTransport.guidanceTags.map((t) => t.tagId).sort().join() === tags.join()), Object.entries(got).map(([d, x]) => `${d}=${x.mailTransport.status}[${x.mailTransport.guidanceTags.map((t) => t.tagId).join(' ')}]`).join(', '));
+  const legacy = scan(got['forms.hc-sc.gc.ca']).mailTls[0];
+  check('no STARTTLS: email3 on the host', legacy.startTlsOffered === false && legacy.negativeTags.map((t) => t.tagId).join() === 'email3');
+  const mx1 = scan(got['booking.hc-sc.gc.ca']).mailTls[0];
+  check('TLS 1.0 and an expired certificate: email4 and email5, NOT_APPROVED cipher class', mx1.tls12OrHigher === false && mx1.cipherClasses.includes('NOT_APPROVED') && mx1.certificateProblems.includes('EXPIRED') && mx1.negativeTags.map((t) => t.tagId).join() === 'email4,email5' && !mx1.shared);
+  check('MTA-STS in testing mode raises email7', scan(got['news.hc-sc.gc.ca']).mtaSts.mode === 'TESTING' && scan(got['news.hc-sc.gc.ca']).mtaSts.guidanceTags.map((t) => t.tagId).join() === 'email7');
+  check('dane {tlsa, matches}: a mismatch raises email8; a match on a signed zone is ENFORCED', scan(got['library.hc-sc.gc.ca']).dane.matches === false && scan(got['library.hc-sc.gc.ca']).dane.tlsa[0].name.startsWith('_25._tcp.') && got['vaccines.canada.ca'].mailTransport.protectedBy.includes('DANE') && scan(got['vaccines.canada.ca']).dane.dnssecSigned);
+  check('SSC-run gateway is shared with provider SSC', scan(got['vaccines.canada.ca']).mailTls[0].shared && scan(got['vaccines.canada.ca']).mailTls[0].provider === 'SSC');
+  check('no MX: NO_MAIL, no mail results, control null', got['grants.hc-sc.gc.ca'].status.mailTransport === null && scan(got['grants.hc-sc.gc.ca']).mailTls.length === 0);
+  const fr = await get('api.hc-sc.gc.ca', { 'accept-language': 'fr' });
+  check('plain summary in EN and FR', got['api.hc-sc.gc.ca'].mailTransport.summary === 'Email to this domain is encrypted, but sending servers can\'t insist on it' && fr.mailTransport.summary.startsWith('Les courriels'), fr.mailTransport.summary);
+
+  const fq = 'query F($v: FilterValue) { findMyDomains(filters: [{ filterCategory: MAIL_TRANSPORT, comparison: EQUAL, filterValue: $v }], first: 50) { totalCount edges { node { domain mailTransport { status } } } } }';
+  const enc = (await run('findMyDomains with the MAIL_TRANSPORT filter (ENCRYPTED)', fq, { v: 'ENCRYPTED' })).data.findMyDomains;
+  check('MAIL_TRANSPORT filter on domains', enc.totalCount === 3 && enc.edges.every((e) => e.node.mailTransport.status === 'ENCRYPTED'), enc.edges.map((e) => e.node.domain).join(', '));
+
+  const tags = ['email3', 'email4', 'email5', 'email6', 'email7', 'email8'];
+  const cq = 'query C($tags: [String!]) { findings(filters: { guidanceTags: $tags }, first: 50) { edges { node { id guidanceTag category type domain { domain mailTransport { guidanceTags { tagId } } } guidance { tagId kind plainName standardName requirement requirementLevel control polarity } } } } }';
+  const en = nodesOf(await run('email3 to email8 findings with guidance (EN)', cq, { tags }), 'findings');
+  const frF = nodesOf(await run('email3 to email8 findings with guidance (FR)', cq, { tags }, { 'accept-language': 'fr' }), 'findings');
+  const seen = new Set(en.map((n) => n.guidance.tagId));
+  check('email3 to email8 are in the catalogue: RECOMMENDED, CCCS ITSP.40.062 basis, mail-transport control', tags.every((t) => seen.has(t)) && en.every((n) => n.category === 'GC_COMPLIANCE' && n.guidance.requirementLevel === 'RECOMMENDED' && /ITSP\.40\.062/.test(n.guidance.requirement) && n.guidance.control === 'mail-transport' && n.guidance.polarity === 'NEGATIVE'), [...seen].join(', '));
+  check('email guidance has plain names in EN and FR', frF.length === en.length && en.every((n, i) => n.guidance.plainName && frF[i].guidance.plainName && frF[i].guidance.plainName !== n.guidance.plainName), en.map((n) => n.guidance.plainName).filter((v, i, a) => a.indexOf(v) === i).join(' | '));
+  check('every email finding matches its domain\'s mail transport tags', en.every((n) => n.domain.mailTransport.guidanceTags.some((t) => t.tagId === n.guidanceTag)));
+  const ns = (await run('next steps include the grouped MTA-STS action', 'query { findOrganizationBySlug(orgSlug: "health-canada") { nextSteps(first: 50) { edges { node { title guidanceTag { tagId } domainCount } } } } }', undefined, ADMIN)).data.findOrganizationBySlug.nextSteps.edges.map((e) => e.node);
+  check('grouped next step: "Publish an MTA-STS policy for 3 email domains"', ns.some((s) => s.guidanceTag.tagId === 'email6' && s.title === 'Publish an MTA-STS policy for 3 email domains'));
+  const sc = (await run('exec mail shares (gcSummary, scorecard)', 'query { gcSummary(period: LAST30DAYS) { emailTls12Percentage emailMtaStsOrDanePercentage } gcScorecards(period: LAST30DAYS, first: 10) { edges { node { organization { id } emailTls12Percentage emailMtaStsOrDanePercentage } } } }')).data;
+  const hcCard = sc.gcScorecards.edges.map((e) => e.node).find((n) => n.organization.id === HC);
+  check('optional exec fields: share of email domains with TLS 1.2+ and with MTA-STS or DANE', sc.gcSummary.emailTls12Percentage > 0 && sc.gcSummary.emailMtaStsOrDanePercentage > 0 && hcCard.emailTls12Percentage === 66.7 && hcCard.emailMtaStsOrDanePercentage === 16.7, `GC ${sc.gcSummary.emailTls12Percentage}/${sc.gcSummary.emailMtaStsOrDanePercentage}, HC ${hcCard.emailTls12Percentage}/${hcCard.emailMtaStsOrDanePercentage}`);
+}
+
 // Placeholder literal for a required argument.
 function literal(type) {
   if (isNonNullType(type)) return literal(type.ofType);
@@ -314,6 +410,7 @@ async function main() {
     '01': { category: 'THREAT_EXPOSURE', statuses: ['OPEN', 'IN_PROGRESS'] },
     '02': { domain: 'forms.hc-sc.gc.ca' },
     '04': { product: 'PHP', range: '< 8.2.20' },
+    '11': { orgId: 'org-hc', category: null, product: 'PHP', domain: 'news.hc-sc.gc.ca', status: 'ENCRYPTED' },
     '05': { slug: 'health-canada', input: { claimIds: ['claim-hc-sc-portal.ca'], decision: 'APPROVE', clientMutationId: 'demo-1' } },
     '08': { input: { findingIds: ['F-10482'], status: 'IN_PROGRESS', clientMutationId: 'demo-2' } },
     '10': { slug: 'health-canada', teamId: 'team-hc-network', teamFilter: 'team-hc-network',
@@ -329,6 +426,8 @@ async function main() {
   await nextStepChecks();
   await preferenceChecks();
   await partnerChecks();
+  await componentRollupChecks();
+  await mailTlsChecks();
 
   for (const file of fs.readdirSync(examplesDir).sort()) {
     const query = fs.readFileSync(path.join(examplesDir, file), 'utf8');
@@ -364,6 +463,10 @@ async function main() {
       console.log(`      gc_viewer createTeam: ${viewer.data.createTeam.result.__typename} ${viewer.data.createTeam.result.code}`);
       const prefs = await run(`${file} Preferences`, query, v, { 'x-mock-role': 'gc_reviewer' }, 'Preferences');
       console.log(`      preferences: ${JSON.stringify(prefs.data.updateUserPreferences.result)}`);
+    } else if (file.startsWith('11')) {
+      for (const op of ['ComponentRollup', 'GcComponentRollup', 'RollupPatchList', 'MailTransport', 'MailTransportFilter', 'EmailFindings']) await run(`${file} ${op}`, query, v, {}, op);
+      const refused = await fetch(URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mock-role': 'org_user' }, body: JSON.stringify({ query, variables: v, operationName: 'GcComponentRollup' }) }).then((r) => r.json());
+      check(`${file} GcComponentRollup as org_user is refused`, Boolean(refused.errors) && refused.errors[0].extensions.code === 'FORBIDDEN');
     } else {
       const body = await run(file, query, v);
       if (file.startsWith('01')) console.log(`      findings: ${body.data.findings.edges.map((e) => e.node.id).join(', ')}`);

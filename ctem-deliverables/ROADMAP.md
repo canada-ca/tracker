@@ -1,6 +1,6 @@
 # Tracker CTEM: Development Roadmap
 
-This roadmap orders the work items in [CTEM_PLAN_v2.md](CTEM_PLAN_v2.md) (updated 16 December 2026) into milestones a team of 2 to 3 developers can plan against. The plan says *what* each item does. This file says *when*, *in what order* and *what has to be true first*.
+This roadmap orders the work items in [CTEM_PLAN_v2.md](CTEM_PLAN_v2.md) (updated 17 December 2026) into milestones a team of 2 to 3 developers can plan against. The plan says *what* each item does. This file says *when*, *in what order* and *what has to be true first*.
 
 ## How to read this
 
@@ -31,7 +31,7 @@ This roadmap orders the work items in [CTEM_PLAN_v2.md](CTEM_PLAN_v2.md) (update
 | Milestone | What users get | Work items | Rough duration |
 | --- | --- | --- | --- |
 | **M0** Ready to ship safely | Nothing visible; safer releases | 0.16, 0.1, 0.2, 0.7 | 3 to 5 weeks |
-| **M1** Hot items | Public or internal status on every domain; Tracker's own discovery with candidate review, and EASM gone; a web components view with patch lists | 1.2 (reachability part), 2.1, 0.11, 2.2 (CT part), 0.4, 0.6, 1.9, 0.15 | 10 to 14 weeks |
+| **M1** Hot items | Public or internal status on every domain; Tracker's own discovery with candidate review, and EASM gone; a web components view with a rollup chart and patch lists; mail transport encryption checks | 1.2 (reachability part), 2.1, 0.11, 2.2 (CT part), 0.4, 0.6, 1.9, 0.15, 2.26 | 12 to 16 weeks |
 | **M2** Platform | Faster, simpler platform; new app shell behind a flag | 1.12, 0.10, 0.8, 1.7, 0.9 | 14 to 20 weeks |
 | **M3** Findings and ownership | One findings model with a lifecycle; criticality and owners; teams; TBS read-only and review roles; shared tags | 1.1, 1.2 (rest), 1.3, 1.11, 1.10 | 12 to 16 weeks |
 | **M4** Guided operator view | The new operator experience: next steps first, lean tables, compliance roadmap, new compliance checks | 1.4, 1.8, 0.12, 0.13, 0.14, 0.5 | 10 to 14 weeks |
@@ -55,6 +55,8 @@ These take time outside the team. Start them during M0, so they don't block late
 | --- | --- | --- |
 | Database hosting: managed PostgreSQL in a Canadian region, or CloudNativePG (1.12) | M2 | Leads, with platform and security |
 | Central Domain Registry Service access, for registry reconciliation (2.1) | M1 (that part can follow later) | Leads |
+| Outbound port 25 from the Azure clusters: confirm the subscription type allows it (Enterprise Agreement or MCA Enterprise), or pick another host for the check (2.26) | M1 | Leads, with platform |
+| Notice to SSC of the SMTP checks and their source IP; routing of findings on shared mail gateways (2.26) | M1 | Leads, with SSC |
 | Passive DNS and reverse WHOIS sources (2.2) | M8 | Leads |
 | `gc_viewer` as a user flag or a TBS affiliation; who holds `gc:review` (1.3) | M3 | Leads, with TBS |
 | Exec compliance targets (1.6) | M5 | TBS |
@@ -84,15 +86,16 @@ These take time outside the team. Start them during M0, so they don't block late
 
 ## M1: Hot items
 
-**Goal:** the three things users want first. They're built in today's database and frontend, in the plan's target shape, so M2 and M4 can move them without redesign.
+**Goal:** the things users and leadership want first. They're built in today's database and frontend, in the plan's target shape, so M2 and M4 can move them without redesign.
 
-### Track A: Reachability (one developer, then moves to Track B)
+### Track A: Reachability and email encryption
 
 | Items | Size | Notes |
 | --- | --- | --- |
 | **1.2, reachability part only** | S to M | `dns-processor` writes the system value (public, internal, unknown) on each scan. Operators can override it with a reason. Add an API field and filter, and a Public/Internal column and filter in today's domain lists. Until the TBS review queue ships (M3), overrides show as "pending TBS review" and KPIs use the system value |
 | **0.4** WHOIS / RDAP | S | Turn on RDAP and keep registrar and expiry. It feeds discovery attribution (2.2) and later unused-registration checks (2.20) |
 | **0.6** Re-enable domain cleanup | S | Inventory hygiene as discovery starts adding candidates |
+| **2.26** Mail transport encryption (STARTTLS, MTA-STS, TLS-RPT, DANE) | M | Requested by leadership. A daily SMTP check per unique MX host, reusing the web-scanner TLS scanner (sslyze supports STARTTLS), plus the MTA-STS, TLS-RPT and DANE records. Tags `email3`–`email8` (recommended) in today's tag pipeline, with a plain summary on the domain page. The tags gain their level fields when 0.12 ships (M4). If Track A runs long, 2.26 moves to M4 next to the other new checks |
 
 ### Track B: EASM out, Tracker's own discovery in
 
@@ -106,7 +109,7 @@ These take time outside the team. Start them during M0, so they don't block late
 
 | Items | Size | Notes |
 | --- | --- | --- |
-| **1.9** Web component inventory and patch lists | L | Generalize PHP detection into a fingerprint library, and store `component` assets and `runs_component` edges in the target shape. Add `components` and `patchList` in the API, and a Components view with a product-and-version search and CSV export in today's frontend |
+| **1.9** Web component inventory and patch lists | L | Generalize PHP detection into a fingerprint library, and store `component` assets and `runs_component` edges in the target shape. Add `components`, `patchList` and `componentRollup` in the API, and a Components view in today's frontend. The view leads with the rollup chart (share of web domains per product, each bar opening its patch list), then a product-and-version search with CSV export. Super admins see the GC-wide rollup until the exec view ships (M5) |
 | **0.15** Deprecated GC technology detection | S | Uses the same header fingerprinting (IIS → Windows Server, SharePoint builds). Show it as a badge and filter in the Components view |
 
 **Gates:** database hosting decided by the end of M1, so M2 can start.
@@ -114,7 +117,8 @@ These take time outside the team. Start them during M0, so they don't block late
 **Exit:**
 - Every domain shows public or internal.
 - Weekly discovery replaces EASM, and EASM code is deleted.
-- Users can list every domain running a given product and version, and export it.
+- Users can list every domain running a given product and version, and export it, starting from the component rollup chart.
+- Each mail domain shows whether email to it is encrypted in transit.
 
 ---
 
@@ -180,7 +184,7 @@ These take time outside the team. Start them during M0, so they don't block late
 | Track | Items | Size | Notes |
 | --- | --- | --- | --- |
 | A | **1.5** Server-side GC and department compliance aggregates | M | Per-day, per-org rollup rows, with confirmed and in-scope domains only |
-| B | **1.6** Exec view on existing data | M | GC Overview with few numbers, lean scorecards, department detail, policy compliance |
+| B | **1.6** Exec view on existing data | M | GC Overview with few numbers, lean scorecards, department detail, policy compliance. Moves the GC-wide component rollup chart (1.9) into the exec view, with a drill-down by department |
 | A | **3.4** Real policy compliance verdict | M | From `required` tags only; recommended practices separate |
 | A | **3.5** ITSP.40.062 sync | S | |
 
@@ -232,7 +236,7 @@ These take time outside the team. Start them during M0, so they don't block late
 | A | **2.16** 24-hour purge flag | S | |
 | A | **2.17** Stale SRV records | S | |
 | B | **2.18** DNSSEC algorithms and chain validation | M | |
-| B | **2.6** DNS extras | M | |
+| B | **2.6** DNS extras | M | CAA, BIMI and DNSSEC signing. MTA-STS, TLS-RPT and DANE ship earlier with 2.26 (M1) |
 | C | **2.20** Unused domain registrations | S | Needs 0.4 |
 | C | **2.21** Bilingual alias email domains | S | |
 | C | **2.7** Lookalike / typosquat detection and CCCS referral | M | Needs the CCCS referral channel agreed |
@@ -328,6 +332,7 @@ These start when their gate clears and a developer is free. The earliest point e
 | 0.7 | M0 | 1.11 | M3 | 2.23 | M10 |
 | 0.8 | M2 | 1.12 | M2 | 2.24 | M10 |
 | 0.9 | M2 | 2.1 | M1 | 2.25 | M7 |
+| | | | | 2.26 | M1 |
 | 0.10 | M2 | 2.2 | M1 (CT), M8 (rest) | 3.1 | M9 |
 | 0.11 | M1 | 2.3 | M7 | 3.2 | M9 |
 | 0.12 | M4 | 2.4 | M7 | 3.3 | M9 |

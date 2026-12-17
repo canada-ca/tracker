@@ -41,6 +41,7 @@
   --sev-low:  #444444; --sev-low-bg:  #EAEAEA;  /* colors.low */
 
   --chart-1: #2A69AC; --chart-2: #E65225; --chart-3: #7B4FA0;
+  --chart-none: #878793;     /* "not identified" bars: neutral, with a 135° texture */
   --grid: #E8E8E8;
   --heat: #E65225;
   --phase-bg: #2D8133;       /* green.500 — PhaseBanner solid tag */
@@ -65,7 +66,7 @@
     --unknown: #A4A4B6; --unknown-bg: #2A2A3A;
     --sev-crit: #FFC2CA; --sev-crit-bg: #5A1720; --sev-high: #FFD199; --sev-high-bg: #4A3212;
     --sev-med: #E2EC9C; --sev-med-bg: #343A14; --sev-low: #CFCFDA; --sev-low-bg: #2E2E3E;
-    --chart-1: #4A8DD8; --chart-2: #E0663A; --chart-3: #9F7BCB; --grid: #2C2C3E; --heat: #F47A4E;
+    --chart-1: #4A8DD8; --chart-2: #E0663A; --chart-3: #9F7BCB; --grid: #2C2C3E; --heat: #F47A4E; --chart-none: #5C5C70;
     --phase-bg: #2D8133;
     --sig-light: none; --sig-dark: inline-block; --logo-ink: #F3E1D6; --wordmark-filter: invert(1) hue-rotate(180deg);
     --shadow-medium: 0 0 0.4em 0.2em #0A0A12;
@@ -83,7 +84,7 @@
   --unknown: #A4A4B6; --unknown-bg: #2A2A3A;
   --sev-crit: #FFC2CA; --sev-crit-bg: #5A1720; --sev-high: #FFD199; --sev-high-bg: #4A3212;
   --sev-med: #E2EC9C; --sev-med-bg: #343A14; --sev-low: #CFCFDA; --sev-low-bg: #2E2E3E;
-  --chart-1: #4A8DD8; --chart-2: #E0663A; --chart-3: #9F7BCB; --grid: #2C2C3E; --heat: #F47A4E;
+  --chart-1: #4A8DD8; --chart-2: #E0663A; --chart-3: #9F7BCB; --grid: #2C2C3E; --heat: #F47A4E; --chart-none: #5C5C70;
   --phase-bg: #2D8133;
   --sig-light: none; --sig-dark: inline-block; --logo-ink: #F3E1D6; --wordmark-filter: invert(1) hue-rotate(180deg);
   --shadow-medium: 0 0 0.4em 0.2em #0A0A12;

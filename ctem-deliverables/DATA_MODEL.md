@@ -1,8 +1,8 @@
 # Tracker CTEM: PostgreSQL data model
 
-Updated 16 December 2026.
+Updated 17 December 2026.
 
-The target data model for **CTEM_PLAN_v2.md** (v2, updated 16 December 2026), as PostgreSQL tables. The plan moves Tracker off ArangoDB to PostgreSQL as part of the model change (1.12). Each document collection becomes a table and each edge collection becomes a join table. Existing columns come from today's collections; new columns come from the plan. Item numbers (`1.1`, `2.3`…) are plan work items.
+The target data model for **CTEM_PLAN_v2.md** (v2, updated 17 December 2026), as PostgreSQL tables. The plan moves Tracker off ArangoDB to PostgreSQL as part of the model change (1.12). Each document collection becomes a table and each edge collection becomes a join table. Existing columns come from today's collections; new columns come from the plan. Item numbers (`1.1`, `2.3`…) are plan work items.
 
 - **B1 is the schema of record** for assets and findings. Where this file and B1 differ, B1 wins. This file sets the table names, as 1.12 asks.
 - **API names** (types, fields and enum values) follow `tracker-ctem-schema.graphql`. The API maps snake_case columns to its camelCase fields, so the GraphQL shape doesn't change with the database.
@@ -57,16 +57,17 @@ The target data model for **CTEM_PLAN_v2.md** (v2, updated 16 December 2026), as
 | | [teams](#teams) | table | **New** | 1.11 |
 | | [team_memberships](#team_memberships) | join table | **New** | 1.11 |
 | | [favourites](#favourites) | join table | Changed | 1.4, 2.5 |
-| Domains and claims | [domains](#domains) | table | Changed | 0.4, 0.11–0.13, 1.2, 1.8, 1.9, 1.10, 2.20, 2.22, 3.2, 3.4 |
+| Domains and claims | [domains](#domains) | table | Changed | 0.4, 0.11–0.13, 1.2, 1.8, 1.9, 1.10, 2.20, 2.22, 2.26, 3.2, 3.4 |
 | | [domain_system_tags](#domain_system_tags) *(proposed name)* | join table | **New** | 1.10 |
 | | [claims](#claims) | join table | Changed | 1.2, 1.10, 1.11, 2.1, 2.2 |
 | | [claim_tags](#claim_tags) *(proposed name)* | join table | Changed | 1.10 |
-| Scan results | [dns_scans](#dns_scans) | partitioned table | Changed | 0.4, 2.6, 2.17, 2.18 |
+| Scan results | [dns_scans](#dns_scans) | partitioned table | Changed | 0.4, 2.6, 2.17, 2.18, 2.26 |
 | | [web_scans](#web_scans) | partitioned table | Kept | |
 | | [web_scan_results](#web_scan_results) | partitioned table | Changed | 0.12–0.15, 1.9 |
+| | [mail_tls_scans](#mail_tls_scans) *(proposed name)* | partitioned table | **New** | 2.26 |
 | | [selectors, domains_to_selectors](#selectors-and-domains_to_selectors) | table, join table | Kept | |
-| Derived assets | [domain_assets](#domain_assets) | table | **New** | 1.1, 1.9, 2.3, 2.4, 2.7, 2.8, 2.10, 2.12, 2.23–2.25 |
-| | [domains_to_assets](#domains_to_assets) | join table | **New** | 1.1 |
+| Derived assets | [domain_assets](#domain_assets) | table | **New** | 1.1, 1.9, 2.3, 2.4, 2.7, 2.8, 2.10, 2.12, 2.23–2.26 |
+| | [domains_to_assets](#domains_to_assets) | join table | **New** | 1.1, 1.9, 2.26 |
 | | [asset_links](#asset_links) | join table | **New** | 2.3, 2.8 |
 | | [org_claims_asset](#org_claims_asset) | join table | **New** | 2.3 |
 | | [asset_org_scope](#asset_org_scope) *(proposed name)* | view | **New** | 1.2, 2.3 |
@@ -83,12 +84,13 @@ The target data model for **CTEM_PLAN_v2.md** (v2, updated 16 December 2026), as
 | | [advisory_findings](#advisory_findings) | join table | **New** | 3.3 |
 | | [change_events](#change_events) | partitioned table | **New** | 2.5 |
 | | [change_subscriptions](#change_subscriptions) | table | **New** | 2.5 |
-| Compliance and rollups | [guidance_tags](#guidance_tags) | table | Changed | 0.12, 1.1, 2.6, 4.6 |
+| Compliance and rollups | [guidance_tags](#guidance_tags) | table | Changed | 0.12, 1.1, 2.6, 2.26, 4.6 |
 | | [scan_summary_criteria, chart_summary_criteria](#criteria) | table | Kept | |
 | | [chart_summaries](#chart_summaries) | partitioned table | Changed | 1.5, 1.8, 5.1 |
 | | [organization_summaries](#organization_summaries) | partitioned table | Changed | 1.5, 1.8, 1.10 |
 | | [org_scorecards](#org_scorecards) | partitioned table | **New** | 1.5, 5.1, 5.2 |
 | | [team_summaries](#team_summaries) *(proposed name)* | partitioned table | **New** | 1.11, 5.1 |
+| | [component_rollups](#component_rollups) *(proposed name)* | partitioned table | **New** | 1.9 |
 | | [Grouped next steps](#grouped-next-steps) | query | **New** | 1.8, 1.11 |
 | | [scan_summaries](#scan_summaries) | table | Kept | |
 | DMARC | [dmarc_summaries](#dmarc_summaries) | table | Kept | |
@@ -124,7 +126,7 @@ Not created in PostgreSQL:
 | Deprecated GC technologies list | `guidance/deprecated-technologies.json`, checked monthly | 0.15 |
 | Cloud provider IP ranges | Refreshed daily; storage not fixed by the plan | 2.15 |
 | GC-approved CDN list | Configuration. Open: where it is published and who maintains it (GC-approved CDN list) | 2.22 |
-| TLS criteria | `scanners/web-processor/web_processor/tls-guidance.json`, synced by CI | 3.5 |
+| TLS criteria | `scanners/web-processor/web_processor/tls-guidance.json`, synced by CI. The mail TLS scoring uses the same file (2.26) | 3.5, 2.26 |
 
 ---
 
@@ -136,10 +138,10 @@ Tables that grow with every scan or every day are partitioned by time, so retent
 
 | Table | Partition key | Partitions | Retention |
 | ----- | ------------- | ---------- | --------- |
-| `dns_scans`, `web_scans`, `web_scan_results` | `scanned_at` | Range, monthly | 7 years: the oldest monthly partition is dropped once it is 84 months old |
+| `dns_scans`, `web_scans`, `web_scan_results`, `mail_tls_scans` | `scanned_at` | Range, monthly | 7 years: the oldest monthly partition is dropped once it is 84 months old |
 | `change_events` | `at` | Range, monthly | 13 months |
 | `audit_logs` | `logged_at` | Range, monthly | The plan sets no period. Partitioning makes a period, once set, a partition drop |
-| `chart_summaries`, `organization_summaries`, `org_scorecards`, `team_summaries` | `date` | Range, yearly | 7 years |
+| `chart_summaries`, `organization_summaries`, `org_scorecards`, `team_summaries`, `component_rollups` | `date` | Range, yearly | 7 years |
 
 - **Not partitioned.** `findings` and its child tables are state tables with one row per issue, not per scan. A monthly purge job deletes findings resolved more than 7 years ago, and the delete cascades to overlays, intervals, acceptances and comments. `domain_assets` and the edge tables keep history through `current = false` and `last_seen`; the same job removes edges not seen for 7 years. `scan_runs` is small and pruned daily.
 - **Keys.** A partitioned table's primary key includes its partition key, for example `(id, scanned_at)`. A foreign key into a partitioned table uses both columns.
@@ -438,7 +440,7 @@ The anchor of the model. Every derived asset, finding and scan hangs off a domai
 | `domain` | `text` | Kept | Lower-case FQDN; unique. `CHECK (domain = lower(domain))` |
 | `hash` | `text` | Kept | Salted hash |
 | `last_ran` | `timestamptz` | Kept | Last scan |
-| `status` | `jsonb` | Changed | Flat map `{https, hsts, ssl, protocols, ciphers, curves, certificates, spf, dkim, dmarc, policy}`, each `pass`, `fail` or `info`. Adds `securityHeaders` (0.12), `securityTxt` (0.13) and `dnssec` (2.6). Stays `jsonb` so a new control needs no migration; GIN `jsonb_path_ops` serves the domain-list filters (`status @> '{"https": "fail"}'`) |
+| `status` | `jsonb` | Changed | Flat map `{https, hsts, ssl, protocols, ciphers, curves, certificates, spf, dkim, dmarc, policy}`, each `pass`, `fail` or `info`. Adds `securityHeaders` (0.12), `securityTxt` (0.13), `dnssec` (2.6) and `mailTransport` (2.26). `mailTransport` is `fail` when any of `email3`–`email8` is open on the domain, and `info` for a domain with no MX record. It backs the API's mail transport status and its filter. Stays `jsonb` so a new control needs no migration; GIN `jsonb_path_ops` serves the domain-list filters (`status @> '{"https": "fail"}'`) |
 | `status.policy` | key in `status` | Changed | Computed only from `required` guidance tags (3.4); always `info` today |
 | `phase` | enum(assess, deploy, enforce, maintain) | Changed | DMARC phase, which is the email roadmap (1.8). `maintain` = fully email-compliant. From 1.8 the findings lifecycle job computes it from open `gc-compliance` findings, so a TBS-reviewed false positive or acceptance no longer blocks a step |
 | `web_phase` | enum(assess, deploy, enforce, harden) | **New** | Web roadmap step (1.8), computed the same way. `harden` = fully web-compliant. The web steps are proposed (Open, Web roadmap) |
@@ -600,10 +602,18 @@ One row per DNS scan of a domain. Replaces the `dns` collection and the `domains
 | `dmarc` | `jsonb` | Kept | `status`, `record`, `phase`, `pPolicy`, `spPolicy`, `pct`, `rua`, plus `positiveTags`, `neutralTags`, `negativeTags` |
 | `spf`, `dkim` | `jsonb` | Kept | Status, record, selectors and tags as above |
 | `registration` | `jsonb` | **New** | RDAP result: `{registrar, createdAt, expiresAt, statusCodes, nameservers}` (0.4) |
-| `caa`, `mta_sts`, `tls_rpt`, `bimi`, `dane` | `jsonb` | **New** | DNS extras (2.6), each with tags. MTA-STS and DANE map to `recommended` tags; CAA, TLS-RPT and BIMI to neutral (`informational`) tags that raise no findings |
+| `caa`, `bimi` | `jsonb` | **New** | DNS extras (2.6), each with neutral (`informational`) tags that raise no findings |
+| `mta_sts` | `jsonb` | **New** | 2.26. `{record, mode: enforce \| testing \| none, maxAge, mxPatterns[], fetchedAt, fetchError}`. `record` is the `_mta-sts` TXT record. The rest comes from the policy file fetched over HTTPS from `mta-sts.<domain>`. Tags `email6`, `email7` |
+| `tls_rpt` | `jsonb` | **New** | 2.26. `{record, rua[]}` from the `_smtp._tls` TXT record. A neutral tag only; no finding |
+| `dane` | `jsonb` | **New** | 2.26. `{tlsa: [{mxHost, usage, selector, matchingType, data}], dnssecSigned, matches: [{mxHost, match}]}`. TLSA records come from `_25._tcp.<mx host>`. A match counts only when the zone holding the TLSA records is DNSSEC-signed. Tags `email6`, `email8` |
+| `mail_tls` | `jsonb` | **New** (interim) | 2.26, until 1.1. One entry per MX host: `{mxHost, ip, scannedAt, starttlsOffered, protocols[], cipherClasses, curves[], certificateChain, positiveTags, negativeTags}`. See [Mail transport before 1.1](#mail-transport-before-11) |
 | `srv_records` | `jsonb` | **New** | Common SRV names per apex and mail domain (2.17). A target that doesn't resolve, or resolves to a released cloud IP, raises `dns9`. Directory-service SRV records get a neutral tag |
 
 Index: `(domain_id, scanned_at DESC)`. History and diffs (2.5) read it with a time bound.
+
+`mta_sts`, `tls_rpt` and `dane` stay `jsonb`. Nothing filters on them directly: the domain-list filter uses `domains.status.mailTransport`, and `summaries` reads the latest scan of each domain once a day for the exec columns. If a screen later filters by MTA-STS mode, `mta_sts_mode` becomes a column then.
+
+The `email3`–`email8` tags for a mail domain go in this row's negative tags, before and after 1.1, so the compliance screens read them as they read the other email tags.
 
 Positive and neutral tags stay here as evidence. Only negative tags at `required` or `recommended` level raise findings (v2 decision 2). A level is in force only from the tag's `counts_from` date.
 
@@ -644,6 +654,45 @@ Web scan results for one IP of a domain. Replaces the `webScan` collection and t
 
 Indexes: `(web_scan_id, scanned_at)`, `(domain_id, scanned_at DESC)`.
 
+### mail_tls_scans
+
+One row per mail TLS check of one MX host address (2.26) *(proposed name)*. It follows the `web_scan_results` pattern: the values that are queried are columns, and the full result with its tags is `jsonb`.
+
+| | |
+| - | - |
+| Kind | partitioned table **New**, monthly on `scanned_at` |
+| Primary key | `(id, scanned_at)` |
+| Written by | `dns-processor` (the mail TLS results consumer), from 1.1 |
+| Read by | API (`dns-scan`: `DnsScan.mailTls`), `dns-processor` (DANE match and tags), `summaries` |
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `domain_asset_id` | `→ domain_assets` | The `service` asset of the MX host (see [domain_assets](#domain_assets)) |
+| `mx_host` | `text` | Lower-case host name, as published in MX records |
+| `ip`, `port` | `inet`, `integer` | The address checked; `port` is 25 |
+| `scanned_at` | `timestamptz` | Partition key |
+| `reachable` | `boolean` | False when the connection failed or timed out. An unreachable host raises no tag, because "no answer" isn't "no encryption" |
+| `starttls_offered` | `boolean` | STARTTLS in the EHLO reply. False raises `email3` |
+| `protocols` | `text[]` | Accepted TLS versions, for example `{TLSv1.2, TLSv1.3}` |
+| `cipher_classes` | `jsonb` | Accepted cipher suites grouped by their ITSP.40.062 class from `tls-guidance.json`, the same classes as web TLS |
+| `curves` | `text[]` | Accepted key exchange groups |
+| `certificate_chain` | `jsonb` | Summary: `{leafFingerprintSha256, subject, sans, issuer, notBefore, notAfter, trusted, hostnameMatch, publicKey {type, size, curve}}` |
+| `certificate_valid` | `boolean` | Trusted, in date and matching the host. False raises `email5` |
+| `tls_result` | `jsonb` | The full result with its positive, neutral and negative tags (`email3`–`email5`) |
+
+- **One check per host, many domains.** A shared gateway is one asset, so it is checked once a day and its rows serve every domain linked to it by `mx_for`.
+- **Latest result.** The latest summary per host is copied to `domain_assets.attributes.latestMailTls` *(proposed)*, so domain screens never read scan partitions, as with `domains.latest_dns_scan`.
+- **`DnsScan.mailTls`** resolves through the domain's current `mx_for` rows to the latest `mail_tls_scans` row of each host at or before the DNS scan's `scanned_at`.
+- Indexes: `(domain_asset_id, scanned_at DESC)`, `(mx_host, scanned_at DESC)`.
+
+#### Mail transport before 1.1
+
+`domain_assets` and `mail_tls_scans` arrive with 1.1. Until then, the interim storage is on the DNS scan result.
+
+- `dns-processor` copies the latest result for each of the domain's MX hosts into the DNS result's `mailTls` list. It raises `email3`–`email8` in that result's `negativeTags`. Before the move these are fields of the ArangoDB `dns` document. The ETL copies them into `dns_scans.mail_tls`.
+- From 1.1, new results go to `mail_tls_scans`, and `dns_scans.mail_tls` stays null on new rows. The API reads either source behind the same `DnsScan.mailTls` field.
+- The latest result per host waits between the check and the next DNS scan in a NATS key-value bucket (FILE_ARCHITECTURE.md, Pipeline). That bucket is a cache, not the record.
+
 ### selectors and domains_to_selectors
 
 DKIM selectors per domain.
@@ -673,7 +722,7 @@ Everything Tracker learns about a domain that isn't the domain itself (v2 decisi
 | - | - |
 | Kind | table **New** |
 | Primary key | `id uuid`; unique `(type, natural_key)`, so a shared asset (an IP or certificate used by many domains) is one row |
-| Written by | `dns-processor` (ip), `web-processor` (certificate, component, cloud_endpoint), the passive service data connector (service, 2.8), `lookalike-scanner` (2.7), repository discovery (2.12) |
+| Written by | `dns-processor` (ip; service for MX hosts, 2.26), `web-processor` (certificate, component, cloud_endpoint), the passive service data connector (service, 2.8), `lookalike-scanner` (2.7), repository discovery (2.12) |
 | Read by | API (`domain-asset`, `software`), `finding-enrichment`, `summaries`, the graph job (5.5) |
 
 Common columns:
@@ -681,18 +730,19 @@ Common columns:
 | Column | Type | Notes |
 | ------ | ---- | ----- |
 | `type` | enum(ip, certificate, service, component, cloud_endpoint, lookalike_domain, repository) | |
-| `natural_key` | `text` | `ip`, certificate SHA-256, `ip:port`, CPE (or `product@version`), endpoint host, lookalike FQDN, repository URL |
+| `natural_key` | `text` | `ip`, certificate SHA-256, `ip:port` (or `mx-host:25` for an MX host, 2.26), CPE (or `product@version`), endpoint host, lookalike FQDN, repository URL |
 | `first_seen`, `last_seen` | `timestamptz` | Across all linking domains |
 | `sources` | `text[]` | Detectors that have seen it |
 | `risk_score` | `numeric` | Asset-level risk from its open findings (3.2). Open: max or combined (Risk score) |
 | `ip` | `inet` | `ip` and `service` |
 | `port` | `integer` | `service` |
+| `host` | `text` | `service` named by host rather than IP: MX hosts (2.26). Lower-case |
 | `vendor`, `product`, `version`, `cpe` | `text` | `component` and `service`. Patch lists (1.9) and the CPE → CVE matcher (2.8) join on them |
 | `not_after` | `timestamptz` | `certificate`. Expiry (2.4) |
 | `untrusted_ca_id` | `→ untrusted_cas` | `certificate`. Null when nothing matches (2.25) |
 | `attributes` | `jsonb` | Every other per-type field (below) |
 
-Check constraints keep each type's required columns set, for example `CHECK (type <> 'service' OR (ip IS NOT NULL AND port IS NOT NULL))`.
+Check constraints keep each type's required columns set, for example `CHECK (type <> 'service' OR (port IS NOT NULL AND (ip IS NOT NULL OR host IS NOT NULL)))`. An MX host has a `host` and port 25 but no single IP, because it can resolve to several.
 
 A derived asset has no claims. Its org, scope, criticality, owner and reachability aren't stored; they come from the domains that link to it (see [asset_org_scope](#asset_org_scope)). When those domains disagree, it takes the highest criticality and the most-public reachability (B1). The one exception is a domainless IP with an [org_claims_asset](#org_claims_asset) row.
 
@@ -702,13 +752,13 @@ Fields by type (promoted columns in **bold**, the rest in `attributes`):
 | ---- | ------ | --------- |
 | `ip` | **`ip`**, `version` (4/6), `asn`, `asnOrg`, `provider`, `country`, `isPrivate`. ASN, provider and country come from a local MaxMind / IP-to-ASN database | 2.3 |
 | `certificate` | **`not_after`**, **`untrusted_ca_id`**, `fingerprintSha256`, `subject`, `issuer`, `issuerOrg`, `serial`, `notBefore`, `sans`, `publicKey {type, size, curve}`, `signatureHashAlgorithm`, `untrustedCa {matchedField, matchedValue, listVersion}`. Tracker stores only the fingerprint and the matched DN attribute values from the untrusted-CA check, never more of the certificate | 0.14, 2.4, 2.25 |
-| `service` | **`ip`**, **`port`**, **`vendor`**, **`product`**, **`version`**, **`cpe`**, `protocol`, `banner`, `role: printer \| remote-access`, `source` (the passive dataset name, or `cccs`/`ssc` from the partner pipeline, 2.11). Tracker doesn't scan ports. Open: which passive dataset (Port and service data) | 2.8, 2.23, 2.24 |
+| `service` | **`ip`**, **`port`**, **`host`**, **`vendor`**, **`product`**, **`version`**, **`cpe`**, `protocol`, `banner`, `role: printer \| remote-access \| mx`, `source` (the passive dataset name, `cccs`/`ssc` from the partner pipeline, 2.11, or `dns-scanner` for MX hosts). Tracker doesn't scan ports. Open: which passive dataset (Port and service data). MX hosts (`role: mx`, 2.26) also carry `latestMailTls {starttlsOffered, protocols, certificateValid, scannedAt}`. Their checks are in [mail_tls_scans](#mail_tls_scans) | 2.8, 2.23, 2.24, 2.26 |
 | `component` | **`vendor`**, **`product`**, **`version`** (null when hidden), **`cpe`**, `versionKnown`, `category: web-server \| language-runtime \| framework \| cms \| library \| app-server \| other`, `endOfLife`, `eolDate`, `supportStatus {deprecatedOn, source}` (from 0.15) | 0.15, 1.9, 2.24, 3.1 |
 | `cloud_endpoint` | `provider`, `serviceKind` (blob, s3, gcs, app hosting…), `endpoint`. Tracker records the endpoint only and never reads or lists its contents | 2.10 |
 | `lookalike_domain` | `fqdn`, `permutation` (hyphen, homoglyph, TLD swap…), `registered`, `registrar`, `registeredAt`, `hasMx`, `hasWeb`. The CCCS referral is on the finding (`external_refs.cccsReferral`), not the asset | 2.7 |
 | `repository` | `url`, `host` (GitHub…), `ownerAccount`, `classification: sanctioned \| employee-created \| vendor-owned \| unrelated-third-party`, `classifiedBy`, `classifiedAt`. An asset, not a finding. The employee-created class needs a privacy check before go-live (Employee-created repositories) | 2.12 |
 
-Indexes: unique `(type, natural_key)`; `(vendor, product, version) WHERE type = 'component'` (patch lists); `(not_after) WHERE type = 'certificate'` (expiry); `(untrusted_ca_id) WHERE untrusted_ca_id IS NOT NULL` (re-match job); GiST `inet_ops` on `ip` (GC-attributed ranges, 2.3); trigram on `vendor` and `product` for components (see [Search](#search)).
+Indexes: unique `(type, natural_key)`; `(vendor, product, version) WHERE type = 'component'` (patch lists); `(host) WHERE host IS NOT NULL` (MX hosts); `(not_after) WHERE type = 'certificate'` (expiry); `(untrusted_ca_id) WHERE untrusted_ca_id IS NOT NULL` (re-match job); GiST `inet_ops` on `ip` (GC-attributed ranges, 2.3); trigram on `vendor` and `product` for components (see [Search](#search)).
 
 ### domains_to_assets
 
@@ -725,7 +775,7 @@ Links each domain to the derived assets that come from it. Org, scope and reacha
 | ------ | ---- | ----- |
 | `domain_id` | `→ domains`, on delete cascade | |
 | `asset_id` | `→ domain_assets`, on delete cascade | |
-| `relation` | enum(resolves_to, presents_certificate, runs_component, cname_to, impersonated_by, referenced_by) | |
+| `relation` | enum(resolves_to, presents_certificate, runs_component, cname_to, impersonated_by, referenced_by, mx_for) | `mx_for` (2.26): the asset is a mail server for the domain. `dns-processor` writes one row per MX host of the domain, with the MX preference in `evidence` |
 | `source` | `text` | Detector. Passive service banners (2.8) write `runs_component` rows with their own source |
 | `first_seen`, `last_seen` | `timestamptz` | Per domain |
 | `current` | `boolean` | False once the next covering scan no longer sees it; history is kept |
@@ -733,6 +783,9 @@ Links each domain to the derived assets that come from it. Org, scope and reacha
 | `evidence` | `jsonb` | For example the header or banner a component was read from (1.9) |
 
 Indexes: `(domain_id, relation) WHERE current`; `(asset_id) WHERE current`.
+
+- **Shared mail gateways** (2.26). An MX host used by many domains, for example an SSC-run gateway or a Microsoft 365 host, is one `service` asset with one `mx_for` row per domain. It is checked once and its result serves every linked domain. An `mx_for` row goes to `current = false` when the MX record is removed. How findings on a shared gateway are routed is Open (SSC-run mail gateways).
+- **Component rollup** (1.9). `services/summaries` reads the current `runs_component` rows each day (see [component_rollups](#component_rollups)).
 
 ### asset_links
 
@@ -920,7 +973,7 @@ Proposed identifiers; the plan names most types in prose and Appendix B is the c
 
 | `type` | Category | Guidance entry | Work item |
 | ------ | -------- | -------------- | --------- |
-| `compliance` | gc-compliance | The processors' negative tags (`https*`, `ssl*`, `spf*`, `dkim*`, `dmarc*`, `web1`–`web6`, `ssl26`, `ssl27`, `atr1`, `dns1`, `dns4`, `dns9`–`dns13`, `email1`, `email2`) | 1.1, 0.12–0.15, 2.1, 2.6, 2.17, 2.18, 2.20–2.22 |
+| `compliance` | gc-compliance | The processors' negative tags (`https*`, `ssl*`, `spf*`, `dkim*`, `dmarc*`, `web1`–`web6`, `ssl26`, `ssl27`, `atr1`, `dns1`, `dns4`, `dns9`–`dns13`, `email1`–`email8`) | 1.1, 0.12–0.15, 2.1, 2.6, 2.17, 2.18, 2.20–2.22, 2.26 |
 | `subdomain-takeover` | gc-compliance | `dns5`, `dns6` | 1.1 |
 | `dangling-record` | gc-compliance | `dns7`, `dns8`; carries `purge_overdue_at` | 2.15, 2.16 |
 | `lookalike` | gc-compliance | `dns2`, `dns3` | 2.7 |
@@ -937,6 +990,8 @@ Proposed identifiers; the plan names most types in prose and Appendix B is the c
 | `untrusted-certificate` | threat-exposure | `threat-untrusted-certificate`. Proposed default severity high | 2.25 |
 | `hackerone-report` | threat-exposure | `threat-hackerone`; source `hackerone` | 4.5 |
 | `partner-finding` | threat-exposure | `threat-partner`; source `cccs` or `ssc` (2.11). Which partner types are restricted is one of the 2.11 design questions | 2.11 |
+
+Mail transport findings (2.26) are raised for each mail domain, as the plan asks. `email3`–`email5` describe an MX host, so they set `domain_asset_id` to the host's `service` asset and the endpoint to the MX host and IP. The asset part of the dedupe key stays the domain *(proposed)*, so a shared gateway gives each domain its own finding and each claiming org its own overlay. `email6`–`email8` are on the domain alone.
 
 Open: one flaw can appear as `cve`, `advisory` and `ra2`, and `atr1` overlaps `sys2`. Whether to link them parent and child and count once, or keep them separate, is still to decide (Cross-type overlap). Parent and child would be a nullable `parent_finding_id → findings`.
 
@@ -1165,8 +1220,8 @@ The guidance catalogue: reference data that findings reference by ID and never c
 | `requirement_level` | enum(required, recommended, informational) | **New** | 0.12. Null for threat entries. See [Levels](#levels) |
 | `counts_from` | `date` | **New** | 0.12. Before this date the tag acts as `informational`. A level change also takes effect from it |
 | `default_severity` | enum(critical, high, medium, low, info) | **New** | 0.12. Default severity of findings that reference the entry |
-| `control` | `text` | **New** | 0.12. https, hsts, ssl, security-headers, security-txt, deprecated-technology, spf, dkim, dmarc, dnssec, dns-hygiene… |
-| `roadmap`, `roadmap_step` | enum(web, email), `text` | **New** | 0.12. The roadmap step a negative tag blocks (1.8). Columns, because grouped next steps rank by them |
+| `control` | `text` | **New** | 0.12. https, hsts, ssl, security-headers, security-txt, deprecated-technology, spf, dkim, dmarc, dnssec, dns-hygiene, mail-transport (2.26)… |
+| `roadmap`, `roadmap_step` | enum(web, email), `text` | **New** | 0.12. The roadmap step a negative tag blocks (1.8). Columns, because grouped next steps rank by them. `email3`–`email8` block no step while they are `recommended`. Open: whether TBS makes them required, which could add an email roadmap step (Mail transport encryption level) |
 | `replaced_by` | `→ guidance_tags` | **New** | 0.12. On retirement, open findings move to this tag instead of resolving |
 | `retired_at` | `timestamptz` | **New** | 0.12. Open findings resolve with `tag-retired` unless `replaced_by` is set |
 | `finding_type` | `text` | **New** | 1.1. For threat entries: the finding type the entry is keyed by. Unique where `kind = 'threat-entry'` |
@@ -1185,16 +1240,17 @@ Indexes: `(control)`; unique `(finding_type) WHERE kind = 'threat-entry'`.
 #### Catalogue contents (Appendix B)
 
 - **Live tags (37):** `https3`, `https6`–`https9`, `https14`, `ssl2`–`ssl4`, `ssl6`–`ssl8`, `ssl10`–`ssl12`, `ssl15`–`ssl17`, `ssl24`, `ssl25`, `spf2`–`spf6`, `spf10`, `spf11`, `spf13`, `dkim11`–`dkim13`, `dkim16`, `dmarc2`, `dmarc3`, `dmarc9`, `dmarc12`, `dmarc24`. They keep their IDs and gain the 0.12 columns.
-- **Planned tags (29):**
+- **Planned tags (35):**
   - DNS: `dns1`–`dns13` (2.1, 2.6, 2.7, 2.15, 2.17, 2.18, 2.20, and 1.1 for `dns5`/`dns6`).
   - Web: `web1`–`web6` (0.12, 0.13, 2.22).
   - Certificates: `ssl26`, `ssl27` (0.14), the next free IDs after `ssl25`; confirm against the guidance table before assigning.
-  - Email: `email1`, `email2` (2.21).
+  - Email: `email1`, `email2` (2.21); `email3`–`email8` (2.26), all `recommended`, with basis CCCS ITSP.40.062 (and ITSP.40.065 for `email6` and `email8`). Open: whether TBS makes them required (Mail transport encryption level).
   - System management: `sys1` (2.10), `sys2` (2.8).
   - At-risk IT: `atr1` (0.15).
   - Remote access: `ra1`, `ra2` (2.24).
   - Printers: `prn1` (2.23).
 - **Threat guidance entries (9):** `threat-cve`, `threat-advisory`, `threat-certificate-expiring`, `threat-cloud-storage-endpoint`, `threat-leaked-credential`, `threat-exposed-secret`, `threat-untrusted-certificate`, `threat-hackerone`, `threat-partner`. Same reference content as a tag, with no requirement or level.
+- **Neutral tags (2.26):** TLS-RPT presence gets a neutral (`informational`) tag that raises no finding. It isn't counted in the planned tags, like the 2.6 neutral tags for CAA and BIMI. Its ID is still to assign (Tag catalogue).
 - **No tag:**
   - The 24-hour purge rule (2.16) is the `purge_overdue_at` flag on `dns5`–`dns8` findings, not a tag. Their guidance cites DNS 2.3.
   - Untrusted-CA certificates (2.25) have no tag. `ssl28` would apply only if TBS confirms a GC requirement, and isn't assigned now.
@@ -1248,7 +1304,7 @@ Exec rollup, one row per org per day. It may instead be an extension of `organiz
 | `controls` | `jsonb` | Pass % per control (heatmap, 1.6) |
 | `web_phase_mix`, `email_phase_mix` | `jsonb` | |
 | `domain_counts` | `jsonb` `{total, inScope, public, internal, unknown, byConfirmation}` | |
-| `coverage` | `jsonb` `{candidatesUnreviewedPct, ownerSetPct, criticalitySetPct, componentInventoryPct, registryReconciled}` | 1.5, 1.9. The first version may show asset counts only |
+| `coverage` | `jsonb` `{candidatesUnreviewedPct, ownerSetPct, criticalitySetPct, componentInventoryPct, registryReconciled}` | 1.5, 1.9. The first version may show asset counts only. `componentInventoryPct` is the share of in-scope web domains with an identified component, from that day's [component_rollups](#component_rollups) |
 | `exposure` | `jsonb` `{gcCompliance, threatExposure, exposureScore}` | 5.1. Each category: `{openBySeverity, kev, accepted, overdueAcceptances, purgeOverdue, mttrBySeverity, slaCompliancePct, slaBaselinePct}`. The `exposureScore` formula is Open (Exposure score) |
 | `by_reachability` | `jsonb` | 5.1. The same measures split by reachability |
 | `finding_counts` | `jsonb` | 5.1. Per-department counts named under "FE Exec": `deprecatedTechnology`, `liveLookalikesWithMx`, `danglingPurgeOverdue`, `highAvailabilityUnprotected`, `exposedPrinters`, `remoteAccessPortalsWithKev`, `untrustedCertificates`, `acceptedRisk`, `acceptancesOverdueForReview`, `hackerOne`, `leakedCredentialsAndSecrets`, `nonSanctionedRepositories`. Restricted types are aggregate counts |
@@ -1257,6 +1313,7 @@ Exec rollup, one row per org per day. It may instead be an extension of `organiz
 | `peer_percentile` | `numeric` | Within the size band (number of in-scope domains), normalized for criticality mix and onboarding completeness (5.2). No sector grouping. Also feeds department exec mode |
 | `tags` | `jsonb` | Counts per reportable tag (1.10) |
 | `cvd_participating`, `security_txt_coverage_pct` | `boolean`, `numeric` | 4.5 |
+| `mail_transport` *(proposed name)* | `jsonb` `{emailDomains, mxTls12Pct, mtaStsOrDanePct}` | 2.26. Optional scorecard columns: the share of email domains whose MX hosts all offer TLS 1.2 or higher, and the share protected by MTA-STS in enforce mode or a matching DANE record |
 | `agent_of_parliament` | `boolean` | So scorecards and reports label it. Agents of Parliament are included, never excluded |
 
 Kind: partitioned table **New**, yearly on `date`; primary key `(org_id, date)`. Written by `summaries`; read by API (`scorecard`) and the report renderer. Retention 7 years.
@@ -1278,7 +1335,7 @@ Kind: partitioned table **New**, yearly on `date`; primary key `(team_id, date)`
 
 #### Counting rules
 
-These follow B1 (Rollups) and apply to `chart_summaries`, `organization_summaries`, `org_scorecards` and `team_summaries`.
+These follow B1 (Rollups) and apply to `chart_summaries`, `organization_summaries`, `org_scorecards` and `team_summaries`. `component_rollups` follows the "What counts" and "Several orgs" rules.
 
 - **Separate categories.** `gc-compliance` and `threat-exposure` are always counted separately.
 - **Source.** Compliance KPIs are computed from findings, not from scan tags. A TBS-reviewed false positive or acceptance doesn't count against a domain; a pending one still does.
@@ -1288,6 +1345,70 @@ These follow B1 (Rollups) and apply to `chart_summaries`, `organization_summarie
 - **SLA %.** The share of findings resolved in the period that closed by their due date (`effective_due_date`, which is the override when one is set). It is measured against the department's own policy, with the GC-recommended baseline alongside.
 - **Agents of Parliament** are included and labelled.
 - **Exposure score.** Open.
+
+### component_rollups
+
+The daily web component rollup (1.9) *(proposed name)*: how many in-scope web domains run each product, per org and GC-wide. It feeds the Components chart and the exec Threat & advisory impact chart.
+
+| | |
+| - | - |
+| Kind | partitioned table **New**, yearly on `date` |
+| Primary key | `(id, date)`, `id bigint` identity; unique `NULLS NOT DISTINCT (date, scope, org_id, category, vendor, product)` |
+| Written by | `services/summaries`, once a day |
+| Read by | API (`software`: `componentRollup`; `scorecard`: component coverage) |
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `date` | `date` | Partition key |
+| `scope` | enum(org, gc) | `CHECK ((scope = 'org') = (org_id IS NOT NULL))` |
+| `org_id` | `→ organizations` | Null on GC-wide rows |
+| `category` | enum(platform, web-server, content-management, other, all) | The rollup category, mapped from the component's `category` (below). `all` is used only on the overall "not identified" row |
+| `vendor`, `product` | `text` | As on `domain_assets`. Both null on a "not identified" row |
+| `domain_count` | `integer` | Distinct in-scope web domains running the product. On a "not identified" row: the domains with no identified component in that category, or in any category for `all` |
+| `denominator` | `integer` | In-scope web domains in this scope that day. The same on every row of one scope and day |
+| `versions_seen` | `integer` | Distinct known versions. Hidden versions aren't counted; those domains still count in `domain_count` |
+
+**Category mapping** *(proposed)*: `language-runtime`, `framework` and `app-server` map to `platform` (PHP, .NET, Java); `web-server` maps to `web-server` (nginx, Apache, IIS); `cms` maps to `content-management` (WordPress, Drupal); `library` and `other` map to `other`.
+
+**How it is computed.** Each day, `summaries` runs one query per scope:
+
+- **Denominator.** Domains with a `confirmed` and `in-scope` claim (the [counting rules](#counting-rules)), not archived, whose latest web scan reached the site over HTTP or HTTPS *(proposed definition of a web domain)*. Per org, that org's claims. GC-wide, each domain counts once, however many orgs claim it.
+- **Numerator.** Those domains joined to `domains_to_assets` where `relation = 'runs_component'` and `current`, with `last_seen` in the last 7 days *(proposed)*, then to `domain_assets` where `type = 'component'`. Count distinct domains per product.
+- **Not identified.** Domains in the denominator with no such row, overall (`category = 'all'`) and per category.
+
+```sql
+WITH web_domains AS (            -- per org; GC-wide drops org_id and takes DISTINCT domain_id
+  SELECT c.org_id, c.domain_id
+  FROM claims c
+  JOIN domains d ON d.id = c.domain_id
+  WHERE c.confirmation = 'confirmed' AND c.scope = 'in-scope'
+    AND NOT d.archived
+    AND is_web_domain(d)         -- latest web scan reached HTTP or HTTPS (proposed)
+),
+running AS (
+  SELECT wd.org_id, wd.domain_id, rollup_category(a.attributes->>'category') AS category,
+         a.vendor, a.product, a.version
+  FROM web_domains wd
+  JOIN domains_to_assets dta ON dta.domain_id = wd.domain_id
+   AND dta.relation = 'runs_component' AND dta.current
+   AND dta.last_seen > $1::date - interval '7 days'
+  JOIN domain_assets a ON a.id = dta.asset_id AND a.type = 'component'
+)
+SELECT $1::date, 'org', r.org_id, r.category, r.vendor, r.product,
+       count(DISTINCT r.domain_id)  AS domain_count,
+       (SELECT count(*) FROM web_domains w WHERE w.org_id = r.org_id) AS denominator,
+       count(DISTINCT r.version)    AS versions_seen   -- null (hidden) versions aren't counted
+FROM running r
+GROUP BY r.org_id, r.category, r.vendor, r.product;
+-- plus the "not identified" rows: web_domains with no row in running
+```
+
+- **Shares are derived at read time:** `domain_count / denominator`. They aren't stored. A site that runs several products counts once for each, so the shares can add up to more than 100%. The chart and its table alternative say so.
+- **Reads.** `componentRollup(scope, orgId, category, top)` reads the latest `date`: the `top` products by `domain_count` in the category, plus the "not identified" row. The GC-wide drill-down by department reads the `org` rows of the same day for one product.
+- **Access.** Row-level security applies through `org_id`. GC-wide rows have no `org_id`, so their policy allows them only when `tracker.read_all` is on (`gc_viewer` and super admins).
+- **Coverage.** `org_scorecards.coverage.componentInventoryPct` is `1 − (not identified, all) / denominator`.
+- **Volume.** One row per org, product and day, plus the GC-wide rows. The 1.12 load tests check it with the other rollups.
+- Indexes: `(org_id, date DESC)`; `(date, category, product) WHERE scope = 'org'` (drill-down).
 
 ### Grouped next steps
 
@@ -1397,14 +1518,14 @@ Per-run metrics for every scanner and job (0.9), including weekly per-org discov
 
 | Column | Type | Notes |
 | ------ | ---- | ----- |
-| `scanner` | `text` | `dns-scanner`, `domain-discovery`… |
+| `scanner` | `text` | `dns-scanner`, `domain-discovery`, `mail-tls-scanner` (2.26)… |
 | `org_id` | `→ organizations` | Discovery runs only |
 | `trigger` *(proposed name)* | enum(scheduled, on-demand) | Discovery runs. The on-demand limit (one per org per week) is checked against the last `on-demand` run |
 | `started_at`, `finished_at` | `timestamptz` | |
 | `status` | enum(running, ok, failed, partial) | |
 | `items_processed`, `failure_count`, `dead_lettered` | `integer` | |
 | `queue_depth` | `integer` | At start |
-| `checks_covered` | `text[]` | The checks the run covered; used by auto-resolve (1.1) |
+| `checks_covered` | `text[]` | The checks the run covered; used by auto-resolve (1.1). A mail TLS run covers `email3`–`email5` for the hosts it reached (2.26) |
 | `discovery` | `jsonb` `{apexes, namesFound, newCandidates}` | Discovery runs only |
 
 Kind: table **New**. Indexes `(scanner, started_at DESC)`, `(org_id, trigger, started_at DESC)`. A daily job deletes runs older than 90 days *(proposed)*; `findings.last_covered_run_id` is set to null when its run goes.
@@ -1651,7 +1772,7 @@ From `grep -rl arango` over `api`, `scanners`, `services`, `azure-defender-easm`
 | `favourites` | edge | `favourites` | |
 | `domains` | document | `domains`, `domain_system_tags` | `reachability` becomes columns; `ignoredCves` and `cveDetected` not migrated (0.11) |
 | `claims` | edge | `claims`, `claim_tags` | `assetState` mapped to three columns (1.2); `tags` array becomes rows |
-| `dns` + `domainsDNS` | document + edge | `dns_scans` | The edge becomes `domain_id` |
+| `dns` + `domainsDNS` | document + edge | `dns_scans` | The edge becomes `domain_id`. The interim `mailTls` list (2.26) goes to `mail_tls` |
 | `web` + `domainsWeb` | document + edge | `web_scans` | The edge becomes `domain_id` |
 | `webScan` + `webToWebScans` | document + edge | `web_scan_results` | The edge becomes `web_scan_id` |
 | `selectors`, `domainsToSelectors` | document, edge | `selectors`, `domains_to_selectors` | |

@@ -58,6 +58,15 @@ const FINDINGS = [
   { id: 'F-10435', category: 'GC_COMPLIANCE', guidanceTag: 'dmarc2', risk: 46, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'old-clinics.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', observed: '(no _dmarc TXT record)', proof: 'No v=DMARC1 TXT record at _dmarc.old-clinics.hc-sc.gc.ca' },
   { id: 'F-10434', category: 'GC_COMPLIANCE', guidanceTag: 'dmarc2', risk: 40, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'print.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', observed: '(no _dmarc TXT record)', proof: 'No v=DMARC1 TXT record at _dmarc.print.hc-sc.gc.ca' },
   // A partner finding (2.11): a per-asset record from an aggregated pipeline, once agreed. Invented sample.
+  // Mail transport encryption (2.26): raised per mail domain from the MAIL data below. Tags are RECOMMENDED (B7).
+  { id: 'F-10527', category: 'GC_COMPLIANCE', guidanceTag: 'email3', risk: 50, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'forms.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'mail-tls', status: 'OPEN', conf: 'CONFIRMED', port: 25, observed: 'smtp-legacy.hc-sc.gc.ca: EHLO lists no STARTTLS', proof: 'EHLO response from smtp-legacy.hc-sc.gc.ca does not offer STARTTLS', firstSeenDays: 1 },
+  { id: 'F-10526', category: 'GC_COMPLIANCE', guidanceTag: 'email4', risk: 47, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'booking.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'mail-tls', status: 'OPEN', conf: 'CONFIRMED', port: 25, observed: 'mx1.hc-sc.gc.ca: TLSv1.0, TLSv1.1 accepted; TLS_RSA_WITH_RC4_128_SHA', proof: 'mx1.hc-sc.gc.ca accepted a TLSv1.0 handshake after STARTTLS', firstSeenDays: 1 },
+  { id: 'F-10525', category: 'GC_COMPLIANCE', guidanceTag: 'email5', risk: 45, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'booking.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'mail-tls', status: 'OPEN', conf: 'CONFIRMED', port: 25, observed: 'mx1.hc-sc.gc.ca: certificate expired 2026-11-30', proof: 'Leaf certificate on mx1.hc-sc.gc.ca expired on 2026-11-30', firstSeenDays: 1 },
+  { id: 'F-10524', category: 'GC_COMPLIANCE', guidanceTag: 'email6', risk: 32, sev: 'LOW', sevSource: 'TAG_DEFAULT', domain: 'api.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', port: 25, observed: '(no _mta-sts TXT record, no TLSA records)', proof: 'No _mta-sts.api.hc-sc.gc.ca TXT record and no _25._tcp TLSA records for its MX hosts', firstSeenDays: 1 },
+  { id: 'F-10523', category: 'GC_COMPLIANCE', guidanceTag: 'email6', risk: 34, sev: 'LOW', sevSource: 'TAG_DEFAULT', domain: 'booking.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', port: 25, observed: '(no _mta-sts TXT record, no TLSA records)', proof: 'No _mta-sts.booking.hc-sc.gc.ca TXT record and no _25._tcp TLSA records for its MX hosts', firstSeenDays: 1 },
+  { id: 'F-10522', category: 'GC_COMPLIANCE', guidanceTag: 'email6', risk: 36, sev: 'LOW', sevSource: 'TAG_DEFAULT', domain: 'forms.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', port: 25, observed: '(no _mta-sts TXT record, no TLSA records)', proof: 'No _mta-sts.forms.hc-sc.gc.ca TXT record and no _25._tcp TLSA records for its MX hosts', firstSeenDays: 1 },
+  { id: 'F-10521', category: 'GC_COMPLIANCE', guidanceTag: 'email7', risk: 30, sev: 'LOW', sevSource: 'TAG_DEFAULT', domain: 'news.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', port: 25, observed: 'mode: testing', proof: 'MTA-STS policy at https://mta-sts.news.hc-sc.gc.ca/.well-known/mta-sts.txt is in testing mode', firstSeenDays: 1 },
+  { id: 'F-10520', category: 'GC_COMPLIANCE', guidanceTag: 'email8', risk: 42, sev: 'MEDIUM', sevSource: 'TAG_DEFAULT', domain: 'library.hc-sc.gc.ca', type: 'COMPLIANCE', source: 'TRACKER', detector: 'dns-processor', status: 'OPEN', conf: 'CONFIRMED', port: 25, observed: 'TLSA 3 1 1 4f2a...91c0 does not match', proof: 'The TLSA record for the MX host does not match the certificate it presents', firstSeenDays: 1 },
   { id: 'F-10388', category: 'THREAT_EXPOSURE', guidanceTag: 'threat-partner', risk: 63, sev: 'HIGH', sevSource: 'DETECTOR', domain: 'api.hc-sc.gc.ca', type: 'PARTNER_FINDING', source: 'CCCS', detector: 'cccs-pipeline', status: 'OPEN', conf: 'PROBABLE', observed: 'partner record: weak remote service, severity high', proof: 'Aggregated partner record: hostname, finding type, severity, first and last seen (no exploit detail)' },
 ];
 
@@ -145,6 +154,7 @@ const CONTROL_LABELS = {
   SPF: ['Approved mail senders', 'Expéditeurs de courriel autorisés', 'SPF'],
   DKIM: ['Email signing', 'Signature des courriels', 'DKIM'],
   DMARC: ['Email spoofing protection', 'Protection contre l\'usurpation de courriel', 'DMARC'],
+  'Mail transport': ['Email encryption in transit', 'Chiffrement des courriels en transit', 'STARTTLS, MTA-STS, DANE'],
 };
 
 // Guidance catalogue (B1, B7): reference data. Findings reference entries by ID and never copy their text.
@@ -204,6 +214,28 @@ const GUIDANCE = [
   { tagId: 'dmarc2', kind: 'GUIDANCE_TAG', requirement: 'DSD-G Email 1.3.6 (CCCS B.3.1)', level: 'REQUIRED', countsFrom: '2025-01-01', defaultSeverity: 'MEDIUM', control: 'dmarc', roadmap: ['EMAIL', 'DEPLOY'], findingType: null,
     en: ['DMARC missing', 'Publish a DMARC policy with an RUA address so receivers can reject mail that spoofs the domain.', ['Publish v=DMARC1 with p=none and an RUA address, then move to p=reject.']],
     fr: ['DMARC absent', 'Publier une politique DMARC avec une adresse RUA pour que les destinataires puissent rejeter les courriels qui usurpent le domaine.', ['Publier v=DMARC1 avec p=none et une adresse RUA, puis passer à p=reject.']] },
+  // Mail transport encryption (2.26). Basis CCCS ITSP.40.062 and ITSP.40.065, so RECOMMENDED (B7). email9 (TLS-RPT) is neutral; its ID is Proposed.
+  { tagId: 'email3', kind: 'GUIDANCE_TAG', requirement: 'CCCS ITSP.40.062', level: 'RECOMMENDED', countsFrom: '2027-03-01', defaultSeverity: 'MEDIUM', control: 'mail-transport', findingType: null,
+    en: ['Mail server doesn\'t offer encryption (no STARTTLS)', 'A mail server for this domain accepts mail without offering STARTTLS, so email can travel unencrypted.', ['Turn on STARTTLS with TLS 1.2 or later on every MX host.']],
+    fr: ['Le serveur de courriel n\'offre pas de chiffrement (pas de STARTTLS)', 'Un serveur de courriel de ce domaine accepte les courriels sans offrir STARTTLS; les courriels peuvent donc circuler sans chiffrement.', ['Activer STARTTLS avec TLS 1.2 ou une version ultérieure sur chaque hôte MX.']] },
+  { tagId: 'email4', kind: 'GUIDANCE_TAG', requirement: 'CCCS ITSP.40.062', level: 'RECOMMENDED', countsFrom: '2027-03-01', defaultSeverity: 'MEDIUM', control: 'mail-transport', findingType: null,
+    en: ['Mail server offers TLS below 1.2, or ciphers outside ITSP.40.062', 'A mail server accepts old TLS versions or cipher suites that ITSP.40.062 does not approve.', ['Disable TLS 1.0 and 1.1 and remove ciphers outside ITSP.40.062.']],
+    fr: ['Le serveur de courriel offre TLS inférieur à 1.2 ou des chiffrements hors ITSP.40.062', 'Un serveur de courriel accepte d\'anciennes versions de TLS ou des suites de chiffrement que l\'ITSP.40.062 n\'approuve pas.', ['Désactiver TLS 1.0 et 1.1 et retirer les chiffrements hors ITSP.40.062.']] },
+  { tagId: 'email5', kind: 'GUIDANCE_TAG', requirement: 'CCCS ITSP.40.062', level: 'RECOMMENDED', countsFrom: '2027-03-01', defaultSeverity: 'MEDIUM', control: 'mail-transport', findingType: null,
+    en: ['Mail server certificate is expired, untrusted or doesn\'t match the host', 'Sending servers that check certificates will refuse or downgrade the connection.', ['Install a valid certificate that names the MX host.']],
+    fr: ['Le certificat du serveur de courriel est expiré, non fiable ou ne correspond pas à l\'hôte', 'Les serveurs d\'envoi qui vérifient les certificats refuseront ou dégraderont la connexion.', ['Installer un certificat valide qui nomme l\'hôte MX.']] },
+  { tagId: 'email6', kind: 'GUIDANCE_TAG', requirement: 'CCCS ITSP.40.062, ITSP.40.065', level: 'RECOMMENDED', countsFrom: '2027-03-01', defaultSeverity: 'LOW', control: 'mail-transport', findingType: null,
+    en: ['No MTA-STS or DANE, so sending servers can\'t insist on encryption', 'Without MTA-STS in enforce mode or DANE, an attacker on the path can strip STARTTLS.', ['Publish an MTA-STS policy in enforce mode, or DANE TLSA records on a DNSSEC-signed zone.']],
+    fr: ['Pas de MTA-STS ni de DANE : les serveurs d\'envoi ne peuvent pas exiger le chiffrement', 'Sans MTA-STS en mode application ou DANE, un attaquant sur le trajet peut retirer STARTTLS.', ['Publier une politique MTA-STS en mode application, ou des enregistrements TLSA DANE sur une zone signée DNSSEC.']] },
+  { tagId: 'email7', kind: 'GUIDANCE_TAG', requirement: 'CCCS ITSP.40.062', level: 'RECOMMENDED', countsFrom: '2027-03-01', defaultSeverity: 'LOW', control: 'mail-transport', findingType: null,
+    en: ['MTA-STS policy is in testing mode, unreachable, or doesn\'t list the MX hosts', 'Sending servers do not enforce the policy.', ['Move the policy to mode: enforce and list every MX host.']],
+    fr: ['La politique MTA-STS est en mode test, inaccessible ou ne liste pas les hôtes MX', 'Les serveurs d\'envoi n\'appliquent pas la politique.', ['Passer la politique en mode: enforce et lister chaque hôte MX.']] },
+  { tagId: 'email8', kind: 'GUIDANCE_TAG', requirement: 'CCCS ITSP.40.062, ITSP.40.065', level: 'RECOMMENDED', countsFrom: '2027-03-01', defaultSeverity: 'MEDIUM', control: 'mail-transport', findingType: null,
+    en: ['DANE record doesn\'t match the mail server\'s certificate', 'Sending servers that use DANE will refuse to deliver mail.', ['Update the TLSA records after each certificate change.']],
+    fr: ['L\'enregistrement DANE ne correspond pas au certificat du serveur de courriel', 'Les serveurs d\'envoi qui utilisent DANE refuseront de livrer les courriels.', ['Mettre à jour les enregistrements TLSA après chaque changement de certificat.']] },
+  { tagId: 'email9', kind: 'GUIDANCE_TAG', requirement: null, level: 'INFORMATIONAL', polarity: 'NEUTRAL', countsFrom: null, defaultSeverity: 'INFO', control: 'mail-transport', findingType: null,
+    en: ['TLS-RPT record published', 'The domain asks sending servers to report TLS failures. Information only.', []],
+    fr: ['Enregistrement TLS-RPT publié', 'Le domaine demande aux serveurs d\'envoi de signaler les échecs TLS. Information seulement.', []] },
   { tagId: 'threat-partner', kind: 'THREAT_ENTRY', defaultSeverity: 'HIGH', findingType: 'PARTNER_FINDING',
     en: ['Partner finding', 'A partner reported an issue on this asset through an aggregated pipeline (2.11).', ['Follow the partner\'s guidance, then record validation.']],
     fr: ['Constatation d\'un partenaire', 'Un partenaire a signalé un problème sur cet actif par un pipeline agrégé (2.11).', ['Suivre les directives du partenaire, puis consigner la validation.']] },
@@ -240,6 +272,20 @@ const PLAIN = {
     fr: ['Signature des courriels', 'DKIM', 'Fournir les sélecteurs DKIM à Suivi', 'Fournir à Suivi les sélecteurs DKIM de {n} domaine', 'Fournir à Suivi les sélecteurs DKIM de {n} domaines'] },
   dmarc2: { en: ['Email spoofing protection', 'DMARC', 'Turn on email spoofing protection', 'Turn on email spoofing protection for {n} domain', 'Turn on email spoofing protection for {n} domains'],
     fr: ['Protection contre l\'usurpation de courriel', 'DMARC', 'Activer la protection contre l\'usurpation de courriel', 'Activer la protection contre l\'usurpation de courriel pour {n} domaine', 'Activer la protection contre l\'usurpation de courriel pour {n} domaines'] },
+  email3: { en: ['Email not encrypted in transit', 'STARTTLS', 'Turn on encryption on mail servers', 'Turn on mail server encryption for {n} email domain', 'Turn on mail server encryption for {n} email domains'],
+    fr: ['Courriel non chiffré en transit', 'STARTTLS', 'Activer le chiffrement sur les serveurs de courriel', 'Activer le chiffrement des serveurs de courriel pour {n} domaine de courriel', 'Activer le chiffrement des serveurs de courriel pour {n} domaines de courriel'] },
+  email4: { en: ['Outdated email encryption', 'TLS 1.2', 'Update mail server encryption', 'Update mail server encryption for {n} email domain', 'Update mail server encryption for {n} email domains'],
+    fr: ['Chiffrement des courriels désuet', 'TLS 1.2', 'Mettre à jour le chiffrement des serveurs de courriel', 'Mettre à jour le chiffrement des serveurs de courriel pour {n} domaine de courriel', 'Mettre à jour le chiffrement des serveurs de courriel pour {n} domaines de courriel'] },
+  email5: { en: ['Mail server certificate problem', 'TLS certificate', 'Replace mail server certificates', 'Replace the mail server certificate for {n} email domain', 'Replace the mail server certificates for {n} email domains'],
+    fr: ['Problème de certificat du serveur de courriel', 'Certificat TLS', 'Remplacer les certificats des serveurs de courriel', 'Remplacer le certificat du serveur de courriel pour {n} domaine de courriel', 'Remplacer les certificats des serveurs de courriel pour {n} domaines de courriel'] },
+  email6: { en: ['Senders can\'t insist on encryption', 'MTA-STS or DANE', 'Publish an MTA-STS policy', 'Publish an MTA-STS policy for {n} email domain', 'Publish an MTA-STS policy for {n} email domains'],
+    fr: ['Les expéditeurs ne peuvent pas exiger le chiffrement', 'MTA-STS ou DANE', 'Publier une politique MTA-STS', 'Publier une politique MTA-STS pour {n} domaine de courriel', 'Publier une politique MTA-STS pour {n} domaines de courriel'] },
+  email7: { en: ['Email encryption policy not enforced', 'MTA-STS', 'Fix the MTA-STS policy', 'Fix the MTA-STS policy for {n} email domain', 'Fix the MTA-STS policies for {n} email domains'],
+    fr: ['Politique de chiffrement des courriels non appliquée', 'MTA-STS', 'Corriger la politique MTA-STS', 'Corriger la politique MTA-STS de {n} domaine de courriel', 'Corriger les politiques MTA-STS de {n} domaines de courriel'] },
+  email8: { en: ['Mail server certificate record out of date', 'DANE', 'Update DANE records', 'Update the DANE record for {n} email domain', 'Update the DANE records for {n} email domains'],
+    fr: ['Enregistrement de certificat du serveur de courriel périmé', 'DANE', 'Mettre à jour les enregistrements DANE', 'Mettre à jour l\'enregistrement DANE de {n} domaine de courriel', 'Mettre à jour les enregistrements DANE de {n} domaines de courriel'] },
+  email9: { en: ['Email encryption reports turned on', 'TLS-RPT', null, null, null],
+    fr: ['Rapports de chiffrement des courriels activés', 'TLS-RPT', null, null, null] },
   'threat-cve': { en: ['Known security flaw', 'CVE', 'Patch a known flaw', 'Patch {subject} on {n} website', 'Patch {subject} on {n} websites'],
     fr: ['Faille de sécurité connue', 'CVE', 'Corriger une faille connue', 'Corriger {subject} sur {n} site Web', 'Corriger {subject} sur {n} sites Web'] },
   'threat-advisory': { en: ['Cyber Centre alert that affects you', 'CCCS advisory', 'Follow the Cyber Centre alert', 'Follow alert {subject} on {n} website', 'Follow alert {subject} on {n} websites'],
@@ -278,7 +324,85 @@ const COMPONENTS = [
   { domain: 'intranet.hc-sc.gc.ca', vendor: 'Apache', product: 'Apache HTTP Server', version: '2.4.62' },
   { domain: 'www.hc-sc.gc.ca', vendor: 'Drupal', product: 'Drupal', version: '10.2.5' },
   { domain: 'booking.hc-sc.gc.ca', vendor: 'Microsoft', product: 'ASP.NET', version: '4.8.1' },
+  // Added for the component rollup (1.9).
+  { domain: 'booking.hc-sc.gc.ca', vendor: 'Microsoft', product: 'Microsoft IIS', version: '10.0' },
+  { domain: 'news.hc-sc.gc.ca', vendor: 'WordPress Foundation', product: 'WordPress', version: '6.4.3' },
+  { domain: 'grants.hc-sc.gc.ca', vendor: 'Oracle', product: 'Java', version: '17.0.9' },
+  // Other organizations' web domains (OTHER_WEB_DOMAINS), so the GC-wide rollup has a drill-down by department.
+  { domain: 'cihr-irsc.gc.ca', vendor: 'Drupal', product: 'Drupal', version: '10.2.5' },
+  { domain: 'cihr-irsc.gc.ca', vendor: 'PHP Group', product: 'PHP', version: '8.2.21' },
+  { domain: 'grants.cihr-irsc.gc.ca', vendor: 'Oracle', product: 'Java', version: '17.0.9' },
+  { domain: 'grants.cihr-irsc.gc.ca', vendor: 'Apache', product: 'Apache HTTP Server', version: '2.4.62' },
+  { domain: 'inspection.canada.ca', vendor: 'Microsoft', product: 'ASP.NET', version: '4.8.1' },
+  { domain: 'inspection.canada.ca', vendor: 'Microsoft', product: 'Microsoft IIS', version: '10.0' },
+  { domain: 'active.inspection.gc.ca', vendor: 'Oracle', product: 'Java', version: '11.0.21' },
+  { domain: 'active.inspection.gc.ca', vendor: 'F5', product: 'nginx', version: '1.24.0' },
+  { domain: 'food-guide.inspection.gc.ca', vendor: 'PHP Group', product: 'PHP', version: '8.1.27' },
+  { domain: 'food-guide.inspection.gc.ca', vendor: 'WordPress Foundation', product: 'WordPress', version: '6.4.3' },
+  { domain: 'labs.inspection.gc.ca', vendor: 'Microsoft', product: 'Microsoft IIS', version: '8.5' },
+  { domain: 'oag-bvg.gc.ca', vendor: 'Drupal', product: 'Drupal', version: '10.1.8' },
+  { domain: 'oag-bvg.gc.ca', vendor: 'PHP Group', product: 'PHP', version: '8.2.21' },
+  { domain: 'reports.oag-bvg.gc.ca', vendor: 'F5', product: 'nginx', version: '1.26.2' },
 ];
+
+// Component rollup (1.9): the bar label and category of each product. product is the patchList(product:) value.
+const COMPONENT_PRODUCTS = {
+  PHP: { name: 'PHP', category: 'PLATFORM' },
+  'ASP.NET': { name: '.NET', category: 'PLATFORM' },
+  Java: { name: 'Java', category: 'PLATFORM' },
+  nginx: { name: 'nginx', category: 'WEB_SERVER' },
+  'Apache HTTP Server': { name: 'Apache', category: 'WEB_SERVER' },
+  'Microsoft IIS': { name: 'IIS', category: 'WEB_SERVER' },
+  WordPress: { name: 'WordPress', category: 'CONTENT_MANAGEMENT' },
+  Drupal: { name: 'Drupal', category: 'CONTENT_MANAGEMENT' },
+};
+
+// In-scope web domains of other verified organizations, used only by the component rollup and patch lists (not by
+// findMyDomains or Organization.domains). Those without a COMPONENTS row are "not identified". PCH is unverified, so
+// it is left out of GC rollups.
+const OTHER_WEB_DOMAINS = [
+  { domain: 'cihr-irsc.gc.ca', org: 'org-cihr' },
+  { domain: 'grants.cihr-irsc.gc.ca', org: 'org-cihr' },
+  { domain: 'funding.cihr-irsc.gc.ca', org: 'org-cihr' },
+  { domain: 'inspection.canada.ca', org: 'org-cfia' },
+  { domain: 'active.inspection.gc.ca', org: 'org-cfia' },
+  { domain: 'food-guide.inspection.gc.ca', org: 'org-cfia' },
+  { domain: 'labs.inspection.gc.ca', org: 'org-cfia' },
+  { domain: 'import.inspection.gc.ca', org: 'org-cfia' },
+  { domain: 'oag-bvg.gc.ca', org: 'org-oag' },
+  { domain: 'reports.oag-bvg.gc.ca', org: 'org-oag' },
+];
+
+// Mail transport encryption (2.26). One mail TLS result per MX host, linked to every domain that uses it.
+// ciphers: [name, protocol, ITSP.40.062 class]; curves: [name, class]. Addresses are documentation ranges.
+const M365 = 'hcsc-gc-ca.mail.protection.outlook.com';
+const SSC_GW = 'gw1.mail.ssc-spc.gc.ca';
+const MAIL_HOSTS = {
+  [M365]: { ips: ['192.0.2.25', '192.0.2.26'], provider: 'Microsoft 365', shared: true, startTls: true, protocols: ['TLSv1.2', 'TLSv1.3'],
+    ciphers: [['TLS_AES_256_GCM_SHA384', 'TLSv1.3', 'RECOMMENDED'], ['TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384', 'TLSv1.2', 'RECOMMENDED'], ['TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256', 'TLSv1.2', 'SUFFICIENT']],
+    curves: [['secp256r1', 'RECOMMENDED'], ['secp384r1', 'RECOMMENDED']],
+    cert: { issuer: 'DigiCert Inc', subject: 'mail.protection.outlook.com', notAfter: '2027-07-31T23:59:59.000Z', problems: [] } },
+  'mx1.hc-sc.gc.ca': { ips: ['198.51.100.25'], provider: null, shared: false, startTls: true, protocols: ['TLSv1.0', 'TLSv1.1', 'TLSv1.2'],
+    ciphers: [['TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384', 'TLSv1.2', 'RECOMMENDED'], ['TLS_RSA_WITH_AES_128_CBC_SHA', 'TLSv1.0', 'PHASE_OUT'], ['TLS_RSA_WITH_RC4_128_SHA', 'TLSv1.0', 'NOT_APPROVED']],
+    curves: [['secp256r1', 'RECOMMENDED'], ['secp224r1', 'PHASE_OUT']],
+    cert: { issuer: 'Entrust, Inc.', subject: 'mx1.hc-sc.gc.ca', notAfter: '2026-11-30T23:59:59.000Z', problems: ['EXPIRED'] } },
+  'smtp-legacy.hc-sc.gc.ca': { ips: ['198.51.100.26'], provider: null, shared: false, startTls: false, protocols: [], ciphers: [], curves: [], cert: null },
+  [SSC_GW]: { ips: ['203.0.113.25'], provider: 'SSC', shared: true, startTls: true, protocols: ['TLSv1.2', 'TLSv1.3'],
+    ciphers: [['TLS_AES_128_GCM_SHA256', 'TLSv1.3', 'RECOMMENDED'], ['TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256', 'TLSv1.2', 'RECOMMENDED']],
+    curves: [['secp384r1', 'RECOMMENDED']],
+    cert: { issuer: 'Government of Canada', subject: SSC_GW, notAfter: '2027-05-15T23:59:59.000Z', problems: [] } },
+};
+// Per mail domain: MX hosts, MTA-STS policy, TLS-RPT rua and DANE TLSA records ([host, usage, selector, matchingType, data, matches]).
+// Domains not listed publish no MX (NO_MAIL). The findings above follow from this data.
+const MAIL = {
+  'www.hc-sc.gc.ca': { mx: [M365], mtaSts: { mode: 'ENFORCE', maxAge: 604800, mxPatterns: ['*.mail.protection.outlook.com'], id: '20261101T000000Z' }, tlsRpt: ['mailto:tlsrpt@hc-sc.gc.ca'] },
+  'api.hc-sc.gc.ca': { mx: [M365] },
+  'library.hc-sc.gc.ca': { mx: [M365], dnssecSigned: true, tlsa: [[M365, 3, 1, 1, '4f2a6c0e9b17d3a85e20c4f1b9d7a3e6c58f02d4a1b7e9c3f6d0a2b5c8e191c0', false]] },
+  'news.hc-sc.gc.ca': { mx: [M365], mtaSts: { mode: 'TESTING', maxAge: 86400, mxPatterns: ['*.mail.protection.outlook.com'], id: '20261210T000000Z' }, tlsRpt: ['mailto:tlsrpt@hc-sc.gc.ca'] },
+  'booking.hc-sc.gc.ca': { mx: ['mx1.hc-sc.gc.ca'] },
+  'forms.hc-sc.gc.ca': { mx: ['smtp-legacy.hc-sc.gc.ca'] },
+  'vaccines.canada.ca': { mx: [SSC_GW], dnssecSigned: true, tlsa: [[SSC_GW, 3, 1, 1, '9c1e7b3a05d2f8e46a1c9b0d7e3f5a28c4b6d0e1f2a3b4c5d6e7f8091a2b3c4d', true]], tlsRpt: ['mailto:tls-reports@ssc-spc.gc.ca'] },
+};
 
 const ADVISORIES = [
   { advisoryId: 'AL26-026', title: 'PHP vulnerabilities affecting versions before 8.2.20', issuedAt: '2026-11-14T13:00:00.000Z', products: [{ vendor: 'PHP Group', product: 'PHP', versionRange: '< 8.2.20' }], cves: ['CVE-2024-4577'], link: 'https://www.cyber.gc.ca/en/alerts-advisories/al26-026', active: true, affectedAssetCount: 19, affectedDepartmentCount: 6 },
@@ -304,4 +428,7 @@ const SCANNERS = [
   { scanner: 'subdomain-takeover', failureCount24h: 0, queueDepth: 5, deadLetterCount: 0 },
 ];
 
-module.exports = { WEB_PHASES, MAIL_PHASES, ORGS, DOMAINS, FINDINGS, GUIDANCE, USERS, TEAMS, CONTROL_LABELS, TBS_REVIEWS, IP_CANDIDATES, COMPONENTS, ADVISORIES, CANDIDATES, SCANNERS, UNTRUSTED_LIST_VERSION, UNTRUSTED_CAS, CERTIFICATES };
+module.exports = {
+  WEB_PHASES, MAIL_PHASES, ORGS, DOMAINS, FINDINGS, GUIDANCE, USERS, TEAMS, CONTROL_LABELS, TBS_REVIEWS, IP_CANDIDATES, COMPONENTS, ADVISORIES, CANDIDATES, SCANNERS,
+  UNTRUSTED_LIST_VERSION, UNTRUSTED_CAS, CERTIFICATES, COMPONENT_PRODUCTS, OTHER_WEB_DOMAINS, MAIL_HOSTS, MAIL,
+};
