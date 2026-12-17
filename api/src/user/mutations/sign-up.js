@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { GraphQLBoolean, GraphQLNonNull, GraphQLString } from 'graphql'
 import { mutationWithClientMutationId } from 'graphql-relay'
 import { t } from '@lingui/macro'
@@ -106,7 +107,8 @@ export const signUp = new mutationWithClientMutationId({
     const hashedPassword = bcrypt.hashSync(password, 10)
 
     const refreshId = uuidv4()
-    const tfaCode = Math.floor(100000 + Math.random() * 900000)
+    const tfaCode = crypto.randomInt(100000, 1000000)
+    const tfaCodeId = uuidv4()
 
     // dynamically grabs email sub options
     const emailUpdateOptions = Object.fromEntries(
@@ -125,6 +127,8 @@ export const signUp = new mutationWithClientMutationId({
       failedLoginAttempts: 0,
       tfaSendMethod: 'email',
       tfaCode: tfaCode,
+      tfaCodeId,
+      tfaCodePurpose: 'signIn',
       refreshInfo: {
         refreshId,
         rememberMe,
@@ -233,7 +237,7 @@ export const signUp = new mutationWithClientMutationId({
 
     const authenticateToken = tokenize({
       expiresIn: AUTH_TOKEN_EXPIRY,
-      parameters: { userKey: insertedUser._key },
+      parameters: { userKey: insertedUser._key, tfaCodeId },
       secret: String(SIGN_IN_KEY),
     })
 

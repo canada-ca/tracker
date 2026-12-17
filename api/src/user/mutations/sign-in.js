@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { GraphQLBoolean, GraphQLNonNull, GraphQLString } from 'graphql'
 import { mutationWithClientMutationId } from 'graphql-relay'
 import { GraphQLEmailAddress } from 'graphql-scalars'
@@ -81,23 +82,47 @@ export const signIn = new mutationWithClientMutationId({
       // Setup Transaction
       const trx = await transaction(collections)
 
+      // Count this attempt in the database before comparing the password, so parallel
+      // requests holding a stale copy of the user cannot get past the lockout
+      let attemptCursor
+      try {
+        attemptCursor = await trx.step(
+          () => query`
+            WITH users
+            FOR u IN users
+              FILTER u._key == ${user._key}
+              FILTER NOT_NULL(u.failedLoginAttempts, 0) < 10
+              UPDATE u WITH { failedLoginAttempts: NOT_NULL(u.failedLoginAttempts, 0) + 1 } IN users
+              RETURN NEW._key
+          `,
+        )
+      } catch (err) {
+        console.error(`Trx step error occurred when incrementing failed login attempts for user: ${user._key}: ${err}`)
+        await trx.abort()
+        throw new Error(i18n._(t`Unable to sign in, please try again.`))
+      }
+
+      let attemptUserKey
+      try {
+        attemptUserKey = await attemptCursor.next()
+      } catch (err) {
+        console.error(`Cursor error occurred when incrementing failed login attempts for user: ${user._key}: ${err}`)
+        await trx.abort()
+        throw new Error(i18n._(t`Unable to sign in, please try again.`))
+      }
+
+      if (typeof attemptUserKey === 'undefined') {
+        console.warn(`User: ${user._key} tried to sign in, but has too many login attempts.`)
+        await trx.abort()
+        return {
+          _type: 'error',
+          code: 401,
+          description: i18n._(t`Too many failed login attempts, please reset your password, and try again.`),
+        }
+      }
+
       // Check to see if passwords match
       if (bcrypt.compareSync(password, user.password)) {
-        // Reset Failed Login attempts
-        try {
-          await trx.step(
-            () => query`
-              WITH users
-              FOR u IN users
-                UPDATE ${user._key} WITH { failedLoginAttempts: 0 } IN users
-            `,
-          )
-        } catch (err) {
-          console.error(`Trx step error occurred when resetting failed login attempts for user: ${user._key}: ${err}`)
-          await trx.abort()
-          throw new Error(i18n._(t`Unable to sign in, please try again.`))
-        }
-
         const refreshId = uuidv4()
         const refreshInfo = {
           refreshId,
@@ -106,24 +131,25 @@ export const signIn = new mutationWithClientMutationId({
         }
 
         if (user.tfaSendMethod !== 'none') {
-          // Generate TFA code
-          const tfaCode = Math.floor(100000 + Math.random() * 900000)
+          // Generate TFA code, and an id that ties it to the authenticate token issued below
+          const tfaCode = crypto.randomInt(100000, 1000000)
+          const tfaCodeId = uuidv4()
 
-          // Insert TFA code into DB
+          // Insert TFA code into DB. The failed login counter is only reset once the code is
+          // accepted, so this attempt's increment is undone rather than the counter being cleared.
           try {
             await trx.step(
               () => query`
                 WITH users
-                UPSERT { _key: ${user._key} }
-                  INSERT {
+                FOR u IN users
+                  FILTER u._key == ${user._key}
+                  UPDATE u WITH {
+                    failedLoginAttempts: u.failedLoginAttempts - 1,
                     tfaCode: ${tfaCode},
+                    tfaCodeId: ${tfaCodeId},
+                    tfaCodePurpose: "signIn",
                     refreshInfo: ${refreshInfo}
-                  }
-                  UPDATE {
-                    tfaCode: ${tfaCode},
-                    refreshInfo: ${refreshInfo}
-                  }
-                  IN users
+                  } IN users
                 `,
             )
           } catch (err) {
@@ -169,7 +195,7 @@ export const signIn = new mutationWithClientMutationId({
 
           const authenticateToken = tokenize({
             expiresIn: AUTH_TOKEN_EXPIRY,
-            parameters: { userKey: user._key },
+            parameters: { userKey: user._key, tfaCodeId },
             secret: String(SIGN_IN_KEY), // SIGN_IN_KEY is reserved for signing TFA tokens
           })
 
@@ -184,10 +210,9 @@ export const signIn = new mutationWithClientMutationId({
             await trx.step(
               () => query`
                 WITH users
-                UPSERT { _key: ${user._key} }
-                  INSERT { refreshInfo: ${refreshInfo}, lastLogin: ${loginDate} }
-                  UPDATE { refreshInfo: ${refreshInfo}, lastLogin: ${loginDate} }
-                  IN users
+                FOR u IN users
+                  FILTER u._key == ${user._key}
+                  UPDATE u WITH { failedLoginAttempts: 0, refreshInfo: ${refreshInfo}, lastLogin: ${loginDate} } IN users
               `,
             )
           } catch (err) {
@@ -248,28 +273,6 @@ export const signIn = new mutationWithClientMutationId({
           }
         }
       } else {
-        // increment failed login attempts
-        user.failedLoginAttempts += 1
-
-        try {
-          // Increase users failed login attempts
-          await trx.step(
-            () => query`
-              WITH users
-              FOR u IN users
-                UPDATE ${user._key} WITH {
-                  failedLoginAttempts: ${user.failedLoginAttempts}
-                } IN users
-            `,
-          )
-        } catch (err) {
-          console.error(
-            `Trx step error occurred when incrementing failed login attempts for user: ${user._key}: ${err}`,
-          )
-          await trx.abort()
-          throw new Error(i18n._(t`Unable to sign in, please try again.`))
-        }
-
         try {
           await trx.commit()
         } catch (err) {
