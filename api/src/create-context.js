@@ -19,7 +19,6 @@ import { DomainDataSource } from './domain'
 import { AffiliationDataSource } from './affiliation'
 import {
   AuthDataSource,
-  checkDomainOwnership,
   checkDomainPermission,
   checkOrgOwner,
   checkPermission,
@@ -72,6 +71,8 @@ export async function createContext({
     userKey = 'NO_USER'
   }
 
+  const checkSuperAdminForRequest = checkSuperAdmin({ i18n, userKey, query })
+
   return {
     query,
     db,
@@ -89,12 +90,6 @@ export async function createContext({
     jwt,
     auth: {
       bcrypt,
-      checkDomainOwnership: checkDomainOwnership({
-        i18n,
-        userKey,
-        query,
-        auth: { loginRequiredBool },
-      }),
       checkDomainPermission: checkDomainPermission({
         i18n,
         userKey,
@@ -103,7 +98,7 @@ export async function createContext({
       }),
       checkOrgOwner: checkOrgOwner({ i18n, userKey, query }),
       checkPermission: checkPermission({ i18n, userKey, query }),
-      checkSuperAdmin: checkSuperAdmin({ i18n, userKey, query }),
+      checkSuperAdmin: checkSuperAdminForRequest,
       checkUserBelongsToOrg: checkUserBelongsToOrg({ i18n, query, userKey }),
       checkUserIsAdminForUser: checkUserIsAdminForUser({
         i18n,
@@ -147,7 +142,7 @@ export async function createContext({
       sendRoleChangeEmail: sendRoleChangeEmail({ notifyClient, i18n }),
     },
     dataSources: {
-      auth: new AuthDataSource({ query, userKey, i18n }),
+      auth: new AuthDataSource({ query, userKey, i18n, checkSuperAdmin: checkSuperAdminForRequest }),
       summaries: new SummariesDataSource({ query, userKey, cleanseInput, i18n }),
       additionalFindings: new AdditionalFindingsDataSource({ query, userKey, cleanseInput, i18n }),
       auditLogs: new AuditLogsDataSource({ query, userKey, cleanseInput, i18n, transaction, collections }),
