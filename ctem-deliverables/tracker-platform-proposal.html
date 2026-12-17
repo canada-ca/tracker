@@ -1,0 +1,357 @@
+<title>Tracker Platform Proposal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Noto+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a single reading column (about 70ch) with wider bands for comparisons and the roadmap; Canada.ca type pairing, Tracker orange as the one accent. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #1d2833;
+  --heading: #22364b;
+  --muted: #566372;
+  --line: #dce1e7;
+  --accent: #b8411c;
+  --accent-soft: #fbe9e2;
+  --good: #1f7a4a;
+  --good-soft: #e3f3ea;
+  --warn: #8a5a00;
+  --warn-soft: #fbf0d9;
+  --crit: #b3261e;
+  --crit-soft: #fbe5e3;
+  --font-display: "Lato", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-body: "Noto Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.5rem;
+  --step-3: 2rem;
+  --step-4: 2.6rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --surface: #19212a; --ink: #e6ebf0; --heading: #d5e0ec; --muted: #9ba7b4; --line: #2a3542;
+    --accent: #f08a62; --accent-soft: #3a2219; --good: #6fd19a; --good-soft: #17301f; --warn: #f2c36b; --warn-soft: #33290f;
+    --crit: #f2918a; --crit-soft: #3a1b19; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --surface: #19212a; --ink: #e6ebf0; --heading: #d5e0ec; --muted: #9ba7b4; --line: #2a3542;
+  --accent: #f08a62; --accent-soft: #3a2219; --good: #6fd19a; --good-soft: #17301f; --warn: #f2c36b; --warn-soft: #33290f;
+  --crit: #f2918a; --crit-soft: #3a1b19; color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: var(--step-0); line-height: 1.6; }
+.page { max-width: 64rem; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 3rem 4rem; display: grid; gap: 3.5rem; }
+.read { max-width: 42rem; }
+h1, h2, h3 { font-family: var(--font-display); color: var(--heading); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: var(--step-4); font-weight: 900; letter-spacing: -0.01em; }
+h2 { font-size: var(--step-3); font-weight: 900; }
+h3 { font-size: var(--step-1); font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-display); font-weight: 700; font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: var(--step-1); color: var(--ink); }
+.muted { color: var(--muted); }
+section { display: grid; gap: 1.25rem; }
+.stack { display: grid; gap: 0.75rem; }
+
+/* Intro */
+header.intro { display: grid; gap: 1rem; border-bottom: 1px solid var(--line); padding-bottom: 2.5rem; }
+.meta { font-size: var(--step--1); color: var(--muted); }
+
+/* Key figures */
+.figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem; display: grid; gap: 0.35rem; align-content: start; }
+.figure .num { font-family: var(--font-display); font-weight: 900; font-size: var(--step-3); color: var(--heading); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.figure .num small { font-size: var(--step-1); color: var(--muted); font-weight: 700; }
+.figure p { font-size: var(--step--1); color: var(--muted); }
+
+/* Theme headings */
+.theme-head { display: grid; gap: 0.5rem; border-top: 3px solid var(--heading); padding-top: 1rem; }
+
+/* Change blocks */
+.changes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; }
+.change { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+.change .gets { font-size: var(--step--1); color: var(--muted); border-left: 2px solid var(--line); padding-left: 0.75rem; }
+.change .gets strong { color: var(--ink); font-weight: 600; }
+
+/* Next-step example */
+.example { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem; display: grid; gap: 1rem; max-width: 42rem; }
+.example-label { font-size: var(--step--1); color: var(--muted); font-weight: 600; }
+.step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: center; padding-block: 0.75rem; border-top: 1px solid var(--line); }
+.step:first-of-type { border-top: 0; padding-top: 0; }
+.step h4 { margin: 0; font-family: var(--font-display); font-size: var(--step-0); font-weight: 700; color: var(--ink); }
+.step .detail { font-size: var(--step--1); color: var(--muted); grid-column: 1; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
+.step .btn { grid-row: 1 / span 2; grid-column: 2; font: 600 var(--step--1) var(--font-body); color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0.4rem 0.7rem; white-space: nowrap; }
+.pill { display: inline-block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; padding: 0.05rem 0.5rem; border-radius: 999px; }
+.pill.crit { background: var(--crit-soft); color: var(--crit); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.good { background: var(--good-soft); color: var(--good); }
+
+/* Layers */
+.layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.layer { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1rem 1.1rem; display: grid; gap: 0.4rem; align-content: start; }
+.layer .tag { font-size: 0.75rem; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.layer p { font-size: var(--step--1); }
+.layer code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Two views */
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.view { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem; display: grid; gap: 0.75rem; align-content: start; }
+.view ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: var(--step--1); }
+.view .who { font-size: var(--step--1); color: var(--muted); }
+
+/* Checks list */
+.checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 2rem; margin: 0; padding: 0; list-style: none; }
+.checks li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; font-size: var(--step--1); }
+.checks li::before { content: ""; width: 0.5rem; height: 0.5rem; margin-top: 0.5rem; border-radius: 50%; background: var(--accent); }
+
+/* Roadmap */
+.roadmap { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: ms; }
+.ms { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 1rem; position: relative; padding-bottom: 1.5rem; }
+.ms::before { counter-increment: ms; content: counter(ms); font-family: var(--font-display); font-weight: 900; font-size: var(--step-1); color: var(--heading); width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 2px solid var(--heading); display: grid; place-items: center; background: var(--bg); position: relative; z-index: 1; font-variant-numeric: tabular-nums; }
+.ms:not(:last-child)::after { content: ""; position: absolute; left: 1.15rem; top: 2.4rem; bottom: 0; width: 2px; background: var(--line); }
+.ms.first::before { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.ms-body { display: grid; gap: 0.3rem; padding-top: 0.25rem; min-width: 0; }
+.ms-body h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.ms-body p { font-size: var(--step--1); color: var(--muted); }
+.lane { background: var(--surface); border: 1px dashed var(--line); border-radius: 6px; padding: 1.1rem 1.25rem; display: grid; gap: 0.4rem; }
+.lane p { font-size: var(--step--1); color: var(--muted); }
+
+/* Asks */
+.asks { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+
+footer { font-size: var(--step--1); color: var(--muted); border-top: 1px solid var(--line); padding-top: 1.25rem; }
+
+@media (max-width: 760px) {
+  .figures, .layers, .views, .changes, .checks { grid-template-columns: minmax(0, 1fr); }
+  h1 { font-size: var(--step-3); }
+  h2 { font-size: var(--step-2); }
+  .step { grid-template-columns: minmax(0, 1fr); }
+  .step .btn { grid-row: auto; grid-column: 1; justify-self: start; }
+}
+</style>
+
+<main class="page">
+
+  <header class="intro">
+    <p class="eyebrow">Proposal for project leadership</p>
+    <h1>From a compliance report card to a guided security workspace</h1>
+    <p class="lede read">Tracker tells departments how their websites and email measure up against GC policy. The next version tells them what to fix next, who owns it, and when it is done. It also gives TBS a clear, government-wide picture.</p>
+    <p class="meta">Tracker team · December 2026</p>
+  </header>
+
+  <section aria-labelledby="brief">
+    <h2 id="brief">The change in brief</h2>
+    <div class="read stack">
+      <p>Today Tracker scores domains against a fixed set of HTTPS, TLS and email checks and shows the results as summaries and charts. That is useful for reporting, but it leaves operators to work out what to do, and it covers only part of what GC policy asks for.</p>
+      <p>The proposed Tracker is built around action. It checks far more of the GC's published requirements, turns every result into a plain-language next step, and gives operators and executives each a view designed for the job they do.</p>
+    </div>
+    <div class="figures">
+      <div class="figure">
+        <span class="num">37 <small>→</small> 66</span>
+        <p>GC requirement checks, as the guidance library nearly doubles</p>
+      </div>
+      <div class="figure">
+        <span class="num">2</span>
+        <p>purpose-built views: one for operators and analysts, one for executives</p>
+      </div>
+      <div class="figure">
+        <span class="num">1</span>
+        <p>list of next steps per department, grouped by fix and ordered by impact</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t1">
+    <div class="theme-head">
+      <p class="eyebrow">A product people can use</p>
+      <h2 id="t1">Next steps first, detail on demand</h2>
+    </div>
+
+    <div class="read stack">
+      <h3>An interface built on action steps</h3>
+      <p>Every screen starts by answering one question: what should I do next? Tracker groups results by fix, so the same problem on twelve websites becomes one action with one owner and one due date. Critical issues always appear first.</p>
+    </div>
+
+    <div class="example" role="figure" aria-label="Example of the next steps list">
+      <p class="example-label">Example: next steps for a department</p>
+      <div class="step">
+        <h4>Remove 3 DNS records that point to services you no longer own</h4>
+        <div class="detail"><span class="pill crit">Critical</span><span>Owner: Network team</span><span>Due in 2 days</span></div>
+        <span class="btn">Review the 3 records</span>
+      </div>
+      <div class="step">
+        <h4>Turn on secure-connection enforcement (HSTS) for 12 websites</h4>
+        <div class="detail"><span class="pill warn">Makes 12 websites fully compliant</span><span>Owner: Web platform team</span><span>Due 15 January</span></div>
+        <span class="btn">Review the 12 websites</span>
+      </div>
+      <div class="step">
+        <h4>Publish a security contact file (security.txt) on 8 websites</h4>
+        <div class="detail"><span class="pill good">Quick fix</span><span>Owner: Web platform team</span><span>Due 31 January</span></div>
+        <span class="btn">See how</span>
+      </div>
+    </div>
+
+    <div class="read stack">
+      <h3>Plain language, with the technical detail one click away</h3>
+      <p>Most people who use Tracker are not security specialists. Each result is written in three layers, and people stop at the layer they need.</p>
+    </div>
+    <div class="layers">
+      <div class="layer">
+        <span class="tag">Layer 1 · What to do</span>
+        <p>"This website doesn't force a secure connection. Turn on HSTS."</p>
+      </div>
+      <div class="layer">
+        <span class="tag">Layer 2 · Why and how</span>
+        <p>Why it matters, step-by-step guidance in English and French, and what Tracker saw, in words.</p>
+      </div>
+      <div class="layer">
+        <span class="tag">Layer 3 · Technical</span>
+        <p>The raw evidence for experts, such as the exact header received and the policy clause.</p>
+        <code>strict-transport-security: (none) · DSD-G Web 1.2</code>
+      </div>
+    </div>
+
+    <div class="read stack">
+      <h3>Two views for two jobs</h3>
+      <p>Operators and executives need different things, so each gets a view designed around their work.</p>
+    </div>
+    <div class="views">
+      <div class="view">
+        <h3>Operators and analysts</h3>
+        <p class="who">The people in each department who fix things</p>
+        <ul>
+          <li>Their department's next steps, and the work assigned to them or their team</li>
+          <li>Short, focused lists of assets and findings, with extra columns only when wanted</li>
+          <li>A step-by-step compliance roadmap for every domain, for web and for email</li>
+          <li>A clear record of what changed since their last visit</li>
+        </ul>
+      </div>
+      <div class="view">
+        <h3>Executives</h3>
+        <p class="who">TBS leadership, and later department CIOs</p>
+        <ul>
+          <li>Two headline measures: domains fully compliant for web, and for email</li>
+          <li>A handful of risk measures, each with a one-line reading such as "Up 4 points since last month"</li>
+          <li>Department rankings and a drill-down from the whole GC to a single domain</li>
+          <li>Briefing packs, and evidence departments can use in their Risk and Compliance Process attestations</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t2">
+    <div class="theme-head">
+      <p class="eyebrow">See more, check more</p>
+      <h2 id="t2">A much broader picture of each department's footprint</h2>
+    </div>
+
+    <div class="read stack">
+      <h3>More guidance, tied directly to GC policy</h3>
+      <p>Tracker's guidance library grows from 37 to 66 checks. Each one maps to a specific clause in the Directive on Service and Digital's common configurations, comes with plain-language guidance in both official languages, and links to the source. New checks include:</p>
+    </div>
+    <ul class="checks">
+      <li>Website security headers and published security contacts</li>
+      <li>Certificate strength across the whole certificate chain</li>
+      <li>Technology the GC has retired, such as SharePoint 2016 and 2019 (discontinued July 2026)</li>
+      <li>DNS records left pointing at services a department no longer controls</li>
+      <li>DNS signing (DNSSEC) set up with approved algorithms</li>
+      <li>Lookalike domains that could be used for phishing, with referral to the Cyber Centre</li>
+      <li>Printers and remote-access gateways exposed to the internet</li>
+      <li>Protection for high-availability services</li>
+    </ul>
+
+    <div class="changes">
+      <div class="change">
+        <h3>Tracker finds your assets for you</h3>
+        <p>Tracker discovers new subdomains every week, using public sources such as certificate transparency logs, and no longer relies on a third-party discovery tool. New names wait for the department to confirm them before they count.</p>
+        <p class="gets"><strong>Users get</strong> a complete, reviewed inventory instead of a list someone has to maintain by hand.</p>
+      </div>
+      <div class="change">
+        <h3>Public or internal, at a glance</h3>
+        <p>Every domain is labelled public or internal, so teams focus on what the internet can reach. Departments can correct a label, and TBS reviews the change before it affects any reported numbers.</p>
+        <p class="gets"><strong>Users get</strong> fairer measures and less time spent on noise.</p>
+      </div>
+      <div class="change">
+        <h3>"Which of our sites run this?" in minutes</h3>
+        <p>Tracker keeps an inventory of the software each website visibly runs. When a new vulnerability is announced, anyone can search by product and version and export a patch list, before any advisory feed catches up.</p>
+        <p class="gets"><strong>Users get</strong> a fast answer during an incident, for one department or the whole GC.</p>
+      </div>
+      <div class="change">
+        <h3>Threat context that sets priorities</h3>
+        <p>Findings are flagged when a vulnerability is known to be actively exploited, and Cyber Centre advisories are matched to the affected websites automatically.</p>
+        <p class="gets"><strong>Users get</strong> a ranked list where the riskiest work comes first.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t3">
+    <div class="theme-head">
+      <p class="eyebrow">Get it fixed</p>
+      <h2 id="t3">From findings to finished work</h2>
+    </div>
+    <div class="changes">
+      <div class="change">
+        <h3>Clear ownership, for big and small departments</h3>
+        <p>Larger departments can split into teams and assign assets and findings to a team. Smaller ones assign work to people. Everyone sees "my work" and "my team's work".</p>
+      </div>
+      <div class="change">
+        <h3>Due dates, reminders and a real finish line</h3>
+        <p>Each finding gets a due date based on how serious it is. Owners get reminders before it's due. Tracker confirms a fix on its own by rescanning, so findings close without paperwork.</p>
+      </div>
+      <div class="change">
+        <h3>Accepting risk, done properly</h3>
+        <p>When a department decides to live with a risk, someone with the authority approves it, the decision expires after at most a year, and TBS reviews it before it changes any reported numbers.</p>
+      </div>
+      <div class="change">
+        <h3>Connected to the tools teams already use</h3>
+        <p>Departments can send findings to their own ticketing systems, such as Jira and ServiceNow, and keep the status in sync both ways. HackerOne reports for enrolled departments arrive as findings too.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="road">
+    <div class="theme-head">
+      <p class="eyebrow">Roadmap</p>
+      <h2 id="road">Milestones</h2>
+      <p class="muted read">Each milestone delivers something users can see. They run in order, and the first milestone holds the items users have asked for most.</p>
+    </div>
+    <ol class="roadmap">
+      <li class="ms first"><div class="ms-body"><h3>Know your footprint <span class="pill warn">Starting first</span></h3><p>Public or internal status for every domain, weekly discovery with department review, and the web components inventory with patch lists, including retired GC technology.</p></div></li>
+      <li class="ms"><div class="ms-body"><h3>Findings you can own</h3><p>One place for every finding, with ownership by team or person, a read-only government-wide role for TBS, and TBS review of department changes.</p></div></li>
+      <li class="ms"><div class="ms-body"><h3>The guided operator experience</h3><p>The new look, with next steps first, the step-by-step compliance roadmap, and the first new web checks.</p></div></li>
+      <li class="ms"><div class="ms-body"><h3>Government-wide executive view</h3><p>Headline compliance measures, department rankings and drill-down, and a policy compliance verdict for each department.</p></div></li>
+      <li class="ms"><div class="ms-body"><h3>Getting fixes done</h3><p>Due dates, reminders, risk acceptance, recorded test results, and full plain-language guidance for every finding.</p></div></li>
+      <li class="ms"><div class="ms-body"><h3>Deeper visibility</h3><p>Certificate inventory with expiry alerts, network details, a "what changed" feed, and the new DNS, email and lookalike-domain checks.</p></div></li>
+      <li class="ms"><div class="ms-body"><h3>Threat context</h3><p>Actively exploited vulnerabilities flagged, Cyber Centre advisories matched to affected websites, and a risk-ranked work list.</p></div></li>
+      <li class="ms"><div class="ms-body"><h3>Exposed services</h3><p>Exposed admin and login pages, printers, remote-access gateways and cloud storage endpoints.</p></div></li>
+      <li class="ms"><div class="ms-body"><h3>Connected to your tools</h3><p>Two-way links with department ticketing systems, plus feeds for security monitoring tools.</p></div></li>
+      <li class="ms"><div class="ms-body"><h3>Executive reporting and analysis</h3><p>Trends in time to fix and on-time fixes, peer comparison, briefing packs, saved views and dashboards, and a map of how assets connect.</p></div></li>
+    </ol>
+    <div class="lane">
+      <h3>When partners and approvals are in place</h3>
+      <p>Some features depend on agreements or sign-offs outside the team, and start as soon as those land: aggregated data from the Cyber Centre and Shared Services Canada, HackerOne reports, leaked-credential alerts and a public code repository inventory (each after a privacy review), and sign-in with GC identity.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="asks">
+    <div class="theme-head">
+      <p class="eyebrow">Support needed</p>
+      <h2 id="asks">What would help us move faster</h2>
+    </div>
+    <ol class="asks read">
+      <li><strong>Pilot departments.</strong> Two or three departments to try each new view early, including operators who aren't security specialists, so we can test with the people the product is for.</li>
+      <li><strong>Targets from TBS.</strong> The compliance targets the executive view should measure departments against.</li>
+      <li><strong>Partner conversations.</strong> Sponsorship for data-sharing talks with the Cyber Centre and Shared Services Canada, building on the existing DMARC data pipeline.</li>
+      <li><strong>Privacy and legal reviews.</strong> Early starts on the reviews that the leaked-credential, HackerOne and code repository features need.</li>
+      <li><strong>Content support.</strong> A writer to help produce plain-language guidance in both official languages.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <p>Every check rests on published TBS policy: TBS's monitoring role under the Policy on Service and Digital, and the common configurations in the Directive on Service and Digital. Tracker only observes what is publicly visible. It doesn't test or probe department systems, and departments stay in charge of their own fixes and risk decisions.</p>
+  </footer>
+
+</main>
