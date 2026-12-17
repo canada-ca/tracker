@@ -19,6 +19,7 @@ import { additionalFindingOrder } from '../../additional-findings/inputs'
 import { tagType } from '../../tags/objects'
 import { cvdEnrollment } from '../../additional-findings/objects'
 import { phpResultType } from './php-result'
+import { pqcEnabled } from '../../feature-flags'
 
 export const domainType = new GraphQLObjectType({
   name: 'Domain',
@@ -425,12 +426,16 @@ export const domainType = new GraphQLObjectType({
       description: 'Domain returns a response header that includes .NET Framework.',
       resolve: ({ poweredByDotnet }) => poweredByDotnet,
     },
-    pqcReadiness: {
-      type: PqcReadinessEnum,
-      description:
-        "Whether the domain's web servers support post-quantum key exchange in the latest web scan. Null when no IP address could be checked.",
-      resolve: ({ pqcReadiness }) => pqcReadiness,
-    },
+    ...(pqcEnabled
+      ? {
+          pqcReadiness: {
+            type: PqcReadinessEnum,
+            description:
+              "Whether the domain's web servers support post-quantum key exchange in the latest web scan. Null when no IP address could be checked.",
+            resolve: ({ pqcReadiness }) => pqcReadiness,
+          },
+        }
+      : {}),
     phpResult: {
       type: phpResultType,
       description:

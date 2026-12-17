@@ -13,6 +13,7 @@ import { domainConnection } from '../../domain/objects'
 import { OrderDirection, SummarySourceEnums } from '../../enums'
 import { tagType } from '../../tags/objects'
 import ac from '../../access-control'
+import { pqcEnabled } from '../../feature-flags'
 
 export const organizationType = new GraphQLObjectType({
   name: 'Organization',
@@ -240,8 +241,8 @@ export const organizationType = new GraphQLObjectType({
           'phpStatus',
           'phpVersion',
           'poweredByDotnet',
-          'isInternetFacing',
-          'pqcReadiness',
+          ...(pqcEnabled ? ['isInternetFacing',
+          'pqcReadiness'] : []),
         ]
         let csvOutput = headers.join(',')
         domains.forEach((domainDoc) => {

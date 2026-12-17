@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client'
 import { Guidance, Summary, Status } from './fragments'
+import { pqcEnabled } from '../utilities/featureFlags'
 
 export const PAGINATED_ORGANIZATIONS = gql`
   query PaginatedOrganizations(
@@ -499,8 +500,7 @@ export const DOMAIN_GUIDANCE_PAGE = gql`
                     name
                     strength
                   }
-                  supportsPostQuantumKeyExchange
-                  acceptedPostQuantumGroups
+                  ${pqcEnabled ? 'supportsPostQuantumKeyExchange acceptedPostQuantumGroups' : ''}
                   positiveTags {
                     ...RequiredGuidanceTagFields
                   }
@@ -808,7 +808,7 @@ export const PAGINATED_ORG_DOMAINS = gql`
             }
             poweredByPHP
             poweredByDotnet
-            pqcReadiness
+            ${pqcEnabled ? 'pqcReadiness' : ''}
             isInternetServing
             phpResult {
               status
@@ -891,8 +891,8 @@ export const PAGINATED_DOMAINS = gql`
           }
           poweredByPHP
           poweredByDotnet
+          ${pqcEnabled ? 'pqcReadiness' : ''}
           isInternetServing
-          pqcReadiness
           phpResult {
             status
             version
