@@ -192,15 +192,15 @@ Tracker is an unclassified system. It holds public DNS, web and certificate data
 
 | Capability                                                                                                                            | Label      | Evidence / gap                                                                                                                                                                                                              | Work     |
 | ------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Org tenancy, domain claims, verified orgs                                                                                             | ✅ Good    | `claims` edges, `verify-organization`                                                                                                                                                                                       | —        |
+| Org tenancy, domain claims, verified orgs                                                                                             | 🟡 Improve    | `claims` edges, stop using verified orgs, move to policy scope                                                                                                                                                                                       | —        |
 | Asset state (approved / dependency / monitor-only / candidate / requires-investigation)                                               | 🟡 Improve | `api/src/enums/asset-state.js`; CNAMEs on a monitor-only list are set to monitor-only automatically in `dns-processor`. Mixes confirmation, scope and owner type; no rejected state, review metadata or shared scope policy | 1.2      |
 | Policy scopes (Policy on Service and Digital `psd`, Policy on Government Security `pgs`)                                              | ✅ Good    | `organization.policies`, `enums/chart-summary-scope.js`                                                                                                                                                                     | —        |
-| Tags: shared catalogue, categories, system and operator tagging, reporting by tag | 🟡 Improve | `api/src/tags/` scopes tags by `ownership` (global / org / pending), so orgs can't see each other's tags; tags have no categories; system labels are a separate enum (`enums/domain-tag-label.js`: nxdomain, blocked, wildcard-sibling, wildcard-entry, powered-by-php…); auto-tagging is hardcoded in processors; charts and reports can't group by tag | 1.10 |
+| Tags: shared catalogue, categories, system and operator tagging, reporting by tag | 🟡 Improve | `api/src/tags/` scopes tags by `ownership` (global / org / pending), so orgs can't see each other's tags; tags have no categories; system labels are a separate enum (`enums/domain-tag-label.js`: nxdomain, blocked, wildcard-sibling, wildcard-entry, powered-by-php…); auto-tagging is hardcoded in processors; charts and reports can't group by tag, adhoc org tags?  | 1.10 |
 | Role-based access control (RBAC): user / admin / owner / super_admin                                                                  | ✅ Good    | `api/src/access-control.js`                                                                                                                                                                                                 | —        |
 | Government-wide read-only role for TBS execs                                                                                          | 🟡 Improve | Only super_admin sees everything                                                                                                                                                                                            | 1.3      |
-| Unclaimed-asset attribution and inventory hygiene                                                                                     | 🟡 Improve | The "Unclaimed" org exists; `domain-cleanup` is suspended in prod                                                                                                                                                           | 0.6, 2.1 |
+| Unclaimed-asset attribution and inventory hygiene                                                                                     | 🟡 Improve | The "Unclaimed" org exists; better solution needed                                                                                                                                                           | 0.6, 2.1 |
 | Crown jewels / business context: criticality, service tier, mapping assets to the business services they support, data classification | ❌ Missing | Only the `highAvailability` hint exists; nothing feeds prioritization                                                                                                                                                       | 1.2      |
-| Per-asset technical owner / contact                                                                                                   | ❌ Missing | Ownership is org-level only                                                                                                                                                                                                 | 1.2      |
+| Per-asset technical owner / contact                                                                                                   | ❌ Missing | Ownership is org-level only, potentially teams?                                                                                                                                                                                                 | 1.2      |
 | Public vs internal reachability per domain | 🟡 Improve | `dns-processor/service.py` computes `isPrivateIp` per resolved IP and skips the web scan when every IP is private, but nothing is stored on the domain or shown | 1.2 |
 | Deprecated organization `sector` and `zone` fields | 🟡 Improve | Still in `orgDetails` and exposed, sortable and editable through the API; not to be used | 0.10 |
 | Department risk-acceptance authority (who can accept residual risk, per DSM B.2.6.4)                                                  | ❌ Missing | Only super admins can ignore CVEs today                                                                                                                                                                                     | 4.3      |
@@ -226,7 +226,7 @@ Tracker is an unclassified system. It holds public DNS, web and certificate data
 | Certificates from untrusted CAs (list-based chain check) | ❌ Missing | Only `hasEntrustCertificate` flags one CA; no list or chain check | 2.25 |
 | Web component inventory (product and version per web asset) and patch lists | 🟡 Improve | PHP only (`web-processor/php_detection.py`, `php-*` domain tags). EASM web components sit inside `additionalFindings` (suspended), so there's no quick answer to "which of our sites run nginx 1.18?" | 1.9 |
 | CPE → CVE matching | 🟡 Improve | Exists only in the suspended EASM import (`import-easm-additional-findings/clients/kusto_client.py`) | 1.9, 2.8 |
-| Scan history / change timeline per asset                                                                                                   | 🟡 Improve | Scans are stored, but the UI fetches only the latest (`limit: 1`)                                                                                              | 2.5           |
+| Scan history / change timeline per asset                                                                                                   | 🟡 Improve | Scans are stored, but the UI fetches only the latest (`limit: 1`), show scan result changes/diff, stop storing every single scan doc                                                                                              | 2.5           |
 | Domain-centred asset graph (domain → IP → service, domain → certificate, component, cloud endpoint, lookalike) with a graph explorer view | ❌ Missing | Only domains are assets; everything else hangs off scan results | 1.1, 2.3, 5.5 |
 | IPs, ASN and geolocation as first-class assets                                                                                             | ❌ Missing | IPs are attributes of scans; ASN and geolocation come only from the suspended EASM data                                                                        | 2.3           |
 | Continuous discovery with attribution confidence: passive DNS, CT logs, reverse WHOIS, ASN/IP-range attribution, "why we think this is yours" | ❌ Missing | Findomain on request plus EASM; no confidence score or explanation. CCCS and SSC hold complementary data, but it is Protected B, so Tracker's own passive collection has to carry this | 2.1, 2.2 |
@@ -836,10 +836,6 @@ Phase 0 ships backend and pipeline work first. Its frontend bullets land in the 
   - A scan-status subscription or polling field.
 
 - **FE Operator:** a Rescan button in the asset header and in table bulk actions; a Validation screen showing live status, reviving `ScanDomain.js`, `RequestScanNotificationHandler.js` and `graphql/subscriptions.js`.
-
-### 0.6 Re-enable domain cleanup
-
-- **Pipeline:** remove `domain-cleanup-suspend-patch.yaml` after adding a dry-run mode and an audit log entry for each removal.
 
 ### 0.7 Retire log4shell / spring4shell
 
@@ -1546,7 +1542,7 @@ Tracker's discovery doesn't depend on partner data. An aggregated pipeline from 
 - **FE Operator:** the edge provider in the asset header, and a "High-availability protection" saved view.
 - **FE Exec:** count of high-availability services without approved protection, per department.
 
-### 2.23 Internet-exposed printers and multi-function devices
+### ~~2.23 Internet-exposed printers and multi-function devices~~
 
 - **Basis:** DSD-G Print 4.1.8 ("Disable external or non-Government of Canada network access to the multi-function device").
 - **Tag:** `prn1` (B7).
@@ -1657,7 +1653,7 @@ Tracker's discovery doesn't depend on partner data. An aggregated pipeline from 
 - **Basis:** VMG. The score helps departments prioritize; it doesn't replace their own risk assessment.
 - **Pipeline:**
 
-  - Enrichment computes `riskScore` per org overlay (B1): severity × exploitability (KEV/EPSS) × criticality (1.2) × reachability. The factor values, defaults, scale and recompute triggers are still open (see open items).
+  - Enrichment computes `riskScore` per org overlay (B1): severity × ~~exploitability (KEV/EPSS)~~ × criticality (1.2) × reachability. The factor values, defaults, scale and recompute triggers are still open (see open items).
   - The model is versioned and documented in EN and FR.
   - Scores recompute when the criticality of an asset changes.
   - `gc-compliance` findings are scored too, so operators have one queue. Rollups and exec views still report the two categories separately.
@@ -1688,7 +1684,7 @@ Tracker's discovery doesn't depend on partner data. An aggregated pipeline from 
 - **FE Operator:** a policy column and a per-requirement breakdown on Compliance, with each requirement linking to its canada.ca clause.
 - **FE Exec:** Policy compliance screen on real verdicts, with recommended practices shown separately.
 
-### 3.5 ITSP.40.062 sync
+### ~~3.5 ITSP.40.062 sync~~
 
 - **Basis:** DSD-G Web 1.4, which requires TLS configuration per ITSP.40.062.
 - **Pipeline:** a scheduled CI job compares `scanners/web-processor/web_processor/tls-guidance.json` with the CCCS source and opens a PR when it changes.
@@ -1696,7 +1692,7 @@ Tracker's discovery doesn't depend on partner data. An aggregated pipeline from 
 
 ## Phase 4 — Validation and Mobilization
 
-### 4.1 Validation evidence from departmental, SSC and CCCS testing
+### 4.1 Validation evidence from departmental, SSC and CCCS testing*
 
 - **Basis:** DSM B.2.3.7: departments identify, document and report vulnerabilities and take corrective action. Testing is done by the department, SSC (vulnerability scanning, penetration testing) or CCCS; Tracker records the evidence.
 - **Data:** `findings.validation {source: department|ssc|cccs|hackerone, result: confirmed|not-reproducible|fixed, evidence (attachment or reference), testedAt, recordedBy}`.
@@ -1763,7 +1759,7 @@ Tracker's discovery doesn't depend on partner data. An aggregated pipeline from 
   - A `webhook-dispatcher` service subscribes to `findings.events.*` and `changes.*`, signs payloads (HMAC) and retries.
   - ServiceNow and Jira connectors create and update tickets and pull ticket status back.
   - A STIX/TAXII feed and a SIEM export (a syslog/CEF stream, or Sentinel and Splunk connectors) publish the same events.
-  - **Ticket content.** Title, guidance, next steps and links come from the finding's guidance entry, in the language set on the integration (EN or FR). Evidence, first seen, due date and a link back to Tracker come from the finding. Restricted types (Classification) are left out unless the integration is approved for them.
+  - **Ticket content.** Title, guidance, next steps and links come from the finding's guidance entry, in the language set on the integration (EN or FR). Evidence, first seen, due date and a link back to Tracker come from the finding. Restricted types (Classification) are left out unless the integration is approved for them. (Have copy-to-clipboard option if integration is not possible)
 
 - **API:**
 
@@ -1776,7 +1772,7 @@ Tracker's discovery doesn't depend on partner data. An aggregated pipeline from 
   - Org settings → Integrations: tokens (shown once), webhooks with test delivery, connector setup.
   - "Open ticket" bulk action, and ticket links and status in the drawer.
 
-### 4.5 HackerOne reports and two-way status sync*
+### 4.5 HackerOne reports and two-way status sync
 
 - **Basis:** VMG places coordinated vulnerability disclosure with each organization (review reports "within five business days"); DSD-G Web 4.5 requires a security.txt that says where to report vulnerabilities. Tracker supports departments that enroll; it doesn't run a GC-wide disclosure program.
 - **Gate before go-live:** a Privacy Impact Assessment covering researcher data held on a US platform, a privacy notice, and a review of the HackerOne contract terms.
