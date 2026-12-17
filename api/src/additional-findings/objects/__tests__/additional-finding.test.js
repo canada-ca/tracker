@@ -3,6 +3,7 @@ import { toGlobalId } from 'graphql-relay'
 
 import { additionalFinding } from '../additional-finding'
 import { nodeInterface } from '../../../node'
+import { domainType } from '../../../domain/objects'
 
 describe('given the additionalFinding object', () => {
   const fields = additionalFinding.getFields()
@@ -39,6 +40,39 @@ describe('given the additionalFinding object', () => {
       { field: 'attributes', stored: null },
     ])('defaults $field to an empty object when stored as $stored', ({ field, stored }) => {
       expect(fields[field].resolve({ [field]: stored })).toEqual({})
+    })
+
+    describe('domain', () => {
+      const buildContext = () => ({
+        dataSources: {
+          domain: { byKey: { load: jest.fn().mockResolvedValue({ _key: '7', domain: 'a.example.ca' }) } },
+        },
+      })
+
+      it('is typed as a Domain', () => {
+        expect(fields.domain.type).toBe(domainType)
+      })
+
+      it('loads the domain by the stored domainKey', async () => {
+        const context = buildContext()
+        await expect(fields.domain.resolve({ domainKey: '7', domain: 'domains/9' }, {}, context)).resolves.toEqual({
+          _key: '7',
+          domain: 'a.example.ca',
+        })
+        expect(context.dataSources.domain.byKey.load).toHaveBeenCalledWith('7')
+      })
+
+      it('falls back to the key in the stored domain id', async () => {
+        const context = buildContext()
+        await fields.domain.resolve({ domain: 'domains/9' }, {}, context)
+        expect(context.dataSources.domain.byKey.load).toHaveBeenCalledWith('9')
+      })
+
+      it('returns null when the finding has no domain reference', async () => {
+        const context = buildContext()
+        await expect(fields.domain.resolve({}, {}, context)).resolves.toBeNull()
+        expect(context.dataSources.domain.byKey.load).not.toHaveBeenCalled()
+      })
     })
   })
 })

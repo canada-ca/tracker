@@ -8,6 +8,17 @@ export const additionalFinding = new GraphQLObjectType({
   name: 'AdditionalFinding',
   fields: () => ({
     id: globalIdField('additionalFinding'),
+    domain: {
+      // Required lazily: domain.js imports this type's connection, so a top-level import is circular
+      // and leaves the connection's node type undefined depending on which module loads first.
+      type: require('../../domain/objects/domain').domainType,
+      description: 'The domain the finding belongs to.',
+      resolve: async ({ domain, domainKey }, _args, { dataSources: { domain: domainDataSource } }) => {
+        const key = domainKey ?? (typeof domain === 'string' ? domain.split('/').at(-1) : undefined)
+        if (!key) return null
+        return await domainDataSource.byKey.load(key)
+      },
+    },
     subject: {
       type: GraphQLString,
       description: 'The subject the finding is about.',
