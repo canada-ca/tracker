@@ -111,6 +111,11 @@ export const loadOrganizationDomainStatuses =
             ${domainFilters}
             FILTER v.poweredByDotnet ${comparison} true
           `
+          } else if (filterValue === 'internet-serving') {
+            domainFilters = aql`
+            ${domainFilters}
+            FILTER v.internetFacingImport ${comparison} "Internet-serving"
+          `
           } else if (pqcEnabled && filterValue === 'pqc-ready') {
             domainFilters = aql`
             ${domainFilters}
@@ -191,6 +196,7 @@ export const loadOrganizationDomainStatuses =
               phpStatus: v.phpResult.status,
               phpVersion: v.phpResult.version,
               poweredByDotnet: v.poweredByDotnet,
+              isInternetFacing: v.internetFacingImport,
               pqcReadiness: v.pqcReadiness,
             }
           `
