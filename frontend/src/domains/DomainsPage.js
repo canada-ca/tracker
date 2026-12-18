@@ -139,10 +139,10 @@ export default function DomainsPage() {
         ]
       : [{ value: 'POWERED_BY_PHP', text: t`Powered-By: PHP` }]),
     { value: 'POWERED_BY_DOTNET', text: t`Powered-By: .NET` },
+    { value: 'INTERNET_SERVING', text: t`Internet-Serving` },
     ...(pqcEnabled
       ? [
-          { value: 'INTERNET_SERVING', text: t`Internet-Serving` },
-    { value: 'PQC_READY', text: t`PQC: ready` },
+          { value: 'PQC_READY', text: t`PQC: ready` },
           { value: 'PQC_PARTIAL', text: t`PQC: partial` },
           { value: 'PQC_NOT_READY', text: t`PQC: not ready` },
         ]
