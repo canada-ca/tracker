@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tracker-uptime
+  namespace: uptime
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: sync-init
+          env:
+            - name: FRONTEND_HOST
+              value: "https://tracker.canada.ca"
