@@ -9,7 +9,7 @@ spec:
   prune: true
   sourceRef:
     kind: GitRepository
-    name: tracker
+    name: tracker-release
   timeout: 2m0s
   dependsOn:
     - name: infrastructure

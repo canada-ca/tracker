@@ -37,6 +37,8 @@ jobs:
     - uses: actions/checkout@v3
       with:
         token: ${{ secrets.TRACKER_SUIVI_WRITE_REPO_PAT }}
+        # The production release step needs tags and release branches.
+        fetch-depth: 0
 
     - name: Update maintenance value
       run: |
@@ -44,7 +46,19 @@ jobs:
         sed -i "s/\s*#\{0,1\}\s*\(- \.\.\/\.\.\/bases\/frontend\/maintenance-override-component\)/${PREFIX}  \1/g" k8s/apps/overlays/${{ inputs.deployment }}/kustomization.yaml
 
     - uses: stefanzweifel/git-auto-commit-action@v4
+      id: commit
       with:
         commit_message: Set maintenance page ${{ inputs.onOff }} for ${{ inputs.deployment }}
         commit_author: ${{ github.triggering_actor }} <${{ github.triggering_actor }}@users.noreply.github.com>
         file_pattern: 'k8s/apps/overlays/${{ inputs.deployment }}/kustomization.yaml'
+
+    # Production deploys release tags, not master (k8s/RELEASES.md). Ship the
+    # toggle as a hotfix release so it takes effect now, without releasing
+    # anything else that is waiting on master.
+    - name: Release maintenance toggle to production
+      if: inputs.deployment == 'production' && steps.commit.outputs.changes_detected == 'true'
+      run: |
+        git config user.name "${{ github.triggering_actor }}"
+        git config user.email "${{ github.triggering_actor }}@users.noreply.github.com"
+        scripts/release/release.sh hotfix --yes "${{ steps.commit.outputs.commit_hash }}"
+        scripts/release/release.sh tag --yes

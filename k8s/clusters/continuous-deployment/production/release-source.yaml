@@ -1,0 +1,20 @@
+# Production deploys release tags, not master.
+#
+# Staging (and the legacy gke cluster) follow master through the `tracker`
+# GitRepository. Production follows the highest vX.Y.Z tag through this one, so
+# a merge to master never reaches production until a release is tagged.
+# See k8s/RELEASES.md for how releases, hotfixes and rollbacks are cut.
+#
+# The `tracker` GitRepository is left in place on this cluster: Flux image
+# automation, if it runs here, still checks out and pushes master through it.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: tracker-release
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  ref:
+    # Highest semver tag wins. Pre-release tags (v2.0.0-rc.1) are ignored.
+    semver: ">=0.0.0"
+  url: https://github.com/canada-ca/tracker

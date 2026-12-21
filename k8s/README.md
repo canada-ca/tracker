@@ -54,6 +54,8 @@ $ minikube service list
 
 The Tracker project uses [Flux](https://fluxcd.io/), to enable [pull based](https://alex.kaskaso.li/post/pull-based-pipelines) Continuous Deployment.
 
+Staging deploys every merge to `master`. Production deploys release tags only. See [RELEASES.md](RELEASES.md) for cutting releases, hotfixes and rollbacks.
+
 The directory layout here to allow the patching of a basic flux install using [Kustomize](https://kustomize.io/).
 
 ## Testing config changes

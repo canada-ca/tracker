@@ -79,7 +79,7 @@ steps:
   args:
   - '-c'
   - |
-    if [[ "$BRANCH_NAME" == "master" ]]
+    if echo "$BRANCH_NAME" | grep -Eqx 'master|release/.+'
     then
       image=$(cat /workspace/imagename)
       docker push $image

@@ -9,7 +9,7 @@ spec:
   prune: true
   sourceRef:
     kind: GitRepository
-    name: tracker
+    name: tracker-release
   healthChecks:
   - kind: Deployment
     name: istio-ingressgateway
