@@ -93,6 +93,30 @@ describe('given the check super admin function', () => {
         expect(isSuperAdmin).toEqual(true)
       })
     })
+    describe('check is called more than once', () => {
+      it('queries the database once, including for concurrent calls', async () => {
+        const countingQuery = jest.fn(query)
+        const permissionCheck = checkSuperAdmin({
+          i18n,
+          userKey: user._key,
+          query: countingQuery,
+        })
+
+        const concurrent = await Promise.all([permissionCheck(), permissionCheck()])
+        await collections.affiliations.save({
+          _from: org._id,
+          _to: user._id,
+          permission: 'super_admin',
+        })
+        const later = await permissionCheck()
+
+        expect({ concurrent, later, queries: countingQuery.mock.calls.length }).toEqual({
+          concurrent: [false, false],
+          later: false,
+          queries: 1,
+        })
+      })
+    })
     describe('user does not have super admin permission', () => {
       describe('user is an admin', () => {
         beforeEach(async () => {
