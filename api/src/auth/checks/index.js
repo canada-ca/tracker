@@ -1,4 +1,3 @@
-export * from './check-domain-ownership'
 export * from './check-domain-permission'
 export * from './check-org-owner'
 export * from './check-permission'

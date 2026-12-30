@@ -3,6 +3,7 @@ import { ensureDatabase as ensure } from '../../../testUtilities'
 import { setupI18n } from '@lingui/core'
 
 import { loadPermissionByOrgId } from '../load-permission-by-org-id'
+import { checkSuperAdmin } from '../../checks'
 import englishMessages from '../../../locale/en/messages'
 import frenchMessages from '../../../locale/fr/messages'
 import dbschema from '../../../../database.json'
@@ -90,7 +91,12 @@ describe('given the loadPermissionByOrgId loader', () => {
       })
 
       it('returns super_admin for all requested org IDs', async () => {
-        const loader = loadPermissionByOrgId({ query, userKey: user._key, i18n: {} })
+        const loader = loadPermissionByOrgId({
+          query,
+          userKey: user._key,
+          i18n: {},
+          checkSuperAdmin: checkSuperAdmin({ query, userKey: user._key, i18n: {} }),
+        })
         const [result] = await loader.loadMany([org._id])
         expect(result).toEqual('super_admin')
       })
@@ -106,7 +112,12 @@ describe('given the loadPermissionByOrgId loader', () => {
       })
 
       it('returns admin', async () => {
-        const loader = loadPermissionByOrgId({ query, userKey: user._key, i18n: {} })
+        const loader = loadPermissionByOrgId({
+          query,
+          userKey: user._key,
+          i18n: {},
+          checkSuperAdmin: checkSuperAdmin({ query, userKey: user._key, i18n: {} }),
+        })
         const result = await loader.load(org._id)
         expect(result).toEqual('admin')
       })
@@ -122,7 +133,12 @@ describe('given the loadPermissionByOrgId loader', () => {
       })
 
       it('returns user', async () => {
-        const loader = loadPermissionByOrgId({ query, userKey: user._key, i18n: {} })
+        const loader = loadPermissionByOrgId({
+          query,
+          userKey: user._key,
+          i18n: {},
+          checkSuperAdmin: checkSuperAdmin({ query, userKey: user._key, i18n: {} }),
+        })
         const result = await loader.load(org._id)
         expect(result).toEqual('user')
       })
@@ -130,7 +146,12 @@ describe('given the loadPermissionByOrgId loader', () => {
 
     describe('when user has no affiliation with the org', () => {
       it('returns null', async () => {
-        const loader = loadPermissionByOrgId({ query, userKey: user._key, i18n: {} })
+        const loader = loadPermissionByOrgId({
+          query,
+          userKey: user._key,
+          i18n: {},
+          checkSuperAdmin: checkSuperAdmin({ query, userKey: user._key, i18n: {} }),
+        })
         const result = await loader.load(org._id)
         expect(result).toBeNull()
       })
@@ -170,7 +191,12 @@ describe('given the loadPermissionByOrgId loader', () => {
       })
 
       it('returns correct permissions for each org in a single batch', async () => {
-        const loader = loadPermissionByOrgId({ query, userKey: user._key, i18n: {} })
+        const loader = loadPermissionByOrgId({
+          query,
+          userKey: user._key,
+          i18n: {},
+          checkSuperAdmin: checkSuperAdmin({ query, userKey: user._key, i18n: {} }),
+        })
         const [perm1, perm2] = await loader.loadMany([org._id, org2._id])
         expect(perm1).toEqual('admin')
         expect(perm2).toEqual('user')
@@ -189,45 +215,16 @@ describe('given the loadPermissionByOrgId loader', () => {
         })
       })
 
-      describe('database error on super admin check', () => {
-        it('throws an error', async () => {
-          const mockQuery = jest.fn().mockRejectedValue(new Error('Database error occurred.'))
-          const loader = loadPermissionByOrgId({ query: mockQuery, userKey: '1', i18n })
-
-          await expect(loader.load('organizations/1')).rejects.toThrow('Authentication error. Please sign in.')
-
-          expect(consoleOutput).toEqual([
-            `Database error when checking super admin permission for user: users/1: Error: Database error occurred.`,
-          ])
-        })
-      })
-
-      describe('cursor error on super admin check', () => {
-        it('throws an error', async () => {
-          const cursor = {
-            next() {
-              throw new Error('Cursor error occurred.')
-            },
-          }
-          const mockQuery = jest.fn().mockResolvedValue(cursor)
-          const loader = loadPermissionByOrgId({ query: mockQuery, userKey: '1', i18n })
-
-          await expect(loader.load('organizations/1')).rejects.toThrow('Unable to check permission. Please try again.')
-
-          expect(consoleOutput).toEqual([
-            `Cursor error when checking super admin permission for user: users/1: Error: Cursor error occurred.`,
-          ])
-        })
-      })
-
       describe('database error on batch permission check', () => {
         it('throws an error', async () => {
-          const mockQuery = jest
-            .fn()
-            .mockResolvedValueOnce({ next: () => undefined })
-            .mockRejectedValue(new Error('Database error occurred.'))
+          const mockQuery = jest.fn().mockRejectedValue(new Error('Database error occurred.'))
 
-          const loader = loadPermissionByOrgId({ query: mockQuery, userKey: '1', i18n })
+          const loader = loadPermissionByOrgId({
+            query: mockQuery,
+            userKey: '1',
+            i18n,
+            checkSuperAdmin: async () => false,
+          })
 
           await expect(loader.load('organizations/1')).rejects.toThrow('Authentication error. Please sign in.')
 
@@ -244,12 +241,14 @@ describe('given the loadPermissionByOrgId loader', () => {
               throw new Error('Cursor error occurred.')
             },
           }
-          const mockQuery = jest
-            .fn()
-            .mockResolvedValueOnce({ next: () => undefined })
-            .mockResolvedValue(errorCursor)
+          const mockQuery = jest.fn().mockResolvedValue(errorCursor)
 
-          const loader = loadPermissionByOrgId({ query: mockQuery, userKey: '1', i18n })
+          const loader = loadPermissionByOrgId({
+            query: mockQuery,
+            userKey: '1',
+            i18n,
+            checkSuperAdmin: async () => false,
+          })
 
           await expect(loader.load('organizations/1')).rejects.toThrow('Unable to check permission. Please try again.')
 
